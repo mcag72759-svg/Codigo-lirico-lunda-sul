@@ -12,6 +12,22 @@ const LABELS: Record<string, string> = {
   opportunity: "Nova oportunidade", poetry: "Nova poesia", gallery: "Nova galeria",
 };
 
+export async function notifyArtist(recipientId: string, content: NewContentNotice) {
+  if (!recipientId || recipientId.length > 120) return false;
+  const title = LABELS[content.type] ?? content.type;
+  await db.insert(artistNotifications).values({
+    id: randomUUID(),
+    recipientId,
+    contentId: content.contentId,
+    title,
+    body: content.title.trim().slice(0, 240),
+    href: content.href || "/comunidade",
+    createdAt: new Date(),
+    readAt: null,
+  }).onConflictDoNothing();
+  return true;
+}
+
 export async function notifyRegisteredArtists(content: NewContentNotice) {
   const recipients = await db.select({ id: artistApplications.id })
     .from(artistApplications)
