@@ -6,6 +6,7 @@ import { artistApplications, communityComments, platformAdmins } from "@/lib/db/
 import { getArtistSession } from "@/lib/security/artist-session";
 import { getAdminSession, requestOriginIsSame } from "@/lib/security/admin-session";
 import { canReadCommunityPost, hasCommunityBlock } from "@/lib/community/access";
+import { notifyArtist } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 
@@ -52,5 +53,19 @@ export async function POST(request: Request) {
     body: text,
     createdAt: new Date(),
   }).returning({ id: communityComments.id });
+  if (post.authorId && post.authorId !== actorId) {
+    const [targetArtist] = await db.select({ id: artistApplications.id }).from(artistApplications)
+      .where(eq(artistApplications.id, post.authorId)).limit(1);
+    if (targetArtist) {
+      const [author] = await db.select({ stageName: artistApplications.stageName }).from(artistApplications)
+        .where(eq(artistApplications.id, actorId)).limit(1);
+      await notifyArtist(post.authorId, {
+        contentId: "comment:" + comment.id,
+        type: "Novo comentário",
+        title: (author?.stageName || "Alguém") + " comentou na tua publicação",
+        href: "/comunidade",
+      });
+    }
+  }
   return NextResponse.json({ ok: true, id: comment.id }, { status: 201 });
 }

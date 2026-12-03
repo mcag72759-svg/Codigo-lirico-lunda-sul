@@ -340,3 +340,18 @@ export const communityReports = pgTable("community_reports", {
 }, (table) => ({
   statusCreatedIdx: index("idx_community_reports_status").on(table.status, table.createdAt.desc()),
 }));
+
+
+export const artistNotifications = pgTable("artist_notifications", {
+  id: text("id").primaryKey(),
+  recipientId: text("recipient_id").notNull(),
+  contentId: text("content_id").notNull(),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  href: text("href").notNull(),
+  createdAt: timestamptz("created_at").notNull(),
+  readAt: timestamptz("read_at"),
+}, (table) => ({
+  recipientCreatedIdx: index("artist_notifications_recipient_created_idx").on(table.recipientId, table.createdAt.desc()),
+  recipientContentUnique: uniqueIndex("artist_notifications_recipient_content_unique").on(table.recipientId, table.contentId),
+}));

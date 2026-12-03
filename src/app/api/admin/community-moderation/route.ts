@@ -7,6 +7,7 @@ import {
   communityReactions, communityReports, platformAuditLog,
 } from "@/lib/db/schema";
 import { getAdminSession, requestOriginIsSame } from "@/lib/security/admin-session";
+import { notifyRegisteredArtists } from "@/lib/notifications";
 import { hasAnyPermission } from "@/lib/security/permissions";
 
 export const runtime = "nodejs";
@@ -64,8 +65,11 @@ export async function PATCH(request: Request) {
     if (decision !== "approved" && decision !== "rejected") return NextResponse.json({ error: "Decisão de publicação inválida." }, { status: 400 });
     const [updated] = await db.update(communityPosts).set({ status: decision, updatedAt: now })
       .where(eq(communityPosts.id, id))
-      .returning({ id: communityPosts.id, authorId: communityPosts.authorId });
+      .returning({ id: communityPosts.id, authorId: communityPosts.authorId, title: communityPosts.title, contentType: communityPosts.contentType, scheduledAt: communityPosts.scheduledAt });
     if (!updated) return NextResponse.json({ error: "Publicação não encontrada." }, { status: 404 });
+    if (decision === "approved" && (!updated.scheduledAt || updated.scheduledAt.getTime() <= now.getTime())) {
+      await notifyRegisteredArtists({ contentId: id, title: updated.title || "Nova publicação da comunidade", type: updated.contentType, href: "/comunidade" });
+    }
     await db.insert(platformAuditLog).values({
       actorAdminId: admin.id, action: "community.post." + decision, entityType: "community_posts",
       entityId: id, details: { authorId: updated.authorId }, createdAt: now,

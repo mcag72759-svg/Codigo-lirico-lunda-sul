@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import NotificationBell from "@/components/notification-bell";
+import AppShell from "@/components/app-shell";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://codigo-lirico-lunda-sul.vercel.app"),
@@ -7,6 +9,9 @@ export const metadata: Metadata = {
   title: "Código Lírico — Cultura independente angolana",
   description: "Uma plataforma para aproximar artistas, ideias e oportunidades. Da Lunda Sul para Angola e para o mundo.",
   applicationName: "Código Lírico",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icons/icon.svg", apple: "/icons/icon.svg" },
+  appleWebApp: { capable: true, title: "Código Lírico", statusBarStyle: "black-translucent" },
   openGraph: {
     title: "Código Lírico — Cultura independente angolana",
     description: "A cultura tem voz. A nossa também.",
@@ -29,7 +34,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-AO">
-      <body>{children}</body>
+      <body><AppShell />{children}<NotificationBell /></body>
     </html>
   );
 }
