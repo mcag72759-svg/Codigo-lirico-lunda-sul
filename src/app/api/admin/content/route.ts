@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { communityComments, communityPostViews, communityReactions, communityReports, platformAuditLog, platformPublications } from "@/lib/db/schema";
+import { notifyRegisteredArtists } from "@/lib/notifications";
 import { getAdminSession, requestOriginIsSame } from "@/lib/security/admin-session";
 import { hasAnyPermission, hasPermission } from "@/lib/security/permissions";
 
@@ -103,6 +104,9 @@ export async function POST(request: Request) {
   const now = new Date();
   await db.insert(platformPublications).values({ id, ...parsed, createdBy: admin.id, createdAt: now, updatedAt: now });
   await audit(admin.id, "content.publish", id, parsed.title);
+  if (parsed.status === "published") {
+    await notifyRegisteredArtists({ contentId: id, title: parsed.title, type: parsed.type, href: "/downloads" });
+  }
   return NextResponse.json({ ok: true, id, status: parsed.status }, { status: 201 });
 }
 export async function PUT(request: Request) {
