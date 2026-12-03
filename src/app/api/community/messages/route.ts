@@ -9,6 +9,7 @@ import {
 import { hasCommunityBlock } from "@/lib/community/access";
 import { getArtistSession } from "@/lib/security/artist-session";
 import { getAdminSession, requestOriginIsSame } from "@/lib/security/admin-session";
+import { notifyArtist } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -206,5 +207,15 @@ export async function POST(request: Request) {
   }).returning({ id: communityMessages.id });
   await db.update(communityConversations).set({ lastMessageAt: now })
     .where(eq(communityConversations.id, conversation.id));
+  const [artistRecipient] = await db.select({ id: artistApplications.id }).from(artistApplications)
+    .where(eq(artistApplications.id, otherId)).limit(1);
+  if (artistRecipient) {
+    await notifyArtist(otherId, {
+      contentId: "message:" + String(created.id),
+      type: "Nova mensagem",
+      title: "Recebeste uma nova mensagem de " + actor.name,
+      href: "/comunidade",
+    });
+  }
   return NextResponse.json({ ok: true, conversationId: conversation.id, messageId: created.id }, { status: 201 });
 }
