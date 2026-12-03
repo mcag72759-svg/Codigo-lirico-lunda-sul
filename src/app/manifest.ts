@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "pt-AO", start_url: "/?source=pwa", scope: "/", display: "standalone",
     orientation: "portrait", background_color: "#0F0F0F", theme_color: "#0F0F0F",
     categories: ["music", "entertainment", "social"],
-    icons: [{ src: "/icons/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" }],
+    icons: [\n      { src: "/icons/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },\n      { src: "/icons/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "maskable" },\n    ],
     shortcuts: [
       { name: "Comunidade", url: "/comunidade" },
       { name: "Estúdio do artista", url: "/artista" },
