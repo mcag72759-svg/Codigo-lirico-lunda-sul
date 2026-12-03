@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -5,6 +6,7 @@ import { artistApplications, communityFollows, platformAdmins } from "@/lib/db/s
 import { getArtistSession } from "@/lib/security/artist-session";
 import { getAdminSession, requestOriginIsSame } from "@/lib/security/admin-session";
 import { hasCommunityBlock } from "@/lib/community/access";
+import { notifyArtist } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 
@@ -37,5 +39,15 @@ export async function POST(request: Request) {
   await db.insert(communityFollows).values({
     followerId: actorId, followedId: targetId, createdAt: new Date(),
   });
+  if (artistTarget[0]) {
+    const [actorProfile] = await db.select({ stageName: artistApplications.stageName })
+      .from(artistApplications).where(eq(artistApplications.id, actorId)).limit(1);
+    await notifyArtist(targetId, {
+      contentId: "follow:" + randomUUID(),
+      type: "Novo seguidor",
+      title: actorProfile?.stageName || "Um artista começou a seguir o teu perfil",
+      href: "/comunidade",
+    });
+  }
   return NextResponse.json({ ok: true, following: true });
 }
