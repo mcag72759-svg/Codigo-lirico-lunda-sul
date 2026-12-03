@@ -127,6 +127,9 @@ export async function PUT(request: Request) {
     .where(eq(platformPublications.id, id))
     .returning({ id: platformPublications.id, title: platformPublications.title });
   if (!updated) return NextResponse.json({ error: "Publicação não encontrada." }, { status: 404 });
+  if (parsed.status === "published") {
+    await notifyRegisteredArtists({ contentId: id, title: parsed.title, type: parsed.type, href: "/downloads" });
+  }
   await audit(admin.id, "content.update", id, updated.title);
   return NextResponse.json({ ok: true });
 }
