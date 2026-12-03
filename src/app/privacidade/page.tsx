@@ -38,17 +38,20 @@ export default function PrivacyPage() {
       <h2>4. Conteúdos públicos e mensagens</h2>
       <p>Os dados do perfil e as publicações aprovadas podem aparecer publicamente conforme a visibilidade escolhida e as regras da plataforma. Conteúdos submetidos por artistas ficam pendentes até revisão administrativa. Mensagens privadas não aparecem no feed público; ainda assim, a plataforma não declara oferecer encriptação ponta a ponta, pelo que não deves enviar palavras-passe, documentos financeiros ou informação altamente sensível.</p>
 
-      <h2>5. Serviços utilizados</h2>
+      <h2>5. Notificações da plataforma</h2>
+      <p>As contas registadas podem receber notificações internas sobre novas publicações aprovadas, músicas, vídeos, podcasts, eventos, oportunidades e interacções relevantes, como novos seguidores, comentários e mensagens. Estas notificações ficam associadas à conta e podem ser consultadas na área de notificações. Nesta versão, são avisos dentro da plataforma; não são enviadas notificações push para o telemóvel com a aplicação fechada.</p>
+
+      <h2>6. Serviços utilizados</h2>
       <p>A aplicação utiliza serviços de alojamento e entrega da Vercel, armazenamento de ficheiros Vercel Blob e base de dados PostgreSQL fornecida pela Neon. Estes fornecedores processam dados necessários para alojar a plataforma, guardar registos e entregar ficheiros. A localização e os termos de tratamento dependem das configurações e condições desses fornecedores.</p>
 
-      <h2>6. Conservação, cópias e eliminação</h2>
+      <h2>7. Conservação, cópias e eliminação</h2>
       <p>Os dados de conta e conteúdo permanecem na base de dados enquanto a conta e os registos associados existirem, salvo remoção autorizada pela administração. As tentativas de autenticação antigas deixam de contar para os limites após a janela de controlo e são limpas durante operações posteriores de autenticação; não existe uma tarefa de limpeza em segundo plano. As sessões expiram e os registos expirados são removidos durante operações de autenticação.</p>
       <p><strong>Limite importante:</strong> o projecto Neon actualmente associado ao site está num plano que permite apenas 6 horas de recuperação temporal e não permite programar snapshots automáticos. Foi criado um snapshot manual antes das alterações técnicas recentes, mas isso não é uma garantia de conservação eterna nem substitui cópias independentes regulares. A plataforma não promete armazenamento permanente de todos os ficheiros ou dados.</p>
 
-      <h2>7. Acesso, correcção ou remoção</h2>
+      <h2>8. Acesso, correcção ou remoção</h2>
       <p>Para pedir acesso, correcção ou remoção de dados da conta, contacta a equipa através dos canais oficiais publicados pelo Código Lírico. A remoção definitiva de uma conta é uma operação administrativa e pode remover também publicações, comentários, ficheiros e interacções associadas.</p>
 
-      <h2>8. Alterações a esta política</h2>
+      <h2>9. Alterações a esta política</h2>
       <p>Esta informação pode ser actualizada quando as funcionalidades, fornecedores ou práticas de tratamento mudarem. A data no início da página indica a revisão mais recente.</p>
 
       <div className="legal-nav"><Link href="/termos">Ler os Termos de utilização ↗</Link><Link href="/">Voltar ao Código Lírico ↗</Link></div>
