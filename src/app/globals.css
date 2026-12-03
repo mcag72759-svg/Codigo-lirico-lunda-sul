@@ -283,3 +283,9 @@ a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}b
 .footer-legal-links{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin:18px auto 0}
 .legal-shell .site-footer{margin-top:0}
 @media(max-width:560px){.legal-page{padding-top:46px;padding-bottom:66px}.legal-page h2{margin-top:30px}.legal-nav{flex-direction:column;gap:12px}.footer-legal-links{justify-content:flex-start;margin:14px 0}}
+
+
+/* Centro de notificações — acessível e adaptado a ecrãs pequenos */
+.notification-bell{position:fixed;z-index:40;top:14px;right:14px;display:flex;align-items:center;gap:7px;min-height:38px;padding:0 12px;border:1px solid #51585b;border-radius:999px;background:#191c1f;color:#e8ebeb;font-size:11px;font-weight:700;box-shadow:0 8px 28px rgba(0,0,0,.28)}
+.notification-bell:hover{border-color:#c9ced1}.notification-count{display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#c9ced1;color:#111;font-size:10px}
+.notifications-page{width:min(850px,calc(100% - 32px));margin:44px auto 90px}.notifications-page h1{font-size:clamp(34px,6vw,56px);letter-spacing:-.06em;margin:16px 0}.notifications-page>p{color:#aeb4b5;font-size:13px;line-height:1.7}.notifications-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:24px 0}.notifications-toolbar button{background:#e9eceb;color:#111;border:0;padding:11px 14px;font-size:11px;font-weight:700}.notification-list{display:grid;gap:9px}.notification-item{padding:17px 18px;border:1px solid var(--line);background:var(--surface);display:grid;gap:7px}.notification-item.unread{border-color:#8e9a9e;background:#202528}.notification-item strong{font-size:14px}.notification-item p{margin:0;color:#b2b9ba;font-size:12px;line-height:1.7}.notification-item small{color:#899294;font-size:10px}.notification-item a{color:var(--silver);font-size:11px;text-decoration:underline;text-underline-offset:3px}
