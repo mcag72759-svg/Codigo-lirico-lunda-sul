@@ -20,7 +20,7 @@ export default function NotificationsPage() {
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   async function markRead(id: string) {
     const response = await fetch("/api/notifications", {
