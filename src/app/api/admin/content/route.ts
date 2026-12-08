@@ -10,7 +10,7 @@ import { hasAnyPermission, hasPermission } from "@/lib/security/permissions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const CONTENT_TYPES = new Set(["text","article","news","music","video","podcast","announcement","poetry","event","opportunity","gallery","organization","partnership","ticket","document","course","livestream","press_release","call_for_artists","resource","flyer","link","advertisement","text"]);
+const CONTENT_TYPES = new Set(["text","article","news","music","video","podcast","announcement","poetry","event","opportunity","gallery","organization","partnership","ticket","document","course","livestream","press_release","call_for_artists","resource","flyer","link","advertisement"]);
 const STATUSES = new Set(["draft","published","scheduled","archived"]);
 const STORAGE_TYPE_MAP: Record<string,string> = {
   text: "announcement",
@@ -25,7 +25,6 @@ const STORAGE_TYPE_MAP: Record<string,string> = {
   flyer: "gallery",
   link: "announcement",
   advertisement: "announcement",
-  text: "announcement",
 };
 
 function cleanText(value: unknown, maxLength: number): string {
