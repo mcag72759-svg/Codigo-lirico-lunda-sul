@@ -7,17 +7,62 @@ import type { FormEvent } from "react";
 
 type RegistrationResult = { phone: string; message: string };
 
-const ACCOUNT_TYPES = [
-  { value: "membro", label: "Membro da comunidade", description: "Participa, segue artistas, comenta e partilha interesses" },
-  { value: "musico", label: "Músico", description: "Cantor, rapper, instrumentista ou intérprete" },
-  { value: "beatmaker", label: "Beatmaker", description: "Criador de beats e instrumentais" },
-  { value: "criador-digital", label: "Criador de conteúdos digitais", description: "Vídeo, fotografia, design e outros formatos digitais" },
-  { value: "produtora", label: "Produtora musical", description: "Estúdio, editora ou equipa de produção" },
+const ACCOUNT_TYPE_GROUPS = [
+  { label: "Comunidade", options: [
+    { value: "membro", label: "Membro da comunidade", description: "Participa, segue artistas e conversa" },
+  ] },
+  { label: "Música", options: [
+    { value: "musico", label: "Músico", description: "Instrumentista ou intérprete" },
+    { value: "cantor", label: "Cantor / vocalista", description: "Voz principal, coros e interpretação" },
+    { value: "rapper", label: "Rapper / MC", description: "Rap, trap, drill e hip-hop" },
+    { value: "beatmaker", label: "Beatmaker", description: "Beats, instrumentais e produção" },
+    { value: "produtor-musical", label: "Produtor musical", description: "Gravação, mistura e produção musical" },
+    { value: "dj", label: "DJ", description: "DJ, selector e actuações" },
+    { value: "compositor", label: "Compositor", description: "Composição, escrita e arranjos" },
+    { value: "banda", label: "Banda / grupo musical", description: "Grupo, colectivo ou formação" },
+  ] },
+  { label: "Artes e cultura", options: [
+    { value: "poeta", label: "Poeta", description: "Poesia falada e escrita" },
+    { value: "escritor", label: "Escritor", description: "Livros, textos e literatura" },
+    { value: "dancarino", label: "Dançarino", description: "Dança e performance" },
+    { value: "ator", label: "Actor / actriz", description: "Teatro, cinema e interpretação" },
+    { value: "fotografo", label: "Fotógrafo", description: "Fotografia e imagem" },
+    { value: "videomaker", label: "Videomaker", description: "Filmagem e edição de vídeo" },
+    { value: "designer", label: "Designer", description: "Design gráfico e identidade visual" },
+    { value: "ilustrador", label: "Ilustrador", description: "Ilustração e arte visual" },
+  ] },
+  { label: "Criação e comunicação", options: [
+    { value: "criador-digital", label: "Criador de conteúdos digitais", description: "Conteúdos para redes e plataformas" },
+    { value: "jornalista", label: "Jornalista / comunicação", description: "Notícias, entrevistas e reportagem" },
+    { value: "produtor-cultural", label: "Produtor cultural", description: "Projectos e iniciativas culturais" },
+    { value: "organizador-eventos", label: "Organizador de eventos", description: "Concertos, festivais e actividades" },
+  ] },
+  { label: "Estúdios e organizações", options: [
+    { value: "estudio", label: "Estúdio", description: "Estúdio de gravação ou produção" },
+    { value: "produtora", label: "Produtora / editora", description: "Produtora musical ou editora" },
+    { value: "organizacao", label: "Organização / associação", description: "Instituição, associação ou projecto" },
+    { value: "selo-musical", label: "Selo musical", description: "Label ou colectivo independente" },
+  ] },
+  { label: "Outro", options: [
+    { value: "outro", label: "Outro perfil criativo", description: "Outra actividade artística ou profissional" },
+  ] },
 ] as const;
+
+const ACCOUNT_TYPES = ACCOUNT_TYPE_GROUPS.flatMap((group) => group.options);
+type AccountType = (typeof ACCOUNT_TYPES)[number]["value"];
+
+function toggleAccountType(current: AccountType[], value: AccountType): AccountType[] {
+  if (value === "membro") return ["membro"];
+  const selected = current.filter((item) => item !== "membro");
+  const next = selected.includes(value)
+    ? selected.filter((item) => item !== value)
+    : [...selected, value];
+  return next.length ? next : ["membro"];
+}
 
 export default function ArtistRegistrationPage() {
   const router = useRouter();
-  const [accountType, setAccountType] = useState("membro");
+  const [accountTypes, setAccountTypes] = useState<AccountType[]>(["membro"]);
   const [busy, setBusy] = useState(false);
   const [activationBusy, setActivationBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -26,16 +71,19 @@ export default function ArtistRegistrationPage() {
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("tipo");
     if (requested && ACCOUNT_TYPES.some((item) => item.value === requested)) {
-      setAccountType(requested);
+      setAccountTypes([requested as AccountType]);
     }
   }, []);
 
-  const selectedAccountType = ACCOUNT_TYPES.find((item) => item.value === accountType) ?? ACCOUNT_TYPES[0];
+  const selectedAccountTypeNames = ACCOUNT_TYPES
+    .filter((item) => accountTypes.includes(item.value))
+    .map((item) => item.label);
 
   async function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const values = Object.fromEntries(new FormData(form).entries());
+    const values: Record<string, unknown> = Object.fromEntries(new FormData(form).entries());
+    values.accountTypes = accountTypes;
     setBusy(true);
     setMessage("");
     setResult(null);
@@ -52,6 +100,7 @@ export default function ArtistRegistrationPage() {
       setResult(data as RegistrationResult);
       setMessage(data.message ?? "Conta criada com sucesso.");
       form.reset();
+      setAccountTypes(["membro"]);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Ocorreu um erro ao guardar o cadastro.");
     } finally {
@@ -117,14 +166,28 @@ export default function ArtistRegistrationPage() {
             </div>
 
             <form className="signup-form" onSubmit={apply}>
-              <label>Tipo de conta
-                <select name="accountType" value={accountType} onChange={(event) => setAccountType(event.target.value)}>
-                  {ACCOUNT_TYPES.map((item) => (
-                    <option key={item.value} value={item.value}>{item.label}</option>
-                  ))}
-                </select>
-              </label>
-              <p className="signup-field-hint">{selectedAccountType.description}.</p>
+              <fieldset className="signup-account-types">
+                <legend>Tipo de perfil</legend>
+                <p className="signup-field-hint">Escolhe uma ou mais áreas. Podes representar várias actividades com a mesma conta.</p>
+                {ACCOUNT_TYPE_GROUPS.map((group) => (
+                  <section className="signup-type-group" key={group.label}>
+                    <h3>{group.label}</h3>
+                    <div className="signup-type-grid">
+                      {group.options.map((item) => (
+                        <label className="signup-type-option" key={item.value}>
+                          <input
+                            type="checkbox"
+                            checked={accountTypes.includes(item.value)}
+                            onChange={() => setAccountTypes((current) => toggleAccountType(current, item.value))}
+                          />
+                          <span><strong>{item.label}</strong><small>{item.description}</small></span>
+                        </label>
+                      ))}
+                    </div>
+                  </section>
+                ))}
+                <p className="signup-selected-types">Perfil seleccionado: <strong>{selectedAccountTypeNames.join(" · ")}</strong></p>
+              </fieldset>
 
               <label>Número de telefone
                 <input name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={40} placeholder="+244 9XX XXX XXX" required />
