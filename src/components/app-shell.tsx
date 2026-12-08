@@ -11,9 +11,9 @@ const LANGS: { code: Lang; label: string; html: string }[] = [
   { code: "fr", label: "FR", html: "fr" },
 ];
 const T: Record<Lang, Record<string, string>> = {
-  pt: { home:"Início", community:"Comunidade", downloads:"Downloads", studio:"Estúdio", share:"Partilhar", offline:"Sem internet — a mostrar o que já carregaste.", back:"Ligação restabelecida.", update:"Nova versão disponível", reload:"Atualizar", close:"Fechar", install:"Instalar a app", installHint:"Instala no telemóvel para abrir mais rápido e poupar dados.", iosHint:"No iPhone: Partilhar → Adicionar ao ecrã principal.", copied:"Ligação copiada" },
-  en: { home:"Home", community:"Community", downloads:"Downloads", studio:"Studio", share:"Share", offline:"Offline — showing previously loaded content.", back:"Back online.", update:"New version available", reload:"Update", close:"Close", install:"Install app", installHint:"Install on your phone for faster access and lower data use.", iosHint:"On iPhone: Share → Add to Home Screen.", copied:"Link copied" },
-  fr: { home:"Accueil", community:"Communauté", downloads:"Téléchargements", studio:"Studio", share:"Partager", offline:"Hors ligne — affichage du contenu déjà chargé.", back:"Connexion rétablie.", update:"Nouvelle version disponible", reload:"Mettre à jour", close:"Fermer", install:"Installer l'app", installHint:"Installe l'application pour un accès plus rapide et moins de données.", iosHint:"Sur iPhone : Partager → Sur l'écran d'accueil.", copied:"Lien copié" },
+  pt: { home:"Início", community:"Comunidade", downloads:"Downloads", studio:"Estúdio", about:"Sobre", explore:"Explorar", events:"Eventos", register:"Criar conta", login:"Entrar", share:"Partilhar", offline:"Sem internet — a mostrar o que já carregaste.", back:"Ligação restabelecida.", update:"Nova versão disponível", reload:"Atualizar", close:"Fechar", install:"Instalar a app", installHint:"Instala no telemóvel para abrir mais rápido e poupar dados.", iosHint:"No iPhone: Partilhar → Adicionar ao ecrã principal.", copied:"Ligação copiada" },
+  en: { home:"Home", community:"Community", downloads:"Downloads", studio:"Studio", about:"About", explore:"Explore", events:"Events", register:"Join free", login:"Log in", share:"Share", offline:"Offline — showing previously loaded content.", back:"Back online.", update:"New version available", reload:"Update", close:"Close", install:"Install app", installHint:"Install on your phone for faster access and lower data use.", iosHint:"On iPhone: Share → Add to Home Screen.", copied:"Link copied" },
+  fr: { home:"Accueil", community:"Communauté", downloads:"Téléchargements", studio:"Studio", about:"À propos", explore:"Explorer", events:"Événements", register:"Créer un compte", login:"Connexion", share:"Partager", offline:"Hors ligne — affichage du contenu déjà chargé.", back:"Connexion rétablie.", update:"Nouvelle version disponible", reload:"Mettre à jour", close:"Fermer", install:"Installer l'app", installHint:"Installe l'application pour un accès plus rapide et moins de données.", iosHint:"Sur iPhone : Partager → Sur l'écran d'accueil.", copied:"Lien copié" },
 };
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -26,7 +26,6 @@ export default function AppShell() {
   const [showInstall,setShowInstall]=useState(false);
   const [isIos,setIsIos]=useState(false);
   const [waiting,setWaiting]=useState<ServiceWorker|null>(null);
-  const [maintenance,setMaintenance]=useState<{enabled:boolean;message:string}>({enabled:false,message:"Estamos a preparar melhorias. Voltamos em breve."});
   const t=T[lang];
 
   function flash(key:string){setToast(key);window.setTimeout(()=>setToast(""),2500);}
@@ -53,30 +52,26 @@ export default function AppShell() {
     return()=>{window.removeEventListener("online",on);window.removeEventListener("offline",off);window.removeEventListener("beforeinstallprompt",before);};
   },[]);
   useEffect(()=>{document.documentElement.lang=LANGS.find(x=>x.code===lang)?.html??"pt-AO";try{localStorage.setItem("cl-lang",lang);}catch{}},[lang]);
-  useEffect(()=>{
-    if(path.startsWith("/admin"))return;
-    let active=true;
-    const load=()=>fetch("/api/site/status",{cache:"no-store"}).then(response=>response.json()).then(data=>{
-      if(active)setMaintenance({enabled:data.maintenance===true,message:typeof data.message==="string"?data.message:"Estamos a preparar melhorias. Voltamos em breve."});
-    }).catch(()=>{});
-    void load();const timer=window.setInterval(load,20000);
-    return()=>{active=false;window.clearInterval(timer);};
-  },[path]);
   async function install(){if(!installEvent)return;await installEvent.prompt();await installEvent.userChoice.catch(()=>null);setInstallEvent(null);setShowInstall(false);}
   function dismiss(){setShowInstall(false);try{localStorage.setItem("cl-install-dismissed","1");}catch{}}
   async function share(){const data={title:"Código Lírico",text:"Código Lírico — cultura independente angolana",url:window.location.origin+path};try{if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText(data.url);flash("copied");}}catch{}}
   if(path.startsWith("/admin"))return null;
   const items=[{href:"/",label:t.home,icon:"⌂"},{href:"/comunidade",label:t.community,icon:"✦"},{href:"/downloads",label:t.downloads,icon:"↓"},{href:"/artista",label:t.studio,icon:"♪"}];
   return <>
-    <div className="app-topbar" role="toolbar" aria-label="Idioma e partilha">
-      <div className="app-lang" role="group" aria-label="Idioma">{LANGS.map(l=><button key={l.code} type="button" className={l.code===lang?"active":""} aria-pressed={l.code===lang} onClick={()=>setLang(l.code)}>{l.label}</button>)}</div>
-      <button type="button" className="app-share" onClick={share}>↗ {t.share}</button>
+    <div className={path==="/"?"app-topbar app-topbar-home":"app-topbar app-topbar-inner"} role="toolbar" aria-label="Navegação, idioma e partilha">
+      {path!=="/"&&<Link className="app-brand" href="/" aria-label="Código Lírico — início"><span className="app-brand-mark">CL<span>.</span></span><span className="app-brand-name">CÓDIGO <b>LÍRICO</b><small>CULTURA INDEPENDENTE · ANGOLA</small></span></Link>}
+      {path!=="/"&&<nav className="app-global-nav" aria-label="Navegação principal"><Link href="/">{t.home}</Link><Link href="/comunidade">{t.community}</Link><Link href="/downloads">{t.downloads}</Link><Link href="/artista">{t.studio}</Link></nav>}
+      <div className="app-topbar-tools">
+        <div className="app-lang" role="group" aria-label="Idioma">{LANGS.map(l=><button key={l.code} type="button" className={l.code===lang?"active":""} aria-pressed={l.code===lang} onClick={()=>setLang(l.code)}>{l.label}</button>)}</div>
+        <button className="app-share" type="button" onClick={share}>↗ {t.share}</button>
+        {path!=="/"&&<Link className="app-header-join" href="/artista/cadastro">{t.register}</Link>}
+      </div>
     </div>
     {!online&&<div className="app-banner app-banner-offline" role="status">{t.offline}</div>}
     {waiting&&<div className="app-banner app-banner-update" role="status">{t.update}<button type="button" onClick={()=>waiting.postMessage("SKIP_WAITING")}>{t.reload}</button></div>}
     {toast&&<div className="app-toast" role="status">{t[toast]}</div>}
     {showInstall&&<div className="app-install" role="dialog" aria-label={t.install}><div className="app-install-icon" aria-hidden="true">CL</div><div className="app-install-copy"><strong>{t.install}</strong><span>{isIos&&!installEvent?t.iosHint:t.installHint}</span></div>{installEvent&&<button type="button" className="app-install-go" onClick={install}>{t.install}</button>}<button type="button" className="app-install-x" onClick={dismiss} aria-label={t.close}>×</button></div>}
     <nav className="app-bottom-nav" aria-label="Navegação da app">{items.map(i=>{const active=i.href==="/"?path==="/":path.startsWith(i.href);return <Link key={i.href} href={i.href} className={active?"active":""} aria-current={active?"page":undefined}><span aria-hidden="true">{i.icon}</span><small>{i.label}</small></Link>;})}</nav>
-    {maintenance.enabled&&<div className="app-maintenance-screen" role="dialog" aria-modal="true" aria-label="Site em manutenção"><div className="app-maintenance-card"><span className="section-kicker">CÓDIGO LÍRICO · LUNDA SUL</span><div className="app-maintenance-mark">CL</div><h1>Estamos a preparar<br/><em>uma nova fase.</em></h1><p>{maintenance.message}</p><span className="app-maintenance-note">A comunidade regressa assim que a manutenção terminar.</span><Link href="/admin/publicar">Acesso reservado à equipa ↗</Link></div></div>}
+
   </>;
 }
