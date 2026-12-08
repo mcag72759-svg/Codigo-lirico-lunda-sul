@@ -3,16 +3,18 @@ import { and, count, eq, gt, lt, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { isSiteMaintenanceEnabled } from "@/lib/site-state";
 import { db } from "@/lib/db";
-import { artistAccounts, artistApplications, artistAuthAttempts } from "@/lib/db/schema";
+import { artistAccounts, artistApplications, artistAuthAttempts, artistSessions } from "@/lib/db/schema";
 import { normalizePhone, phoneDigits } from "@/lib/phone";
 import { requestOriginIsSame } from "@/lib/security/admin-session";
 import { requestIpHash } from "@/lib/security/request-ip";
+import { ARTIST_SESSION_COOKIE } from "@/lib/security/artist-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const REGISTER_WINDOW_MS = 60 * 60 * 1000;
 const MAX_REGISTRATIONS_PER_HOUR = 10;
+const SESSION_SECONDS = 60 * 60 * 24 * 30;
 
 function field(body: Record<string, unknown>, key: string, max: number): string {
   return typeof body[key] === "string" ? (body[key] as string).trim().slice(0, max) : "";
@@ -106,6 +108,8 @@ export async function POST(request: Request) {
   const passwordSalt = randomBytes(16).toString("hex");
   const passwordHash = scryptSync(password, passwordSalt, 64).toString("hex");
   const unusedActivationCodeHash = createHash("sha256").update(randomBytes(24)).digest("hex");
+  const sessionToken = randomBytes(32).toString("hex");
+  const sessionTokenHash = createHash("sha256").update(sessionToken).digest("hex");
 
   try {
     await db.transaction(async (tx) => {
@@ -139,6 +143,14 @@ export async function POST(request: Request) {
         createdAt: now,
         updatedAt: now,
       });
+
+      await tx.insert(artistSessions).values({
+        id: randomUUID(),
+        accountId,
+        tokenHash: sessionTokenHash,
+        expiresAt: new Date(now.getTime() + SESSION_SECONDS * 1000),
+        createdAt: now,
+      });
     });
   } catch (error) {
     if (isUniqueViolation(error)) {
@@ -149,9 +161,19 @@ export async function POST(request: Request) {
     }, { status: 500 });
   }
 
-  return NextResponse.json({
+  const response = NextResponse.json({
     ok: true,
     phone,
-    message: "Conta criada e activa. Já podes entrar, publicar e participar na comunidade. As publicações ficam visíveis imediatamente e podem ser moderadas pela equipa.",
+    message: "Conta criada e sessão iniciada. As tuas publicações ficam pendentes até à aprovação da equipa.",
   }, { status: 201 });
+  response.cookies.set({
+    name: ARTIST_SESSION_COOKIE,
+    value: sessionToken,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_SECONDS,
+  });
+  return response;
 }
