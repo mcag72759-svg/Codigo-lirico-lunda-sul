@@ -31,8 +31,9 @@ export default function ArtistRegistrationPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Não foi possível guardar o cadastro.");
       setResult(data as RegistrationResult);
-      setMessage(data.message ?? "Cadastro recebido.");
+      setMessage(data.message ?? "Conta criada. A abrir o Código Lírico…");
       form.reset();
+      router.replace("/");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Ocorreu um erro ao guardar o cadastro.");
     } finally {
@@ -92,7 +93,7 @@ export default function ArtistRegistrationPage() {
         </details>
 
         <button className="button button-light admin-submit" type="submit" disabled={busy}>{busy ? "A guardar…" : "Criar conta ↗"}</button>
-        <p className="admin-security-note">A conta fica activa assim que o registo é guardado. Podes publicar de imediato; a equipa acompanha as publicações e pode emitir avisos ou aplicar medidas quando as regras forem violadas.</p>
+        <p className="admin-security-note">A conta fica activa assim que o registo é guardado. As novas publicações ficam pendentes e só aparecem depois da aprovação da equipa.</p>
       </form>
 
       {result && (
