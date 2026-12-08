@@ -7,7 +7,25 @@ import type { FormEvent } from "react";
 
 type RegistrationResult = { phone: string; message: string };
 
-const ACCOUNT_TYPE_GROUPS = [
+type AccountType =
+  | "membro" | "musico" | "cantor" | "rapper" | "beatmaker" | "produtor-musical"
+  | "dj" | "compositor" | "banda" | "poeta" | "escritor" | "dancarino"
+  | "ator" | "fotografo" | "videomaker" | "designer" | "ilustrador"
+  | "criador-digital" | "jornalista" | "produtor-cultural" | "organizador-eventos"
+  | "estudio" | "produtora" | "organizacao" | "selo-musical" | "outro";
+
+type AccountTypeOption = {
+  value: AccountType;
+  label: string;
+  description: string;
+};
+
+type AccountTypeGroup = {
+  label: string;
+  options: AccountTypeOption[];
+};
+
+const ACCOUNT_TYPE_GROUPS: AccountTypeGroup[] = [
   { label: "Comunidade", options: [
     { value: "membro", label: "Membro da comunidade", description: "Participa, segue artistas e conversa" },
   ] },
@@ -46,10 +64,9 @@ const ACCOUNT_TYPE_GROUPS = [
   { label: "Outro", options: [
     { value: "outro", label: "Outro perfil criativo", description: "Outra actividade artística ou profissional" },
   ] },
-] as const;
+];
 
-const ACCOUNT_TYPES = ACCOUNT_TYPE_GROUPS.flatMap((group) => group.options);
-type AccountType = (typeof ACCOUNT_TYPES)[number]["value"];
+const ACCOUNT_TYPES: AccountTypeOption[] = ACCOUNT_TYPE_GROUPS.flatMap((group) => group.options);
 
 function toggleAccountType(current: AccountType[], value: AccountType): AccountType[] {
   if (value === "membro") return ["membro"];
