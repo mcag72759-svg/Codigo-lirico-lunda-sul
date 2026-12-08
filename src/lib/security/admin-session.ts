@@ -29,6 +29,7 @@ export async function getAdminSession() {
       and(
         eq(platformAdminSessions.tokenHash, tokenHash),
         gt(platformAdminSessions.expiresAt, new Date()),
+        gt(platformAdminSessions.createdAt, platformAdmins.updatedAt),
         eq(platformAdmins.active, true),
       ),
     )
