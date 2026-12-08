@@ -128,10 +128,6 @@ export default function ArtistStudioPage(){
   const totals=analytics?.totals??{posts:0,likes:0,comments:0,views:0,followers:0};
 
   return <main className="artist-console">
-    <nav className="artist-console-top">
-      <Link href="/" className="artist-console-brand"><span className="artist-console-mark">CL</span><span>CÓDIGO <strong>LÍRICO</strong></span></Link>
-      <div className="artist-console-nav"><Link href="/comunidade">Comunidade ↗</Link><Link href="/">Página pública ↗</Link></div>
-    </nav>
     {!artist?<section className="artist-console-login">
       <div className="artist-console-kicker">ESTÚDIO DE ARTISTA · ACESSO PRIVADO</div>
       <h1>A tua criação.<br/><em>O teu espaço.</em></h1>
