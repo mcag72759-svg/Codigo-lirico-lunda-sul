@@ -112,8 +112,8 @@ export default function AppShell() {
 
   const navigation = [
     { href: "/comunidade", label: "Feed" },
-    { href: "/downloads", label: "Explorar" },
-    { href: "/artista", label: "Estúdio" },
+    { href: "/explorar", label: "Descobrir" },
+    { href: "/downloads", label: "Biblioteca" },
   ];
 
   const mobileNavigation = [
@@ -162,7 +162,7 @@ export default function AppShell() {
                   <NotificationBell />
                 </div>
                 <Link className="cl-profile-link" href="/artista">Estúdio</Link>
-                <Link className="cl-create-link" href="/artista">Publicar <span aria-hidden="true">＋</span></Link>
+                <Link className="cl-create-link" href="/artista">Criar <span aria-hidden="true">＋</span></Link>
               </div>
             </div>
           </header>
