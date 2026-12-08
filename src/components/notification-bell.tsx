@@ -23,7 +23,10 @@ export default function NotificationBell() {
 
   return (
     <Link className="notification-bell" href="/notificacoes" aria-label={unread ? `Notificações, ${unread} por ler` : "Notificações"}>
-      <span aria-hidden="true">♧</span>
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+        <path d="M10 21h4" />
+      </svg>
       <span>Notificações</span>
       {unread > 0 && <span className="notification-count">{unread > 99 ? "99+" : unread}</span>}
     </Link>
