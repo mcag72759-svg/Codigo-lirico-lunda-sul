@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, ne, or } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { artistApplications, communityEvents, culturalOpportunities } from "@/lib/db/schema";
@@ -18,7 +18,7 @@ export async function GET() {
       link: artistApplications.link,
       photoUrl: artistApplications.photoUrl,
     }).from(artistApplications)
-      .where(eq(artistApplications.status, "approved"))
+      .where(and(eq(artistApplications.status, "approved"), ne(artistApplications.accountType, "membro")))
       .orderBy(asc(artistApplications.stageName)).limit(50),
     db.select({
       id: communityEvents.id,
