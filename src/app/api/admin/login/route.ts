@@ -6,6 +6,7 @@ import {
   platformAdminLoginAttempts,
   platformAdmins,
   platformAdminSessions,
+  platformRuntimeSettings,
 } from "@/lib/db/schema";
 import { ADMIN_SESSION_COOKIE } from "@/lib/security/admin-session";
 
@@ -25,6 +26,13 @@ function safeEqualText(left: string, right: string): boolean {
   const a = Buffer.from(left, "utf8");
   const b = Buffer.from(right, "utf8");
   return a.length === b.length && timingSafeEqual(a, b);
+}
+
+function verifyStoredPassword(password: string, salt: string, expectedHex: string): boolean {
+  if (!/^[a-f0-9]{32}$/i.test(salt) || !/^[a-f0-9]{128}$/i.test(expectedHex)) return false;
+  const actual = scryptSync(password, salt, 64);
+  const expected = Buffer.from(expectedHex, "hex");
+  return expected.length === actual.length && timingSafeEqual(actual, expected);
 }
 
 function verifyPassword(email: string, password: string, salt: string, expectedHex: string): boolean {
@@ -94,9 +102,21 @@ export async function POST(request: Request) {
     .where(eq(platformAdmins.email, email))
     .limit(1);
 
-  const passwordValid = !!admin && (admin.id === "root"
-    ? email === (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase() && !!process.env.ADMIN_PASSWORD && safeEqualText(password, process.env.ADMIN_PASSWORD)
-    : verifyPassword(email, password, admin.passwordSalt, admin.passwordHash));
+  let passwordValid = false;
+  if (admin?.id === "root") {
+    const [passwordOverride] = await db
+      .select({ value: platformRuntimeSettings.value })
+      .from(platformRuntimeSettings)
+      .where(eq(platformRuntimeSettings.key, "root_admin_password_override"))
+      .limit(1);
+    passwordValid = passwordOverride?.value === "enabled"
+      ? verifyStoredPassword(password, admin.passwordSalt, admin.passwordHash)
+      : email === (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase() &&
+        !!process.env.ADMIN_PASSWORD &&
+        safeEqualText(password, process.env.ADMIN_PASSWORD);
+  } else if (admin) {
+    passwordValid = verifyPassword(email, password, admin.passwordSalt, admin.passwordHash);
+  }
   const valid = !!admin && admin.active && (admin.id !== "root" || validAccessCode) && passwordValid;
   if (!valid || !admin) {
     await db.insert(platformAdminLoginAttempts).values({ ipHash, attemptedAt: new Date() });
