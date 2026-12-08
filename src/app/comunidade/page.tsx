@@ -260,7 +260,7 @@ export default function CommunityPage(){
 
     {(artist||adminViewer)?<div className="community-account-bar"><span>Sessão activa: <strong>{artist?.stageName??adminViewer?.displayName}</strong>{adminViewer?" · Administração":""}</span><div><button type="button" onClick={openInbox} disabled={busy}>Mensagens privadas · {conversations.reduce((sum,item)=>sum+item.unreadCount,0)} novas</button><button type="button" onClick={logout} disabled={busy}>Terminar sessão</button></div></div>:<form className="community-login" onSubmit={login}>
       <div><strong>Participa na comunidade</strong><p>Artistas aprovados e administradores autorizados podem interagir. A administração entra pelo painel administrativo.</p></div>
-      <label>Número de telefone<input type="tel" inputMode="tel" autoComplete="username" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+244 9XX XXX XXX" required/></label>
+      <label>Número de telefone ou e-mail<input type="text" inputMode="text" autoComplete="username" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+244 9XX XXX XXX ou nome@email.com" required/></label>
       <label>Palavra-passe<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8}/></label>
       <button className="button button-light" type="submit" disabled={busy}>{busy?"A verificar…":"Entrar"}</button>
     </form>}
