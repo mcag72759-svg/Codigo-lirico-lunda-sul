@@ -134,7 +134,7 @@ export default function ArtistStudioPage(){
       <p>Gere as tuas publicações, acompanha a audiência e apresenta os teus projectos ao público.</p>
       <form className="artist-console-card artist-console-login-form" onSubmit={login}>
         <h2>Entrar no estúdio</h2>
-        <label>Número de telefone<input type="tel" inputMode="tel" autoComplete="username" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+244 9XX XXX XXX" required/></label>
+        <label>Número de telefone ou e-mail<input type="text" inputMode="text" autoComplete="username" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+244 9XX XXX XXX ou nome@email.com" required/></label>
         <label>Palavra-passe<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} minLength={8} maxLength={128} required/></label>
         <button className="artist-console-primary" type="submit" disabled={busy}>{busy?"A verificar…":"Entrar no estúdio ↗"}</button>
         <p className="admin-security-note">Cria uma conta gratuita para entrar e publicar imediatamente. A equipa acompanha as publicações depois de estarem visíveis.</p>
