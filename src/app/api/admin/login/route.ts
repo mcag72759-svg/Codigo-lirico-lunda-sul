@@ -58,6 +58,9 @@ export async function POST(request: Request) {
   const body = input as Record<string, unknown>;
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body.password === "string" ? body.password : "";
+  const accessCode = typeof body.accessCode === "string" ? body.accessCode : "";
+  const configuredAccessCode = process.env.ADMIN_ACCESS_CODE ?? "";
+  const validAccessCode = !!configuredAccessCode && accessCode.length <= 256 && safeEqualText(accessCode, configuredAccessCode);
   if (!email || email.length > 254 || password.length < 8 || password.length > 128) {
     return NextResponse.json({ error: "Credenciais inválidas." }, { status: 400 });
   }
@@ -91,7 +94,10 @@ export async function POST(request: Request) {
     .where(eq(platformAdmins.email, email))
     .limit(1);
 
-  const valid = !!admin && admin.active && verifyPassword(email, password, admin.passwordSalt, admin.passwordHash);
+  const passwordValid = !!admin && (admin.id === "root"
+    ? email === (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase() && !!process.env.ADMIN_PASSWORD && safeEqualText(password, process.env.ADMIN_PASSWORD)
+    : verifyPassword(email, password, admin.passwordSalt, admin.passwordHash));
+  const valid = !!admin && admin.active && validAccessCode && passwordValid;
   if (!valid || !admin) {
     await db.insert(platformAdminLoginAttempts).values({ ipHash, attemptedAt: new Date() });
     return NextResponse.json({ error: "E-mail ou palavra-passe incorrectos." }, { status: 401 });
