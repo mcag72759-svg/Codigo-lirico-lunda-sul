@@ -103,7 +103,7 @@ export async function POST(request: Request) {
     ticketPrice,
     ticketUrl,
     scheduledAt,
-    status: "pending",
+    status: "approved",
     createdAt: now,
     updatedAt: now,
   }).returning({ id: communityPosts.id });
@@ -111,8 +111,8 @@ export async function POST(request: Request) {
   return NextResponse.json({
     ok: true,
     id: post.id,
-    status: "pending",
+    status: "approved",
     scheduledAt,
-    message: scheduledAt ? "Publicação recebida e pendente de aprovação. Depois de aprovada, será exibida na data escolhida." : "Publicação recebida. Só ficará visível ao público depois da aprovação da equipa.",
+    message: scheduledAt ? "Publicação agendada. Será exibida automaticamente na data escolhida." : "Publicação publicada imediatamente. A equipa acompanha o conteúdo e pode agir em caso de violação das regras.",
   }, { status: 201 });
 }
