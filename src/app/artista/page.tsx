@@ -120,7 +120,7 @@ export default function ArtistStudioPage(){
       form.reset();
       await loadAnalytics();
       setTab("analytics");
-      setMessage(data.scheduledAt?"Publicação agendada. A equipa poderá moderá-la depois de ficar visível.":"Enviado para aprovação. O conteúdo ficará visível depois da revisão da equipa.");
+      setMessage(data.scheduledAt?"Publicação agendada. Será exibida automaticamente na data escolhida.":"Publicação publicada imediatamente. A equipa acompanha o conteúdo e pode agir se houver violação das regras.");
     }catch(error){setMessage(error instanceof Error?error.message:"O envio falhou.");}
     finally{setBusy(false);}
   }
@@ -206,13 +206,13 @@ export default function ArtistStudioPage(){
               <label>Visibilidade<select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Público</option><option value="followers">Só seguidores</option></select></label>
               <label>Agendar publicação<input type="datetime-local" value={scheduledAt} onChange={e=>setScheduledAt(e.target.value)}/></label>
             </div>
-            <button className="artist-console-primary" type="submit" disabled={busy}>{busy?"A enviar…":"Enviar para revisão ↗"}</button>
-            <p className="admin-security-note">Todas as publicações ficam pendentes até à aprovação administrativa. Se agendares, só ficam visíveis depois da aprovação e na data escolhida.</p>
+            <button className="artist-console-primary" type="submit" disabled={busy}>{busy?"A publicar…":"Publicar agora ↗"}</button>
+            <p className="admin-security-note">As publicações normais ficam visíveis imediatamente. A equipa acompanha o conteúdo e pode ocultar ou remover o que violar as regras. As publicações agendadas aparecem na data escolhida.</p>
           </form>
         </div>
         <aside className="artist-console-publish-aside">
           <div className="artist-console-card"><span className="artist-console-kicker">FORMATOS DISPONÍVEIS</span><h3>Música, vídeo e muito mais.</h3><ul><li>Áudio e videoclipes</li><li>Poesia e literatura</li><li>Eventos e bilheteira</li><li>Organizações e projectos</li><li>Parcerias e colaborações</li><li>Anúncios e artigos</li><li>Galerias e outras partilhas</li></ul></div>
-          <div className="artist-console-card"><span className="artist-console-kicker">AGENDAMENTO</span><h3>Publica na hora certa.</h3><p>Escolhe uma data futura. A equipa aprova o conteúdo e o site mostra-o automaticamente quando chegar o momento.</p></div>
+          <div className="artist-console-card"><span className="artist-console-kicker">AGENDAMENTO</span><h3>Publica na hora certa.</h3><p>Escolhe uma data futura. O conteúdo agendado é publicado automaticamente na data escolhida; a equipa continua a poder moderá-lo.</p></div>
         </aside>
       </section>}
 
