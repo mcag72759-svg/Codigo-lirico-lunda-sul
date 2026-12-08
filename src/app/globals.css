@@ -976,3 +976,44 @@ button:disabled{cursor:wait;opacity:.65}
 @media(prefers-reduced-motion:reduce){
   .welcome-page *, .signup-page *, .cl-app-header *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* Hub de descoberta: artistas, agenda, oportunidades e publicações num só lugar. */
+.explore-page{min-height:100vh;background:#0f0f0f;padding-bottom:90px}
+.explore-hero{width:min(1160px,calc(100% - 48px));margin:0 auto;padding:62px 0 45px;border-bottom:1px solid var(--line)}
+.explore-kicker{display:flex;align-items:center;gap:10px;color:#ce8187;font-size:9px;font-weight:800;letter-spacing:.17em}
+.explore-kicker span{width:25px;height:2px;background:#8b0000}
+.explore-hero-content{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,330px);gap:45px;align-items:end;margin-top:22px}
+.explore-hero h1{margin:0;font-size:clamp(38px,5.5vw,66px);line-height:1;letter-spacing:-.07em}
+.explore-hero h1 em{font-style:normal;color:#c0c0c0}
+.explore-hero p{max-width:610px;margin:17px 0 0;color:#aab0b3;font-size:13px;line-height:1.8}
+.explore-hero-actions{display:grid;gap:11px}
+.explore-primary-link,.explore-secondary-link{min-height:45px;display:flex;align-items:center;justify-content:center;padding:0 14px;border-radius:8px;font-size:10px;font-weight:800}
+.explore-primary-link{background:#8b0000;color:#fff;border:1px solid #8b0000}
+.explore-primary-link:hover{background:#a10b16}
+.explore-secondary-link{border:1px solid rgba(200,205,208,.2);color:#d7dbdd}
+.explore-secondary-link:hover{background:#1b1b1b}
+.explore-page .discovery-wrap{padding-top:15px}
+.explore-page .discovery-section{padding-top:45px;padding-bottom:35px}
+.explore-page .latest-section{padding-top:52px}
+.explore-page .discovery-card,.explore-page .latest-card{border-radius:12px}
+.explore-page .discovery-card{background:#191a1c;border-color:rgba(220,225,228,.11)}
+.explore-page .discovery-card h3{color:#f0f1ef}
+.explore-page .discovery-card p,.explore-page .discovery-card small{color:#a8afb2}
+.explore-page .discovery-footnote a{color:#e1e4e5;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:760px){
+  .explore-hero{width:calc(100% - 32px);padding:38px 0 30px}
+  .explore-hero-content{grid-template-columns:1fr;gap:22px}
+  .explore-hero h1{font-size:clamp(36px,9vw,52px)}
+  .explore-hero p{font-size:12px}
+  .explore-hero-actions{grid-template-columns:1fr 1fr}
+}
+@media(max-width:420px){
+  .explore-hero-actions{grid-template-columns:1fr}
+}
+
+/* Ícone de notificações vetorial e consistente em todos os ecrãs. */
+.cl-header-notifications .notification-bell svg{
+  display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round;
+}
