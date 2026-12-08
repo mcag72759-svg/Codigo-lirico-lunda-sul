@@ -11,11 +11,11 @@ const areas = [
 export default function HomePage() {
   return <main className="site-shell">
     <header className="site-header">
-      <Link className="brand" href="/" aria-label="Código Lírico — início"><span className="brand-symbol">CL</span><span className="brand-wordmark">CÓDIGO <b>LÍRICO</b></span></Link>
+      <Link className="brand" href="/" aria-label="Código Lírico — início"><span className="brand-symbol"><span>CL</span></span><span className="brand-wordmark">CÓDIGO <b>LÍRICO</b><small>CULTURA INDEPENDENTE · ANGOLA</small></span></Link>
       <nav className="main-nav" aria-label="Navegação principal">
-        <a href="#sobre">Sobre</a><a href="#areas">Explorar</a><a href="#conteudos">Publicações</a><Link href="/downloads">Downloads</Link><Link href="/comunidade">Comunidade</Link><a href="#artistas">Artistas</a><a href="#eventos">Eventos</a><Link href="/artista">Estúdio</Link><Link href="/artista/cadastro">Registar artista</Link>
+        <a href="#sobre">Sobre</a><a href="#areas">Explorar</a><a href="#conteudos">Publicações</a><Link href="/comunidade">Comunidade</Link><a href="#proximo-capitulo">Oportunidades</a>
       </nav>
-      <Link className="header-cta" href="/admin/publicar">Área administrativa <span>↗</span></Link>
+      <div className="header-actions"><Link className="header-login" href="/artista">Entrar</Link><Link className="header-cta" href="/artista/cadastro">Criar conta <span>↗</span></Link></div>
     </header>
     <section className="hero">
       <div className="hero-copy">
