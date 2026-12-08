@@ -97,7 +97,7 @@ export async function POST(request: Request) {
   const passwordValid = !!admin && (admin.id === "root"
     ? email === (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase() && !!process.env.ADMIN_PASSWORD && safeEqualText(password, process.env.ADMIN_PASSWORD)
     : verifyPassword(email, password, admin.passwordSalt, admin.passwordHash));
-  const valid = !!admin && admin.active && validAccessCode && passwordValid;
+  const valid = !!admin && admin.active && (admin.id !== "root" || validAccessCode) && passwordValid;
   if (!valid || !admin) {
     await db.insert(platformAdminLoginAttempts).values({ ipHash, attemptedAt: new Date() });
     return NextResponse.json({ error: "E-mail ou palavra-passe incorrectos." }, { status: 401 });
