@@ -63,7 +63,7 @@ export async function POST(request: Request) {
   }
 
   const configuredEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase() ?? "";
-  const configuredRecoveryCode = process.env.ADMIN_RECOVERY_CODE ?? "";
+  const configuredRecoveryCode = process.env.ADMIN_ACCESS_CODE ?? "";
   const [rootAdmin] = await db.select({
     id: platformAdmins.id,
     email: platformAdmins.email,
