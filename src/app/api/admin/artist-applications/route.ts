@@ -27,6 +27,7 @@ export async function GET() {
     id: artistApplications.id,
     stageName: artistApplications.stageName,
     fullName: artistApplications.fullName,
+    accountType: artistApplications.accountType,
     municipality: artistApplications.municipality,
     genre: artistApplications.genre,
     email: artistApplications.email,
