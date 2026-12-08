@@ -1,6 +1,7 @@
 import Link from "next/link";
 import LatestContent from "./latest-content";
 import DiscoverySections from "./discovery-sections";
+import HomeLogin from "./home-login";
 
 const areas = [
   { number: "01", title: "Música e artistas", description: "Descobre vozes, lançamentos e percursos de criadores independentes.", tag: "TALENTO ANGOLANO", href: "#conteudos" },
@@ -25,9 +26,7 @@ export default function HomePage() {
         <div className="hero-actions"><a className="button button-light" href="#areas">Explorar a plataforma <span>↗</span></a><a className="text-link" href="#sobre">Conhecer o projecto ↓</a></div>
         <div className="hero-footnote"><span className="live-dot"/> UM PALCO DIGITAL PARA A CRIATIVIDADE ANGOLANA</div>
       </div>
-      <div className="hero-art" role="img" aria-label="Identidade visual Código Lírico, cultura independente da Lunda Sul">
-        <span className="art-index">EST. LUNDA SUL · ANGOLA</span><div className="art-monogram">CL<span>.</span></div><span className="art-side-label">CULTURA SEM FRONTEIRAS</span><div className="art-bottom"><span>IDEIAS QUE ECOAM.</span><span>01 / 04</span></div>
-      </div>
+      <HomeLogin />
     </section>
     <div className="ticker"><div className="ticker-track"><span>MÚSICA</span><i>✳</i><span>POESIA</span><i>✳</i><span>ARTE</span><i>✳</i><span>COMUNIDADE</span><i>✳</i><span>OPORTUNIDADES</span><i>✳</i></div></div>
     <section className="intro-section section-wrap" id="sobre"><div className="section-kicker">01 / SOBRE O PROJECTO</div><div className="intro-content"><h2>Uma plataforma.<br/><span>Uma cultura em movimento.</span></h2><div className="intro-aside"><p>O Código Lírico dá espaço à criatividade angolana, aproxima quem cria de quem descobre e transforma talento local em novas ligações.</p><a className="underlined-link" href="#areas">Descobrir as áreas <span>↗</span></a></div></div></section>
