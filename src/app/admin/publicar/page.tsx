@@ -300,7 +300,7 @@ export default function AdminPublishPage() {
       <h2>Iniciar sessão administrativa</h2>
       <label>E-mail<input name="email" type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
       <label>Palavra-passe<input name="password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} minLength={8} maxLength={128} required/></label>
-      <label>Código secreto de acesso<input name="accessCode" type="password" autoComplete="off" value={accessCode} onChange={e=>setAccessCode(e.target.value)} minLength={32} maxLength={256} required/></label>
+      <label>Código secreto de acesso (só administrador principal)<input name="accessCode" type="password" autoComplete="off" value={accessCode} onChange={e=>setAccessCode(e.target.value)} maxLength={256}/></label>
       <button className="button button-light admin-submit" type="submit" disabled={busy}>{busy?"A verificar…":"Entrar no painel ↗"}</button>
       <p className="admin-security-note">Acesso protegido por palavra-passe e código privado. Nunca partilhes estes dados.</p>
     </form>:<>
