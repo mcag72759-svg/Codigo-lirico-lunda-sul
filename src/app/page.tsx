@@ -1,7 +1,23 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import HomeLogin from "./home-login";
+import { getAdminSession } from "@/lib/security/admin-session";
+import { getArtistSession } from "@/lib/security/artist-session";
 
-export default function HomePage() {
+// A entrada tem de verificar sempre a sessão no servidor.
+// Evita que uma página inicial em cache volte a pedir login a quem já está autenticado.
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+export default async function HomePage() {
+  const [admin, artist] = await Promise.all([
+    getAdminSession(),
+    getArtistSession(),
+  ]);
+
+  if (admin) redirect("/admin/publicar");
+  if (artist) redirect("/comunidade");
+
   return (
     <main className="welcome-page">
       <div className="welcome-shell">
