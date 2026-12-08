@@ -650,3 +650,37 @@ body{
 .first-visit-legal{margin:11px 0 0;color:#8b9599;font-size:9px;line-height:1.6;text-align:center}
 .first-visit-legal a{color:#d5dadd;text-decoration:underline;text-underline-offset:3px}
 .first-visit-legal a:hover{color:#fff}
+
+
+/* Administração privada: segurança e recuperação */
+.admin-auth-toggle{
+  justify-self:center;
+  min-height:38px;
+  padding:7px 12px;
+  border:1px solid rgba(213,218,221,.18);
+  border-radius:4px;
+  background:transparent;
+  color:#c8d0d2;
+  font-size:11px;
+  text-decoration:underline;
+  text-underline-offset:4px;
+}
+.admin-auth-toggle:hover{border-color:rgba(213,218,221,.5);color:#fff;background:rgba(255,255,255,.035)}
+.admin-security-panel{
+  border:1px solid rgba(213,218,221,.3);
+  background:linear-gradient(145deg,rgba(34,38,42,.72),rgba(16,18,20,.9));
+}
+.admin-security-panel>.admin-publish-form{
+  max-width:820px;
+  margin:22px 0 0;
+  border:1px solid rgba(213,218,221,.14);
+  background:rgba(8,10,12,.42);
+  box-shadow:none;
+}
+.admin-security-panel .admin-security-note{max-width:760px;line-height:1.75}
+.admin-security-panel .admin-submit{width:100%;max-width:380px}
+.admin-login-form .admin-auth-toggle{width:100%}
+@media(max-width:560px){
+  .admin-security-panel>.admin-publish-form{padding:16px}
+  .admin-auth-toggle{width:100%;font-size:10px}
+}
