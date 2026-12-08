@@ -45,12 +45,35 @@ export async function POST(request: Request) {
   const digits = phoneDigits(phone);
   const password = typeof body.password === "string" ? body.password : "";
 
-  const accountType = field(body, "accountType", 40) || "membro";
-  const allowedAccountTypes = ["membro", "musico", "beatmaker", "criador-digital", "produtora"];
-  if (!allowedAccountTypes.includes(accountType)) {
-    return NextResponse.json({ error: "Escolhe um tipo de conta válido." }, { status: 400 });
+  const allowedAccountTypes = new Set([
+    "membro", "musico", "cantor", "rapper", "beatmaker", "produtor-musical", "dj",
+    "compositor", "banda", "poeta", "escritor", "dancarino", "ator", "fotografo",
+    "videomaker", "designer", "ilustrador", "criador-digital", "jornalista",
+    "produtor-cultural", "organizador-eventos", "estudio", "produtora",
+    "organizacao", "selo-musical", "outro",
+  ]);
+  const rawAccountTypes = Array.isArray(body.accountTypes)
+    ? body.accountTypes
+    : typeof body.accountTypes === "string"
+      ? body.accountTypes.split(",")
+      : [field(body, "accountType", 240) || "membro"];
+  const selectedAccountTypes = Array.from(new Set(
+    rawAccountTypes
+      .filter((value): value is string => typeof value === "string")
+      .map((value) => value.trim().slice(0, 40))
+      .filter(Boolean),
+  ));
+  if (
+    selectedAccountTypes.length < 1 ||
+    selectedAccountTypes.length > 8 ||
+    selectedAccountTypes.some((value) => !allowedAccountTypes.has(value))
+  ) {
+    return NextResponse.json({ error: "Escolhe entre um e oito tipos de perfil válidos." }, { status: 400 });
   }
-  const stageName = field(body, "stageName", 100) || (accountType === "membro" ? "Membro " : "Criador ") + digits.slice(-4);
+  const accountTypes = selectedAccountTypes.filter((value) => value !== "membro");
+  const accountType = (accountTypes.length ? accountTypes : ["membro"]).join(",");
+  const hasCreativeProfile = accountTypes.length > 0;
+  const stageName = field(body, "stageName", 100) || (hasCreativeProfile ? "Criador " : "Membro ") + digits.slice(-4);
   const fullName = field(body, "fullName", 140);
   const municipality = field(body, "municipality", 100);
   const genre = field(body, "genre", 80);
