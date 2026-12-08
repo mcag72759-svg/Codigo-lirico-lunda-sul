@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const [artist, admin] = await Promise.all([getArtistSession(), getAdminSession()]);
   const actorId = artist?.applicationId ?? admin?.id;
+  const cacheControl = actorId ? "private, no-store" : "public, s-maxage=15, stale-while-revalidate=45";
   const now = new Date();
   const followedRows = actorId
     ? await db.select({ id: communityFollows.followedId }).from(communityFollows)
@@ -82,7 +83,7 @@ export async function GET() {
     artist: artist ? { stageName: artist.stageName, applicationId: artist.applicationId } : null,
     admin: !artist && admin ? { displayName: admin.displayName, id: admin.id, role: admin.role } : null,
   };
-  if (!ids.length) return NextResponse.json({ ...base, posts: [] });
+  if (!ids.length) return NextResponse.json({ ...base, posts: [] }, { headers: { "Cache-Control": cacheControl, "Vary": "Cookie" } });
 
   const [reactionCounts, commentCounts, viewCounts, myReactions] = await Promise.all([
     db.select({ contentId: communityReactions.contentId, total: count() }).from(communityReactions)
@@ -112,5 +113,5 @@ export async function GET() {
       isMine: actorId === post.authorId,
       isFollowing: followedIds.includes(post.authorId),
     })),
-  }, { headers: { "Cache-Control": "private, no-store" } });
+  }, { headers: { "Cache-Control": cacheControl, "Vary": "Cookie" } });
 }
