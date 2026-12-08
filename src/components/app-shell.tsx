@@ -60,7 +60,7 @@ export default function AppShell() {
   return <>
     <div className={path==="/"?"app-topbar app-topbar-home":"app-topbar app-topbar-inner"} role="toolbar" aria-label="Navegação, idioma e partilha">
       {path!=="/"&&<Link className="app-brand" href="/" aria-label="Código Lírico — início"><span className="app-brand-mark">CL<span>.</span></span><span className="app-brand-name">CÓDIGO <b>LÍRICO</b><small>CULTURA INDEPENDENTE · ANGOLA</small></span></Link>}
-      {path==="/"&&<details className="app-home-menu"><summary aria-label="Abrir menu">☰</summary><nav aria-label="Menu rápido"><Link href="/">Início</Link><Link href="/comunidade">Comunidade</Link><Link href="/downloads">Explorar</Link><Link href="/oportunidades">Oportunidades</Link><Link href="/artista">Perfil</Link></nav></details>}
+      {path==="/"&&<details className="app-home-menu"><summary aria-label="Abrir menu">☰</summary><nav aria-label="Menu rápido"><Link href="/">Início</Link><Link href="/comunidade">Comunidade</Link><Link href="/downloads">Explorar</Link><Link href="/#proximo-capitulo">Oportunidades</Link><Link href="/artista">Perfil</Link></nav></details>}
       {path==="/"&&<Link className="app-brand app-home-brand" href="/" aria-label="Código Lírico — início"><span className="app-brand-mark">CL<span>.</span></span><span className="app-brand-name">CÓDIGO <b>LÍRICO</b><small>CULTURA INDEPENDENTE · ANGOLA</small></span></Link>}
       {path!=="/"&&<nav className="app-global-nav" aria-label="Navegação principal"><Link href="/">{t.home}</Link><Link href="/comunidade">{t.community}</Link><Link href="/downloads">{t.downloads}</Link><Link href="/artista">{t.studio}</Link></nav>}
       <div className="app-topbar-tools">
