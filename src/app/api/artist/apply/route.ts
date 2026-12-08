@@ -50,10 +50,14 @@ export async function POST(request: Request) {
   const municipality = field(body, "municipality", 100);
   const genre = field(body, "genre", 80);
   const email = field(body, "email", 254).toLowerCase();
+  const acceptedTerms = body.acceptedTerms === "on" || body.acceptedTerms === true;
   const bio = field(body, "bio", 1800);
   const rawLink = field(body, "link", 2048);
   const link = safeHttpsUrl(rawLink);
 
+  if (!acceptedTerms) {
+    return NextResponse.json({ error: "Tens de aceitar os Termos de utilização e a Política de privacidade para criar a conta." }, { status: 400 });
+  }
   if (!phone) {
     return NextResponse.json({ error: "Indica um número de telefone válido, incluindo o indicativo do país quando necessário." }, { status: 400 });
   }
