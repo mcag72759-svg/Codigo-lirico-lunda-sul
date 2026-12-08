@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { isSiteMaintenanceEnabled } from "@/lib/site-state";
 import { db } from "@/lib/db";
 import { communityPosts } from "@/lib/db/schema";
 import { getArtistSession } from "@/lib/security/artist-session";
@@ -11,8 +12,8 @@ export const dynamic = "force-dynamic";
 const MAX_BODY = 5000;
 const MAX_BYTES = 200 * 1024 * 1024;
 const CONTENT_TYPES = new Set([
-  "general", "music", "video", "poetry", "event",
-  "organization", "partnership", "announcement", "article", "gallery",
+  "general", "text", "music", "video", "poetry", "event", "opportunity",
+  "organization", "partnership", "announcement", "article", "gallery", "flyer", "advertisement", "link", "document",
 ]);
 const MEDIA_TYPES = new Set([
   "image/jpeg", "image/png", "image/webp",
@@ -40,6 +41,7 @@ function parseDate(value: unknown): Date | null | false {
 }
 
 export async function POST(request: Request) {
+  if (await isSiteMaintenanceEnabled()) return NextResponse.json({ error: "O Código Lírico está em manutenção. Registos e publicações estão temporariamente pausados." }, { status: 503 });
   if (!requestOriginIsSame(request)) return NextResponse.json({ error: "Origem não permitida." }, { status: 403 });
   const artist = await getArtistSession();
   if (!artist) return NextResponse.json({ error: "Entra como artista aprovado para publicar." }, { status: 401 });
@@ -101,7 +103,7 @@ export async function POST(request: Request) {
     ticketPrice,
     ticketUrl,
     scheduledAt,
-    status: "pending",
+    status: "approved",
     createdAt: now,
     updatedAt: now,
   }).returning({ id: communityPosts.id });
@@ -109,8 +111,8 @@ export async function POST(request: Request) {
   return NextResponse.json({
     ok: true,
     id: post.id,
-    status: "pending",
+    status: "approved",
     scheduledAt,
-    message: "Conteúdo enviado para revisão. Se tiver uma data de agendamento, só será publicado depois da aprovação e quando chegar essa hora.",
+    message: scheduledAt ? "Publicação agendada. Será exibida automaticamente na data escolhida." : "Publicação publicada imediatamente. A equipa acompanha o conteúdo e pode agir em caso de violação das regras.",
   }, { status: 201 });
 }

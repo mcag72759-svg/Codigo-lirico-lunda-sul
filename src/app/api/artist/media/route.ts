@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { isSiteMaintenanceEnabled } from "@/lib/site-state";
 import { db } from "@/lib/db";
 import { artistMedia } from "@/lib/db/schema";
 import { getArtistSession } from "@/lib/security/artist-session";
@@ -22,6 +23,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (await isSiteMaintenanceEnabled()) return NextResponse.json({ error: "O Código Lírico está em manutenção." }, { status: 503 });
   if (!requestOriginIsSame(request)) return NextResponse.json({ error: "Origem não permitida." }, { status: 403 });
   const artist = await getArtistSession();
   if (!artist) return NextResponse.json({ error: "Inicia sessão como artista." }, { status: 401 });
@@ -61,12 +63,12 @@ export async function POST(request: Request) {
     mimeType,
     sizeBytes,
     downloadAllowed: true,
-    status: "pending",
+    status: "approved",
     createdAt: now,
     reviewedAt: null,
   }).returning();
 
-  return NextResponse.json({ ok: true, item }, { status: 201 });
+  return NextResponse.json({ ok: true, item, message: "Ficheiro publicado. A equipa pode moderá-lo posteriormente." }, { status: 201 });
 }
 
 export async function DELETE(request: Request) {

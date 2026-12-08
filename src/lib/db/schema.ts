@@ -355,3 +355,15 @@ export const artistNotifications = pgTable("artist_notifications", {
   recipientCreatedIdx: index("artist_notifications_recipient_created_idx").on(table.recipientId, table.createdAt.desc()),
   recipientContentUnique: uniqueIndex("artist_notifications_recipient_content_unique").on(table.recipientId, table.contentId),
 }));
+
+
+export const artistWarnings = pgTable("artist_warnings", {
+  id: text("id").primaryKey(), artistId: text("artist_id").notNull(),
+  adminId: text("admin_id"), reason: text("reason").notNull(), createdAt: timestamptz("created_at").notNull(),
+}, (table) => ({
+  artistCreatedIdx: index("artist_warnings_artist_created_idx").on(table.artistId, table.createdAt.desc()),
+  createdIdx: index("artist_warnings_created_idx").on(table.createdAt.desc()),
+}));
+export const platformRuntimeSettings = pgTable("platform_runtime_settings", {
+  key: text("key").primaryKey(), value: text("value").notNull(), updatedBy: text("updated_by"), updatedAt: timestamptz("updated_at").notNull(),
+});

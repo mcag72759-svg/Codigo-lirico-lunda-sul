@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID, scryptSync } from "node:crypto";
 import { and, count, eq, gt, lt, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { isSiteMaintenanceEnabled } from "@/lib/site-state";
 import { db } from "@/lib/db";
 import { artistAccounts, artistApplications, artistAuthAttempts } from "@/lib/db/schema";
 import { normalizePhone, phoneDigits } from "@/lib/phone";
@@ -28,6 +29,7 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 export async function POST(request: Request) {
+  if (await isSiteMaintenanceEnabled()) return NextResponse.json({ error: "O Código Lírico está em manutenção. Registos e publicações estão temporariamente pausados." }, { status: 503 });
   if (!requestOriginIsSame(request)) {
     return NextResponse.json({ error: "Origem do pedido não permitida." }, { status: 403 });
   }
@@ -119,10 +121,10 @@ export async function POST(request: Request) {
         bio,
         link,
         photoUrl: "",
-        status: "pending",
+        status: "approved",
         createdAt: now,
-        reviewedAt: null,
-        requirements: "Cadastro criado com telefone e palavra-passe. Os restantes dados do perfil são opcionais.",
+        reviewedAt: now,
+        requirements: "Conta criada por registo público. A publicação é livre e está sujeita à moderação posterior da comunidade.",
         deadline: null,
         decisionNote: "",
         reviewedBy: null,
@@ -150,6 +152,6 @@ export async function POST(request: Request) {
   return NextResponse.json({
     ok: true,
     phone,
-    message: "Cadastro guardado. A conta fica pendente até à aprovação da administração. Depois, entra com este número e a mesma palavra-passe.",
+    message: "Conta criada e activa. Já podes entrar, publicar e participar na comunidade. As publicações ficam visíveis imediatamente e podem ser moderadas pela equipa.",
   }, { status: 201 });
 }

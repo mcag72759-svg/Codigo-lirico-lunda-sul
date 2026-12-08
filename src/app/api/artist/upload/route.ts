@@ -1,10 +1,12 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
+import { isSiteMaintenanceEnabled } from "@/lib/site-state";
 import { getArtistSession } from "@/lib/security/artist-session";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  if (await isSiteMaintenanceEnabled()) return NextResponse.json({ error: "O Código Lírico está em manutenção." }, { status: 503 });
   const artist = await getArtistSession();
   if (!artist) return NextResponse.json({ error: "Inicia sessão como artista para enviar ficheiros." }, { status: 401 });
 

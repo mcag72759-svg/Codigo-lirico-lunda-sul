@@ -9,6 +9,7 @@ export const ADMIN_PERMISSIONS = [
   "community.moderate",
   "analytics.view",
   "administrators.manage",
+  "site.manage",
 ] as const;
 
 export type AdminPermission = typeof ADMIN_PERMISSIONS[number];
