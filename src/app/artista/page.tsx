@@ -169,7 +169,7 @@ export default function ArtistStudioPage(){
 
       {tab==="overview"&&<section className="artist-console-overview">
         <div className="artist-console-welcome artist-console-card">
-          <div><span className="artist-console-kicker">PAINEL DO CRIADOR</span><h2>Transforma ideias<br/><em>em movimento.</em></h2><p>Publica música, vídeo, poesia, eventos, parcerias e anúncios. A equipa faz a revisão antes da publicação.</p></div>
+          <div><span className="artist-console-kicker">PAINEL DO CRIADOR</span><h2>Transforma ideias<br/><em>em movimento.</em></h2><p>Publica música, vídeo, poesia, eventos, parcerias e anúncios. A equipa acompanha as publicações depois de estarem visíveis e intervém quando necessário.</p></div>
           <div className="artist-console-actions"><button type="button" className="artist-console-primary" onClick={()=>setTab("publish")}>Criar conteúdo ↗</button><Link href="/comunidade">Abrir comunidade ↗</Link></div>
         </div>
         <div className="artist-console-card artist-console-recent">
