@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import NotificationBell from "@/components/notification-bell";
 import AppShell from "@/components/app-shell";
 import MaintenanceGate from "@/components/maintenance-gate";
 
@@ -27,7 +26,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#111214",
+  themeColor: "#0f0f0f",
   width: "device-width",
   initialScale: 1,
 };
@@ -35,7 +34,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-AO">
-      <body><MaintenanceGate><AppShell />{children}<NotificationBell /></MaintenanceGate></body>
+      <body><MaintenanceGate><AppShell />{children}</MaintenanceGate></body>
     </html>
   );
 }
