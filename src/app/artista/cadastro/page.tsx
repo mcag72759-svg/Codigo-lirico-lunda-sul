@@ -93,7 +93,7 @@ export default function ArtistRegistrationPage() {
         </details>
 
         <button className="button button-light admin-submit" type="submit" disabled={busy}>{busy ? "A guardar…" : "Criar conta ↗"}</button>
-        <p className="admin-security-note">A conta fica activa assim que o registo é guardado. As novas publicações ficam pendentes e só aparecem depois da aprovação da equipa.</p>
+        <p className="admin-security-note">A conta fica activa assim que o registo é guardado. Podes publicar imediatamente; a equipa acompanha os conteúdos depois de estarem visíveis.</p>
       </form>
 
       {result && (
