@@ -54,7 +54,7 @@ export async function GET() {
       description: communityPosts.body, mediaUrl: communityPosts.mediaUrl, mediaType: communityPosts.mediaType,
       location: communityPosts.location, organizer: communityPosts.organizer,
       eventStartsAt: communityPosts.eventStartsAt, ticketPrice: communityPosts.ticketPrice,
-      ticketUrl: communityPosts.ticketUrl, createdAt: communityPosts.createdAt,
+      ticketUrl: communityPosts.ticketUrl, externalUrl: communityPosts.externalUrl, createdAt: communityPosts.createdAt,
     }).from(communityPosts)
       .innerJoin(artistApplications, eq(communityPosts.authorId, artistApplications.id))
       .where(and(
@@ -79,7 +79,7 @@ export async function GET() {
     artist: item.artist,
     genre: item.genre,
     description: item.description,
-    link: item.ticketUrl,
+    link: item.externalUrl || item.ticketUrl,
     ticketUrl: item.ticketUrl,
     ticketPrice: item.ticketPrice,
     location: item.location,
