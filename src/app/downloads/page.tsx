@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { getPublicDownloadUrl } from "@/lib/downloads";
 import { useEffect, useMemo, useState } from "react";
 
 type Item = { id:string; type:string; title:string; artist:string; genre:string; description:string; audioUrl:string; imageUrl:string; createdAt:string };
 const labels:Record<string,string>={music:"Música",video:"Vídeo",podcast:"Podcast",gallery:"Galeria",article:"Documento",poetry:"Poesia",event:"Evento"};
 
-function downloadUrl(url:string){return `${url}${url.includes("?")?"&":"?"}download=1`;}
 function mediaKind(url:string,type:string):"audio"|"video"|"other"{
   const path=url.split(/[?#]/,1)[0].toLowerCase();
   if(type==="video"||/\.(mp4|webm|mov|ogv)$/.test(path))return "video";
@@ -26,7 +26,7 @@ export default function DownloadsPage(){
       <span className="latest-category">{labels[displayType(item)]??displayType(item).toUpperCase()} · {item.genre}</span><h2>{item.title}</h2><p>Por {item.artist}</p>{item.description&&<p className="download-description">{item.description}</p>}
       {mediaKind(item.audioUrl,item.type)==="video"&&item.audioUrl&&<video controls preload="metadata" playsInline src={item.audioUrl}/>}
       {mediaKind(item.audioUrl,item.type)==="audio"&&item.audioUrl&&<audio aria-label={`Reproduzir ${item.title}`} controls preload="metadata" src={item.audioUrl}/>}
-      <div className="download-actions">{item.audioUrl&&<a className="button button-light" href={downloadUrl(item.audioUrl)} target="_blank" rel="noreferrer">Descarregar ficheiro ↓</a>}{item.imageUrl&&<a className="download-link" href={downloadUrl(item.imageUrl)} target="_blank" rel="noreferrer">Descarregar capa ↗</a>}</div>
+      <div className="download-actions">{item.audioUrl&&<a className="button button-light" href={getPublicDownloadUrl(item.audioUrl)} download aria-label={`Descarregar ${item.title}`}>Descarregar ficheiro ↓</a>}{item.imageUrl&&<a className="download-link" href={getPublicDownloadUrl(item.imageUrl)} download>Descarregar capa ↓</a>}</div>
     </article>)}</div>}
     <footer className="downloads-footer"><Link href="/">Voltar à página inicial</Link></footer>
   </main>;
