@@ -8,6 +8,7 @@ import type { FormEvent } from "react";
 type RegistrationResult = { phone: string; message: string };
 
 const ACCOUNT_TYPES = [
+  { value: "membro", label: "Membro da comunidade", description: "Participa, segue artistas, comenta e partilha interesses" },
   { value: "musico", label: "Músico", description: "Cantor, rapper, instrumentista ou intérprete" },
   { value: "beatmaker", label: "Beatmaker", description: "Criador de beats e instrumentais" },
   { value: "criador-digital", label: "Criador de conteúdos digitais", description: "Vídeo, fotografia, design e outros formatos digitais" },
@@ -16,7 +17,7 @@ const ACCOUNT_TYPES = [
 
 export default function ArtistRegistrationPage() {
   const router = useRouter();
-  const [accountType, setAccountType] = useState("musico");
+  const [accountType, setAccountType] = useState("membro");
   const [busy, setBusy] = useState(false);
   const [activationBusy, setActivationBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -174,8 +175,8 @@ export default function ArtistRegistrationPage() {
               <strong>{result.phone}</strong>
               <p>Guarda o número e a palavra-passe. Podes entrar no estúdio ou explorar a comunidade.</p>
               <div className="signup-success-actions">
-                <Link href="/artista">Entrar na conta ↗</Link>
-                <Link href="/comunidade">Explorar a comunidade</Link>
+                <Link href="/comunidade">Abrir a comunidade ↗</Link>
+                <Link href="/artista">Abrir o estúdio</Link>
               </div>
             </div>
           </section>
