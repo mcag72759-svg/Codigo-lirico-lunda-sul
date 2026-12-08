@@ -1017,3 +1017,30 @@ button:disabled{cursor:wait;opacity:.65}
   display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;
   stroke-linecap:round;stroke-linejoin:round;
 }
+
+
+/* Cadastro multi-área: uma conta pode representar várias actividades criativas. */
+.signup-account-types{min-width:0;margin:0;padding:0;border:0}
+.signup-account-types>legend{margin-bottom:7px;color:#e0e2e3;font-size:12px;font-weight:750}
+.signup-account-types>.signup-field-hint{margin:0 0 11px}
+.signup-type-group{margin-top:17px}
+.signup-type-group h3{margin:0 0 9px;color:#aeb5b9;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.signup-type-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.signup-form .signup-type-option{
+  min-width:0;min-height:60px;display:grid!important;grid-template-columns:16px minmax(0,1fr);
+  align-items:start;gap:9px!important;padding:10px;border:1px solid rgba(220,225,229,.13);
+  border-radius:8px;background:rgba(9,11,12,.55);cursor:pointer;
+}
+.signup-form .signup-type-option:has(input:checked){border-color:rgba(190,91,101,.7);background:rgba(139,0,0,.14)}
+.signup-form .signup-type-option input{width:16px;height:16px;min-height:16px;margin:2px 0 0;accent-color:#9c1b28}
+.signup-type-option span{min-width:0;display:grid;gap:4px}
+.signup-type-option strong{color:#e4e6e7;font-size:10px;line-height:1.35}
+.signup-type-option small{color:#90999e;font-size:9px;font-weight:450;line-height:1.45}
+.signup-selected-types{margin:13px 0 0;padding:10px 12px;border:1px solid rgba(192,192,192,.16);border-radius:8px;background:rgba(255,255,255,.025);color:#aab1b4;font-size:10px;line-height:1.6}
+.signup-selected-types strong{color:#f0d3d5}
+.admin-file-download-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:10px}
+.admin-file-download-actions .button{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 13px}
+@media(max-width:560px){
+  .signup-type-grid{grid-template-columns:1fr}
+  .signup-form .signup-type-option{min-height:54px}
+}
