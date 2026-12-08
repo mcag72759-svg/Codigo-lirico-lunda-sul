@@ -45,11 +45,14 @@ export async function POST(request: Request) {
   if (Number(recentAttempts?.total ?? 0) >= MAX_FAILED_LOGINS) {
     return NextResponse.json({ error: "Demasiadas tentativas de acesso. Aguarda 15 minutos antes de tentar novamente." }, { status: 429 });
   }
-  const phone = typeof input.phone === "string" ? normalizePhone(input.phone.trim()) : "";
+  const identifier = typeof input.phone === "string" ? input.phone.trim() : "";
+  const isEmail = identifier.includes("@");
+  const phone = isEmail ? "" : normalizePhone(identifier);
   const digits = phoneDigits(phone);
   const password = typeof input.password === "string" ? input.password : "";
-  if (!phone || password.length < 8 || password.length > 128) {
-    return NextResponse.json({ error: "Telefone ou palavra-passe incorrectos." }, { status: 401 });
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
+  if ((!phone && !(isEmail && validEmail)) || password.length < 8 || password.length > 128) {
+    return NextResponse.json({ error: "Telefone, e-mail ou palavra-passe incorrectos." }, { status: 401 });
   }
 
   const [record] = await db
@@ -69,14 +72,14 @@ export async function POST(request: Request) {
     .from(artistAccounts)
     .innerJoin(artistApplications, eq(artistAccounts.applicationId, artistApplications.id))
     .where(and(
-      sql`(CASE WHEN length(regexp_replace(${artistApplications.phone}, '[^0-9]', '', 'g')) = 9 AND regexp_replace(${artistApplications.phone}, '[^0-9]', '', 'g') LIKE '9%' THEN '244' || regexp_replace(${artistApplications.phone}, '[^0-9]', '', 'g') ELSE regexp_replace(${artistApplications.phone}, '[^0-9]', '', 'g') END) = ${digits}`,
+      isEmail ? sql`lower(${artistApplications.email}) = ${identifier.toLowerCase()}` : sql`(CASE WHEN length(regexp_replace(${artistApplications.phone}, '[^0-9]', '', 'g')) = 9 AND regexp_replace(${artistApplications.phone}, '[^0-9]', '', 'g') LIKE '9%' THEN '244' || regexp_replace(${artistApplications.phone}, '[^0-9]', '', 'g') ELSE regexp_replace(${artistApplications.phone}, '[^0-9]', '', 'g') END) = ${digits}`,,
       eq(artistApplications.status, "approved"),
     ))
     .limit(1);
 
   if (!record || !verifyPassword(password, record.passwordSalt, record.passwordHash)) {
     await db.insert(artistAuthAttempts).values({ ipHash, action: "login", attemptedAt: new Date() });
-    return NextResponse.json({ error: "Telefone ou palavra-passe incorrectos. Confirma os dados ou verifica se a conta já foi aprovada." }, { status: 401 });
+    return NextResponse.json({ error: "Telefone, e-mail ou palavra-passe incorrectos. Confirma os dados ou verifica se a conta já foi aprovada." }, { status: 401 });
   }
 
   const now = new Date();
