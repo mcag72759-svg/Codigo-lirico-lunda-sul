@@ -102,6 +102,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: message }, { status: 409 });
   }
 
+  if (email) {
+    const [emailOwner] = await db.select({ id: artistApplications.id })
+      .from(artistApplications)
+      .where(sql`lower(${artistApplications.email} ) = ${email}`)
+      .limit(1);
+    if (emailOwner) {
+      return NextResponse.json({ error: "Este e-mail já está associado a outra conta. Usa outro e-mail ou entra com o telefone da conta existente." }, { status: 409 });
+    }
+  }
+
   const applicationId = randomUUID();
   const accountId = randomUUID();
   const now = new Date();
@@ -154,7 +164,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     if (isUniqueViolation(error)) {
-      return NextResponse.json({ error: "Este número já está associado a uma conta ou candidatura." }, { status: 409 });
+      return NextResponse.json({ error: "Este telefone ou e-mail já está associado a uma conta ou candidatura." }, { status: 409 });
     }
     return NextResponse.json({
       error: "Não foi possível guardar o cadastro. Os dados não foram apagados; tenta novamente.",
