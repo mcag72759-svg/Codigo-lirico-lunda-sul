@@ -610,3 +610,38 @@ body{
   .account-type-copy small{font-size:7px}
   .hero-login-status{font-size:7px;padding:5px 7px}
 }
+
+
+/* Mobile social header inspired by familiar social navigation patterns */
+.app-home-brand,.app-home-icon,.app-home-menu{display:none}
+.app-home-menu{position:relative;flex:0 0 auto}
+.app-home-menu summary{width:38px;height:38px;display:grid;place-items:center;list-style:none;cursor:pointer;color:#edf0ef;font-size:22px;border:1px solid rgba(213,218,221,.2);border-radius:50%}
+.app-home-menu summary::-webkit-details-marker{display:none}
+.app-home-menu nav{position:absolute;top:46px;left:0;z-index:100;min-width:185px;display:grid;padding:8px;background:#171a1c;border:1px solid #363c3f;box-shadow:0 18px 45px rgba(0,0,0,.38);border-radius:8px}
+.app-home-menu nav a{padding:12px 10px;color:#e9ebea;font-size:12px;border-radius:5px}
+.app-home-menu nav a:hover{background:#2b3033}
+.app-home-icon{width:40px;height:40px;place-items:center;border:1px solid rgba(213,218,221,.24);border-radius:50%;color:#eef0ef;font-size:23px;line-height:1}
+@media(max-width:860px){
+  .app-topbar-home{position:sticky;top:0;z-index:66;justify-content:space-between;min-height:64px;padding:8px 16px;background:rgba(15,16,18,.97);border-bottom:1px solid rgba(226,231,233,.13);backdrop-filter:blur(12px)}
+  .app-topbar-home .app-home-brand{display:flex;gap:9px;align-items:center;min-width:0}
+  .app-topbar-home .app-brand-mark{width:38px;height:38px;border-radius:12px}
+  .app-topbar-home .app-brand-name{font-size:10px;letter-spacing:.1em}
+  .app-topbar-home .app-brand-name small{display:block;font-size:6px;letter-spacing:.13em}
+  .app-topbar-home .app-home-menu{display:block}
+  .app-topbar-home .app-topbar-tools{gap:8px}
+  .app-topbar-home .app-topbar-tools .app-lang,.app-topbar-home .app-topbar-tools .app-share{display:none}
+  .app-topbar-home .app-home-icon{display:grid}
+  .site-header .brand,.site-header .header-actions{display:none}
+  .site-header{display:block;width:calc(100% - 28px);padding:10px 0 8px;border-bottom:0}
+  .site-header .main-nav{width:100%;display:flex;align-items:center;gap:20px;overflow-x:auto;padding:7px 1px 9px;white-space:nowrap}
+  .site-header .main-nav a{flex:0 0 auto;font-size:10px}
+  .app-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-width:420px){
+  .app-topbar-home{padding-left:12px;padding-right:12px}
+  .app-topbar-home .app-brand-name{font-size:9px}
+  .app-topbar-home .app-home-icon{width:36px;height:36px}
+  .app-topbar-home .app-home-menu summary{width:36px;height:36px}
+  .app-bottom-nav a{padding-left:2px;padding-right:2px}
+  .app-bottom-nav a small{font-size:9px}
+}
