@@ -7,7 +7,8 @@ export function getPublicDownloadUrl(rawUrl: string): string {
   try {
     const url = new URL(rawUrl);
     if (url.protocol !== "https:") return "";
-    if (url.hostname.toLowerCase().endsWith(".blob.vercel-storage.com")) {
+    const hostname = url.hostname.toLowerCase();
+    if (hostname === "blob.vercel-storage.com" || hostname.endsWith(".blob.vercel-storage.com")) {
       url.searchParams.set("download", "1");
     }
     return url.toString();
