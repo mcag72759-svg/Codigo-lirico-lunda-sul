@@ -120,7 +120,7 @@ export default function ArtistStudioPage(){
       form.reset();
       await loadAnalytics();
       setTab("analytics");
-      setMessage(data.scheduledAt?"Publicação agendada. A equipa poderá moderá-la depois de ficar visível.":"Publicado imediatamente. A equipa poderá moderar o conteúdo depois da publicação.");
+      setMessage(data.scheduledAt?"Publicação agendada. A equipa poderá moderá-la depois de ficar visível.":"Enviado para aprovação. O conteúdo ficará visível depois da revisão da equipa.");
     }catch(error){setMessage(error instanceof Error?error.message:"O envio falhou.");}
     finally{setBusy(false);}
   }
@@ -206,8 +206,8 @@ export default function ArtistStudioPage(){
               <label>Visibilidade<select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Público</option><option value="followers">Só seguidores</option></select></label>
               <label>Agendar publicação<input type="datetime-local" value={scheduledAt} onChange={e=>setScheduledAt(e.target.value)}/></label>
             </div>
-            <button className="artist-console-primary" type="submit" disabled={busy}>{busy?"A enviar…":"Enviar para aprovação ↗"}</button>
-            <p className="admin-security-note">A publicação passa por revisão administrativa. Se agendares, só fica visível depois da aprovação e na data escolhida.</p>
+            <button className="artist-console-primary" type="submit" disabled={busy}>{busy?"A enviar…":"Enviar para revisão ↗"}</button>
+            <p className="admin-security-note">Todas as publicações ficam pendentes até à aprovação administrativa. Se agendares, só ficam visíveis depois da aprovação e na data escolhida.</p>
           </form>
         </div>
         <aside className="artist-console-publish-aside">
