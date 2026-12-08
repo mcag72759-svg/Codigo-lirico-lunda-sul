@@ -34,6 +34,7 @@ export default function AdminPublishPage() {
   const [admin,setAdmin]=useState<AdminUser|null>(null);
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
+  const [accessCode,setAccessCode]=useState("");
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   const [items,setItems]=useState<Publication[]>([]);
@@ -86,9 +87,9 @@ export default function AdminPublishPage() {
   async function login(e:FormEvent<HTMLFormElement>){
     e.preventDefault();setBusy(true);setMessage("");
     try{
-      const r=await fetch("/api/admin/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});
+      const r=await fetch("/api/admin/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password,accessCode})});
       const j=await r.json();if(!r.ok)throw new Error(j.error??"Não foi possível iniciar sessão.");
-      setAdmin(j.admin);setPassword("");await loadItems();setMessage("Sessão iniciada.");
+      setAdmin(j.admin);setPassword("");setAccessCode("");await loadItems();setMessage("Sessão iniciada.");
     }catch(e){setMessage(e instanceof Error?e.message:"Erro ao iniciar sessão.");}
     finally{setBusy(false);}
   }
@@ -299,8 +300,9 @@ export default function AdminPublishPage() {
       <h2>Iniciar sessão administrativa</h2>
       <label>E-mail<input name="email" type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
       <label>Palavra-passe<input name="password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} minLength={8} maxLength={128} required/></label>
+      <label>Código secreto de acesso<input name="accessCode" type="password" autoComplete="off" value={accessCode} onChange={e=>setAccessCode(e.target.value)} minLength={32} maxLength={256} required/></label>
       <button className="button button-light admin-submit" type="submit" disabled={busy}>{busy?"A verificar…":"Entrar no painel ↗"}</button>
-      <p className="admin-security-note">Acesso reservado a administradores autorizados.</p>
+      <p className="admin-security-note">Acesso protegido por palavra-passe e código privado. Nunca partilhes estes dados.</p>
     </form>:<>
       <div className="admin-session-bar"><div><strong>{admin.displayName}</strong><span>{admin.email} · {admin.role}</span></div>{(admin.permissions.includes("*")||admin.permissions.includes("community.moderate")||admin.permissions.includes("content.manage"))&&<Link className="admin-edit" href="/admin/comunidade">Vigilância da comunidade ↗</Link>}<button className="button button-light" type="button" onClick={logout} disabled={busy}>Terminar sessão</button></div><nav aria-label="Navegação administrativa" style={{display:"flex",flexWrap:"wrap",gap:".65rem",margin:"1rem 0 1.5rem"}}>{(admin.permissions.includes("*")||admin.permissions.includes("content.publish")||admin.permissions.includes("content.manage"))&&<a className="admin-edit" href="#admin-publish">Publicar conteúdo</a>}{(admin.permissions.includes("*")||admin.permissions.includes("content.view")||admin.permissions.includes("content.manage"))&&<a className="admin-edit" href="#admin-content">Publicações</a>}{(admin.permissions.includes("*")||admin.permissions.includes("artists.view")||admin.permissions.includes("artists.review")||admin.permissions.includes("artists.manage"))&&<a className="admin-edit" href="#admin-artists">Artistas</a>}{(admin.permissions.includes("*")||admin.permissions.includes("administrators.manage"))&&<a className="admin-edit" href="#admin-team">Equipa e permissões</a>}{(admin.permissions.includes("*")||admin.permissions.includes("site.manage")||admin.permissions.includes("administrators.manage"))&&<a className="admin-edit" href="#admin-site">Estado do site</a>}{(admin.permissions.includes("*")||admin.permissions.includes("community.moderate")||admin.permissions.includes("content.manage"))&&<Link className="admin-edit" href="/admin/comunidade">Denúncias e moderação</Link>}</nav>
       {(admin.permissions.includes("*")||admin.permissions.includes("site.manage")||admin.permissions.includes("administrators.manage"))&&<section id="admin-site" className="admin-publication-list admin-site-control"><div className="admin-list-heading"><h2>Controlo geral do site</h2><span>{maintenanceEnabled?"MANUTENÇÃO ACTIVA":"SITE PÚBLICO"}</span></div><p className="admin-security-note">Suspende temporariamente a área pública para reconstrução. O painel administrativo permanece acessível. O estado é guardado no PostgreSQL.</p><label>Mensagem apresentada aos visitantes<textarea rows={2} maxLength={500} value={maintenanceMessage} onChange={event=>setMaintenanceMessage(event.target.value)}/></label><div className="admin-form-actions"><button className={maintenanceEnabled?"admin-edit":"admin-delete"} type="button" disabled={busy} onClick={()=>updateSiteMaintenance(!maintenanceEnabled)}>{maintenanceEnabled?"Reabrir o site":"Suspender site para reconstrução"}</button></div></section>}
