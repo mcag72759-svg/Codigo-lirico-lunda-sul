@@ -25,7 +25,7 @@ export async function GET() {
       body: communityPosts.body, mediaUrl: communityPosts.mediaUrl, mediaType: communityPosts.mediaType,
       visibility: communityPosts.visibility, location: communityPosts.location, organizer: communityPosts.organizer,
       eventStartsAt: communityPosts.eventStartsAt, ticketPrice: communityPosts.ticketPrice,
-      ticketUrl: communityPosts.ticketUrl, scheduledAt: communityPosts.scheduledAt, createdAt: communityPosts.createdAt,
+      ticketUrl: communityPosts.ticketUrl, externalUrl: communityPosts.externalUrl, scheduledAt: communityPosts.scheduledAt, createdAt: communityPosts.createdAt,
       authorId: communityPosts.authorId, status: communityPosts.status,
       artist: artistApplications.stageName, municipality: artistApplications.municipality,
     }).from(communityPosts).innerJoin(artistApplications, eq(communityPosts.authorId, artistApplications.id))
