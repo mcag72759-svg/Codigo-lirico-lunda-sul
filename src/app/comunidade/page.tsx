@@ -45,7 +45,7 @@ export default function CommunityPage(){
   const [adminViewer,setAdminViewer]=useState<AdminViewer|null>(null);
   const [posts,setPosts]=useState<Post[]>([]);
   const [loaded,setLoaded]=useState(false);
-  const [email,setEmail]=useState("");
+  const [phone,setPhone]=useState("");
   const [password,setPassword]=useState("");
   const [postTitle,setPostTitle]=useState("");
   const [postType,setPostType]=useState("general");
@@ -118,7 +118,7 @@ export default function CommunityPage(){
   async function login(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setMessage("");
     try{
-      const response=await fetch("/api/artist/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});
+      const response=await fetch("/api/artist/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone,password})});
       const data=await response.json();if(!response.ok)throw new Error(data.error??"Não foi possível iniciar sessão.");
       setPassword("");await refresh();await refreshInbox();setMessage("Sessão iniciada. Já podes participar na comunidade.");
     }catch(error){setMessage(error instanceof Error?error.message:"Erro ao entrar.");}
@@ -153,7 +153,7 @@ export default function CommunityPage(){
       const data=await response.json();if(!response.ok)throw new Error(data.error??"Não foi possível enviar a publicação.");
       setPostTitle("");setPostType("general");setBody("");setFile(null);setVisibility("public");
       (event.currentTarget as HTMLFormElement).reset();
-      await refresh();setMessage("Publicação publicada imediatamente. A equipa acompanha o conteúdo e pode moderar violações.");
+      await refresh();setMessage("Publicação recebida. Ficará visível depois da aprovação da equipa.");
     }catch(error){setMessage(error instanceof Error?error.message:"O envio falhou.");}
     finally{setBusy(false);}
   }
@@ -260,7 +260,7 @@ export default function CommunityPage(){
 
     {(artist||adminViewer)?<div className="community-account-bar"><span>Sessão activa: <strong>{artist?.stageName??adminViewer?.displayName}</strong>{adminViewer?" · Administração":""}</span><div><button type="button" onClick={openInbox} disabled={busy}>Mensagens privadas · {conversations.reduce((sum,item)=>sum+item.unreadCount,0)} novas</button><button type="button" onClick={logout} disabled={busy}>Terminar sessão</button></div></div>:<form className="community-login" onSubmit={login}>
       <div><strong>Participa na comunidade</strong><p>Artistas aprovados e administradores autorizados podem interagir. A administração entra pelo painel administrativo.</p></div>
-      <label>E-mail<input type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
+      <label>Número de telefone<input type="tel" inputMode="tel" autoComplete="username" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+244 9XX XXX XXX" required/></label>
       <label>Palavra-passe<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8}/></label>
       <button className="button button-light" type="submit" disabled={busy}>{busy?"A verificar…":"Entrar"}</button>
     </form>}
@@ -294,7 +294,7 @@ export default function CommunityPage(){
         <label className="community-file-label">Anexar imagem, áudio ou vídeo<input type="file" accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,audio/wav,audio/x-wav,audio/ogg,video/mp4,video/webm" onChange={e=>setFile(e.target.files?.[0]??null)}/><span>{file?file.name:"Escolher ficheiro · até 200 MB"}</span></label>
         <label className="community-visibility">Visibilidade<select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Público</option><option value="followers">Só seguidores</option></select></label>
       </div>
-      <div className="community-composer-bottom"><small>Publicação imediata. A equipa acompanha o conteúdo e pode moderar violações.</small><button className="button button-light" type="submit" disabled={busy}>{busy?"A publicar…":"Publicar agora ↗"}</button></div>
+      <div className="community-composer-bottom"><small>As publicações ficam pendentes até à aprovação da equipa.</small><button className="button button-light" type="submit" disabled={busy}>{busy?"A publicar…":"Publicar agora ↗"}</button></div>
     </form>}
 
     <section className="community-feed">
