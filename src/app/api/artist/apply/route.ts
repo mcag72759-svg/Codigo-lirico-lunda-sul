@@ -45,7 +45,12 @@ export async function POST(request: Request) {
   const digits = phoneDigits(phone);
   const password = typeof body.password === "string" ? body.password : "";
 
-  const stageName = field(body, "stageName", 100) || "Artista " + digits.slice(-4);
+  const accountType = field(body, "accountType", 40) || "musico";
+  const allowedAccountTypes = ["musico", "beatmaker", "criador-digital", "produtora"];
+  if (!allowedAccountTypes.includes(accountType)) {
+    return NextResponse.json({ error: "Escolhe um tipo de conta válido." }, { status: 400 });
+  }
+  const stageName = field(body, "stageName", 100) || "Criador " + digits.slice(-4);
   const fullName = field(body, "fullName", 140);
   const municipality = field(body, "municipality", 100);
   const genre = field(body, "genre", 80);
@@ -132,6 +137,7 @@ export async function POST(request: Request) {
         code: unusedActivationCodeHash,
         stageName,
         fullName,
+        accountType,
         municipality,
         genre,
         email,
