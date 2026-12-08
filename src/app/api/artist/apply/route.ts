@@ -164,7 +164,7 @@ export async function POST(request: Request) {
   const response = NextResponse.json({
     ok: true,
     phone,
-    message: "Conta criada e sessão iniciada. As tuas publicações ficam pendentes até à aprovação da equipa.",
+    message: "Conta criada e sessão iniciada. Já podes publicar imediatamente; a equipa acompanha as publicações depois de estarem visíveis.",
   }, { status: 201 });
   response.cookies.set({
     name: ARTIST_SESSION_COOKIE,
