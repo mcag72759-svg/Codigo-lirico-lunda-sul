@@ -427,7 +427,12 @@ export default function AdminPublishPage() {
       {(admin.permissions.includes("*")||admin.permissions.includes("content.view")||admin.permissions.includes("content.manage"))&&<section id="admin-content" className="admin-publication-list">
         <div className="admin-list-heading"><h2>Publicações recentes</h2><span>{items.length} registos</span></div>
         {items.length===0?<p className="admin-security-note">Ainda não existem publicações nesta área.</p>:items.map(item=><article className="admin-publication-item" key={item.id}>
-          <div><span>{item.type.toUpperCase()} · {item.status.toUpperCase()}</span><h3>{item.title}</h3><p>{item.author} · {item.category}</p>{item.status==="scheduled"&&item.scheduledAt&&<p>Agendado para {new Date(item.scheduledAt).toLocaleString("pt-AO")}</p>}{item.ticketPrice&&<p>Bilhete: {item.ticketPrice}</p>}</div>
+          <div><span>{item.type.toUpperCase()} · {item.status.toUpperCase()}</span><h3>{item.title}</h3><p>{item.author} · {item.category}</p>{item.status==="scheduled"&&item.scheduledAt&&<p>Agendado para {new Date(item.scheduledAt).toLocaleString("pt-AO")}</p>}{item.ticketPrice&&<p>Bilhete: {item.ticketPrice}</p>}
+            {(item.mediaUrl||item.imageUrl)&&<div className="admin-file-download-actions">
+              {item.mediaUrl&&<a className="button button-light" href={getPublicDownloadUrl(item.mediaUrl)} download>Descarregar ficheiro ↓</a>}
+              {item.imageUrl&&<a className="download-link" href={getPublicDownloadUrl(item.imageUrl)} download>Descarregar capa ↓</a>}
+            </div>}
+          </div>
           <div className="admin-item-actions">{(admin.permissions.includes("*")||admin.permissions.includes("content.manage"))&&<><button className="admin-edit" type="button" onClick={()=>startEditing(item)} disabled={busy}>Editar</button><button className="admin-delete" type="button" onClick={()=>removePublication(item.id)} disabled={busy}>Apagar</button></>}</div>
         </article>)}
       </section>}
