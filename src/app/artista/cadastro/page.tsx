@@ -92,6 +92,10 @@ export default function ArtistRegistrationPage() {
           <label>Portefólio ou rede social<input name="link" type="url" maxLength={2048} placeholder="https://…" /></label>
         </details>
 
+        <label className="artist-terms-consent">
+          <input name="acceptedTerms" type="checkbox" required />
+          <span>Li e aceito os <Link href="/termos" target="_blank">Termos de utilização</Link> e a <Link href="/privacidade" target="_blank">Política de privacidade</Link>.</span>
+        </label>
         <button className="button button-light admin-submit" type="submit" disabled={busy}>{busy ? "A guardar…" : "Criar conta ↗"}</button>
         <p className="admin-security-note">A conta fica activa assim que o registo é guardado. Podes publicar imediatamente; a equipa acompanha os conteúdos depois de estarem visíveis.</p>
       </form>
