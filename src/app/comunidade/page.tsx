@@ -99,8 +99,16 @@ export default function CommunityPage(){
   },[refreshInbox]);
 
   useEffect(()=>{
-    if(!artist&&!adminViewer)return;
-    const targetId=new URLSearchParams(window.location.search).get("messageTo")?.trim()??"";
+    const params=new URLSearchParams(window.location.search);
+    const targetId=params.get("messageTo")?.trim()??"";
+    if(!artist&&!adminViewer){
+      if(params.get("inbox")==="1"&&loaded)setMessage("Entra na tua conta para aceder às mensagens privadas.");
+      return;
+    }
+    if(params.get("inbox")==="1"&&!targetId){
+      setInboxOpen(true);
+      refreshInbox().catch(()=>{});
+    }
     if(!targetId||messageTargetOpened.current===targetId)return;
     messageTargetOpened.current=targetId;
     fetch("/api/community/messages?artistId="+encodeURIComponent(targetId),{credentials:"same-origin",cache:"no-store"})
@@ -114,7 +122,7 @@ export default function CommunityPage(){
         refreshInbox().catch(()=>{});
       })
       .catch(error=>setMessage(error instanceof Error?error.message:"Não foi possível abrir a conversa."));
-  },[artist,adminViewer,refreshInbox]);
+  },[artist,adminViewer,refreshInbox,loaded]);
 
   async function login(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setMessage("");
