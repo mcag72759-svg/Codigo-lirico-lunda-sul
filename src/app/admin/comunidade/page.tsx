@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 type CommunityPost = {
   id: string; title: string; contentType: string; body: string; mediaUrl: string;
-  mediaType: string; visibility: string; location: string; organizer: string;
+  mediaType: string; externalUrl: string; visibility: string; location: string; organizer: string;
   eventStartsAt: string | null; ticketPrice: string; ticketUrl: string;
   scheduledAt: string | null; createdAt: string; authorId: string;
   artist: string; municipality: string; status?: string;
@@ -175,6 +175,7 @@ export default function CommunityModerationPage() {
                   {post.ticketPrice && <p>Bilhete: {post.ticketPrice}</p>}
                   {post.scheduledAt && <p>Agendamento: {new Date(post.scheduledAt).toLocaleString("pt-AO")}</p>}
                   {post.ticketUrl && <a className="download-link" href={post.ticketUrl} target="_blank" rel="noreferrer">Ver ligação de bilhetes ↗</a>}
+                  {post.externalUrl && <a className="download-link" href={post.externalUrl} target="_blank" rel="noreferrer">Ver ligação externa ↗</a>}
                   {post.mediaUrl && <a className="download-link" href={post.mediaUrl} target="_blank" rel="noreferrer">Pré-visualizar anexo ↗</a>}
                 </div>
                 <div className="admin-item-actions">
