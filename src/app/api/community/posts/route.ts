@@ -69,7 +69,7 @@ export async function POST(request: Request) {
   const scheduledAt = parseDate(body.scheduledAt);
 
   if (!title) return NextResponse.json({ error: "Indica um título para a publicação." }, { status: 400 });
-  if (!text && !mediaUrl) return NextResponse.json({ error: "Escreve uma descrição ou anexa um ficheiro." }, { status: 400 });
+  if (!text && !mediaUrl && !externalUrl) return NextResponse.json({ error: "Escreve uma descrição, anexa um ficheiro ou indica uma ligação externa." }, { status: 400 });
   if (text.length > MAX_BODY) return NextResponse.json({ error: "A descrição ultrapassa o limite permitido." }, { status: 400 });
   if (mediaUrl && (!MEDIA_TYPES.has(mediaType) || !validBlobUrl(mediaUrl) || !Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > MAX_BYTES)) {
     return NextResponse.json({ error: "O ficheiro não é válido. Usa imagem, áudio ou vídeo até 200 MB." }, { status: 400 });
