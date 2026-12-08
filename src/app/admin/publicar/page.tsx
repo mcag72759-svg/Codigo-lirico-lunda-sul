@@ -26,7 +26,19 @@ type ArtistApplication = {
 const types = [["text","Texto simples"],["article","Artigo / notícia"],["news","Notícia"],["music","Música"],["video","Vídeo"],["podcast","Podcast"],["announcement","Anúncio"],["poetry","Poesia / literatura"],["event","Evento"],["opportunity","Oportunidade"],["gallery","Galeria"],["organization","Organização"],["partnership","Parceria"],["ticket","Bilheteira"],["document","Documento / PDF"],["flyer","Panfleto / cartaz"],["link","Ligação externa"],["advertisement","Anúncio publicitário"],["course","Formação"],["livestream","Transmissão em directo"],["press_release","Comunicado"],["call_for_artists","Chamada para artistas"],["resource","Recurso"]];
 const statusLabels:Record<string,string>={pending:"A aguardar revisão",approved:"Aprovado e público",rejected:"Não aprovado"};
 const applicationStatusLabels:Record<string,string>={pending:"Candidatura pendente",approved:"Conta activa",rejected:"Candidatura rejeitada",suspended:"Conta suspensa"};
-const accountTypeLabels:Record<string,string>={membro:"Membro da comunidade",musico:"Músico",beatmaker:"Beatmaker","criador-digital":"Criador de conteúdos digitais",produtora:"Produtora musical"};
+const accountTypeLabels:Record<string,string>={
+  membro:"Membro da comunidade",musico:"Músico",cantor:"Cantor / vocalista",rapper:"Rapper / MC",
+  beatmaker:"Beatmaker","produtor-musical":"Produtor musical",dj:"DJ",compositor:"Compositor",
+  banda:"Banda / grupo musical",poeta:"Poeta",escritor:"Escritor",dancarino:"Dançarino",
+  ator:"Actor / actriz",fotografo:"Fotógrafo",videomaker:"Videomaker",designer:"Designer",
+  ilustrador:"Ilustrador","criador-digital":"Criador de conteúdos digitais",jornalista:"Jornalista / comunicação",
+  "produtor-cultural":"Produtor cultural","organizador-eventos":"Organizador de eventos",
+  estudio:"Estúdio",produtora:"Produtora / editora",organizacao:"Organização / associação",
+  "selo-musical":"Selo musical",outro:"Outro perfil criativo"
+};
+function displayAccountTypes(value:string):string {
+  return value.split(",").map((item)=>accountTypeLabels[item.trim()]??item.trim()).filter(Boolean).join(" · ");
+}
 const permissionOptions=[["content.view","Consultar publicações"],["content.publish","Criar e publicar conteúdo"],["content.manage","Editar e remover conteúdo"],["artists.view","Consultar contas de artistas"],["artists.review","Aprovar e rejeitar candidaturas; suspender ou reactivar artistas"],["artists.manage","Remover definitivamente contas de artistas"],["community.moderate","Moderar, retirar e remover publicações"],["analytics.view","Consultar estatísticas"],["administrators.manage","Gerir administradores e permissões"],["site.manage","Suspender / reabrir o site"]];
 const rolePresets:Record<string,string[]>={publisher:["content.view","content.publish"],editor:["content.view","content.publish","content.manage"],artist_moderator:["artists.view","artists.review","artists.manage"],community_moderator:["community.moderate"],analyst:["analytics.view"],platform_manager:["content.view","content.publish","content.manage","artists.view","artists.review","artists.manage","community.moderate","analytics.view","site.manage"]};
 const roleLabels:Record<string,string>={publisher:"Publicador",editor:"Editor de conteúdo",artist_moderator:"Gestor de artistas",community_moderator:"Mini-admin da comunidade",analyst:"Analista",platform_manager:"Gestor da plataforma"};
@@ -437,7 +449,7 @@ export default function AdminPublishPage() {
           <div>
             <span>{applicationStatusLabels[item.status]??item.status} · {new Date(item.createdAt).toLocaleDateString("pt-AO")}</span>
             <h3>{item.stageName}</h3>
-            <p><strong>Tipo de conta:</strong> {accountTypeLabels[item.accountType]??item.accountType} · {item.municipality}</p>
+            <p><strong>Tipo de conta:</strong> {displayAccountTypes(item.accountType)} · {item.municipality}</p>
             <p>{item.fullName} · {item.genre}</p>
             <p>{item.email ? item.email+" · " : ""}{item.phone}</p>
             <p>{item.bio}</p>
