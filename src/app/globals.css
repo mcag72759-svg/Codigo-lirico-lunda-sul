@@ -577,3 +577,36 @@ body{
 .hero-login-footnote{margin:17px 0 0;color:#7f898d;font-size:9px;line-height:1.6;text-align:center}
 @media(max-width:860px){.hero{grid-template-columns:1fr;gap:34px;padding-top:54px}.hero-login-panel{justify-self:stretch;max-width:100%}.hero-login-brand{margin-bottom:22px}}
 @media(max-width:560px){.hero-login-panel{padding:21px 18px}.hero-login-panel h2{font-size:27px}.hero-login-form input{min-height:47px;font-size:16px}}
+
+
+/* First-visit account gateway */
+.hero-login-brand{position:relative}
+.hero-login-status{margin-left:auto;padding:6px 9px;border:1px solid rgba(201,206,209,.2);border-radius:999px;color:#cbd2d5;font-size:8px;font-weight:800;letter-spacing:.1em}
+.first-visit-topline{margin:0 0 10px;color:#b9c1c4;font-size:8px;font-weight:800;letter-spacing:.17em}
+.hero-login-panel h2{max-width:420px}
+.hero-login-visitor{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 15px;border:1px solid rgba(213,218,221,.5);border-radius:4px;background:rgba(220,226,228,.08);color:#f1f3f2;font-size:12px;font-weight:750;transition:background .18s ease,border-color .18s ease}
+.hero-login-visitor span{font-size:17px;color:#d0d6d8}
+.hero-login-visitor:hover{background:rgba(220,226,228,.15);border-color:#d5dadd}
+.hero-login-divider{position:relative;display:flex;align-items:center;justify-content:center;margin:10px 0 2px;background:transparent;color:#7f898d;font-size:8px;letter-spacing:.18em}
+.hero-login-divider:before,.hero-login-divider:after{content:"";height:1px;flex:1;background:rgba(226,231,233,.12)}
+.hero-login-divider span{padding:0 12px}
+.account-create-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 10px}
+.account-create-heading strong{font-size:12px;color:#f0f1ee}
+.account-create-heading span{font-size:8px;letter-spacing:.12em;color:#899296}
+.account-type-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.account-type-card{min-width:0;display:grid;grid-template-columns:30px minmax(0,1fr) 12px;align-items:center;gap:9px;min-height:64px;padding:9px;border:1px solid rgba(213,218,221,.17);border-radius:4px;background:rgba(255,255,255,.025);transition:border-color .18s ease,background .18s ease}
+.account-type-card:hover{border-color:rgba(213,218,221,.55);background:rgba(255,255,255,.07)}
+.account-type-code{width:28px;height:28px;display:grid;place-items:center;border:1px solid rgba(201,206,209,.35);border-radius:50%;color:#d5dadd;font-size:8px;font-weight:850}
+.account-type-copy{display:grid;gap:4px;min-width:0}
+.account-type-copy strong{color:#eef0ef;font-size:10px;line-height:1.25}
+.account-type-copy small{color:#929b9f;font-size:8px;line-height:1.35}
+.account-type-arrow{color:#adb6ba;font-size:13px}
+.artist-studio-heading select,.admin-publish-form select{width:100%;min-height:48px;padding:0 13px;border:1px solid #444c50;border-radius:4px;background:#101315;color:#f1f2ef;font-size:14px}
+@media(max-width:560px){
+  .account-type-grid{gap:7px}
+  .account-type-card{grid-template-columns:26px minmax(0,1fr) 10px;gap:7px;padding:8px;min-height:66px}
+  .account-type-code{width:25px;height:25px}
+  .account-type-copy strong{font-size:9px}
+  .account-type-copy small{font-size:7px}
+  .hero-login-status{font-size:7px;padding:5px 7px}
+}
