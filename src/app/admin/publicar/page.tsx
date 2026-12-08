@@ -22,11 +22,11 @@ type ArtistApplication = {
   id:string; stageName:string; fullName:string; municipality:string; genre:string; email:string;
   phone:string; bio:string; link:string; status:string; createdAt:string; hasAccount:boolean;
 };
-const types = [["text","Texto simples"],["article","Artigo / notícia"],["news","Notícia"],["music","Música"],["video","Vídeo"],["podcast","Podcast"],["announcement","Anúncio"],["poetry","Poesia / literatura"],["event","Evento"],["opportunity","Oportunidade"],["gallery","Galeria"],["organization","Organização"],["partnership","Parceria"],["ticket","Bilheteira"],["document","Documento / PDF"],["course","Formação"],["livestream","Transmissão em directo"],["press_release","Comunicado"],["call_for_artists","Chamada para artistas"],["resource","Recurso"]];
+const types = [["text","Texto simples"],["article","Artigo / notícia"],["news","Notícia"],["music","Música"],["video","Vídeo"],["podcast","Podcast"],["announcement","Anúncio"],["poetry","Poesia / literatura"],["event","Evento"],["opportunity","Oportunidade"],["gallery","Galeria"],["organization","Organização"],["partnership","Parceria"],["ticket","Bilheteira"],["document","Documento / PDF"],["flyer","Panfleto / cartaz"],["link","Ligação externa"],["advertisement","Anúncio publicitário"],["course","Formação"],["livestream","Transmissão em directo"],["press_release","Comunicado"],["call_for_artists","Chamada para artistas"],["resource","Recurso"]];
 const statusLabels:Record<string,string>={pending:"A aguardar revisão",approved:"Aprovado e público",rejected:"Não aprovado"};
 const applicationStatusLabels:Record<string,string>={pending:"Candidatura pendente",approved:"Conta activa",rejected:"Candidatura rejeitada",suspended:"Conta suspensa"};
-const permissionOptions=[["content.view","Consultar publicações"],["content.publish","Criar e publicar conteúdo"],["content.manage","Editar e remover conteúdo"],["artists.view","Consultar contas de artistas"],["artists.review","Aprovar e rejeitar candidaturas; suspender ou reactivar artistas"],["artists.manage","Remover definitivamente contas de artistas"],["community.moderate","Moderar, retirar e remover publicações"],["analytics.view","Consultar estatísticas"],["administrators.manage","Gerir administradores e permissões"]];
-const rolePresets:Record<string,string[]>={publisher:["content.view","content.publish"],editor:["content.view","content.publish","content.manage"],artist_moderator:["artists.view","artists.review","artists.manage"],community_moderator:["community.moderate"],analyst:["analytics.view"],platform_manager:["content.view","content.publish","content.manage","artists.view","artists.review","artists.manage","community.moderate","analytics.view"]};
+const permissionOptions=[["content.view","Consultar publicações"],["content.publish","Criar e publicar conteúdo"],["content.manage","Editar e remover conteúdo"],["artists.view","Consultar contas de artistas"],["artists.review","Aprovar e rejeitar candidaturas; suspender ou reactivar artistas"],["artists.manage","Remover definitivamente contas de artistas"],["community.moderate","Moderar, retirar e remover publicações"],["analytics.view","Consultar estatísticas"],["administrators.manage","Gerir administradores e permissões"],["site.manage","Suspender / reabrir o site"]];
+const rolePresets:Record<string,string[]>={publisher:["content.view","content.publish"],editor:["content.view","content.publish","content.manage"],artist_moderator:["artists.view","artists.review","artists.manage"],community_moderator:["community.moderate"],analyst:["analytics.view"],platform_manager:["content.view","content.publish","content.manage","artists.view","artists.review","artists.manage","community.moderate","analytics.view","site.manage"]};
 const roleLabels:Record<string,string>={publisher:"Publicador",editor:"Editor de conteúdo",artist_moderator:"Gestor de artistas",community_moderator:"Moderador da comunidade",analyst:"Analista",platform_manager:"Gestor da plataforma"};
 
 export default function AdminPublishPage() {
@@ -46,6 +46,8 @@ export default function AdminPublishPage() {
   const [newAdminPermissions,setNewAdminPermissions]=useState<string[]>(rolePresets.publisher);
   const [createdAdminSecret,setCreatedAdminSecret]=useState<{email:string;password:string}|null>(null);
   const [analytics,setAnalytics]=useState<PlatformAnalytics|null>(null);
+  const [maintenanceEnabled,setMaintenanceEnabled]=useState(false);
+  const [maintenanceMessage,setMaintenanceMessage]=useState("Estamos a preparar melhorias. Voltamos em breve.");
   const [editing,setEditing]=useState<Publication|null>(null);
   const [featured,setFeatured]=useState(false);
   const [mediaFile,setMediaFile]=useState<File|null>(null);
@@ -65,6 +67,8 @@ export default function AdminPublishPage() {
     setArtistApplications(applicationsResponse.ok?(applicationsData.items??[]):[]);
     setAnalytics(analyticsResponse.ok?analyticsData:null);
     setAdministrators(administratorsResponse.ok?(await administratorsResponse.json()).items??[]:[]);
+    const settingsResponse=await fetch("/api/admin/site-settings",{credentials:"same-origin",cache:"no-store"});
+    if(settingsResponse.ok){const settings=await settingsResponse.json();setMaintenanceEnabled(settings.maintenance===true);setMaintenanceMessage(settings.message||"Estamos a preparar melhorias. Voltamos em breve.");}
   },[]);
 
   useEffect(()=>{
@@ -88,6 +92,26 @@ export default function AdminPublishPage() {
     finally{setBusy(false);}
   }
 
+  async function updateSiteMaintenance(enabled:boolean){
+    if(!window.confirm(enabled?"Suspender o acesso público para reconstrução? O painel administrativo continuará disponível.":"Reabrir o Código Lírico ao público?"))return;
+    setBusy(true);setMessage(enabled?"A activar manutenção…":"A reabrir o site…");
+    try{
+      const response=await fetch("/api/admin/site-settings",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({maintenance:enabled,message:maintenanceMessage})});
+      const data=await response.json();if(!response.ok)throw new Error(data.error??"Não foi possível alterar o estado do site.");
+      setMaintenanceEnabled(data.maintenance===true);setMessage(enabled?"Modo de manutenção activado.":"O site está novamente público.");
+    }catch(error){setMessage(error instanceof Error?error.message:"Erro ao alterar o estado do site.");}
+    finally{setBusy(false);}
+  }
+  async function removeAdministrator(item:AdminRecord){
+    if(!window.confirm("Remover definitivamente o acesso administrativo de "+item.displayName+"? As sessões serão terminadas."))return;
+    setBusy(true);
+    try{
+      const response=await fetch("/api/admin/administrators",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:item.id})});
+      const data=await response.json();if(!response.ok)throw new Error(data.error??"Não foi possível remover o administrador.");
+      await loadItems();setMessage("Administrador removido e sessões terminadas.");
+    }catch(error){setMessage(error instanceof Error?error.message:"Erro ao remover administrador.");}
+    finally{setBusy(false);}
+  }
   async function logout(){
     setBusy(true);
     try{await fetch("/api/admin/session",{method:"DELETE",credentials:"same-origin"});}
@@ -263,6 +287,7 @@ export default function AdminPublishPage() {
       <p className="admin-security-note">Acesso reservado a administradores autorizados.</p>
     </form>:<>
       <div className="admin-session-bar"><div><strong>{admin.displayName}</strong><span>{admin.email} · {admin.role}</span></div>{(admin.permissions.includes("*")||admin.permissions.includes("community.moderate")||admin.permissions.includes("content.manage"))&&<Link className="admin-edit" href="/admin/comunidade">Moderação da comunidade ↗</Link>}<button className="button button-light" type="button" onClick={logout} disabled={busy}>Terminar sessão</button></div>
+      {(admin.permissions.includes("*")||admin.permissions.includes("site.manage")||admin.permissions.includes("administrators.manage"))&&<section className="admin-publication-list admin-site-control"><div className="admin-list-heading"><h2>Controlo geral do site</h2><span>{maintenanceEnabled?"MANUTENÇÃO ACTIVA":"SITE PÚBLICO"}</span></div><p className="admin-security-note">Suspende temporariamente a área pública para reconstrução. O painel administrativo permanece acessível. O estado é guardado no PostgreSQL.</p><label>Mensagem apresentada aos visitantes<textarea rows={2} maxLength={500} value={maintenanceMessage} onChange={event=>setMaintenanceMessage(event.target.value)}/></label><div className="admin-form-actions"><button className={maintenanceEnabled?"admin-edit":"admin-delete"} type="button" disabled={busy} onClick={()=>updateSiteMaintenance(!maintenanceEnabled)}>{maintenanceEnabled?"Reabrir o site":"Suspender site para reconstrução"}</button></div></section>}
       {analytics&&(admin.permissions.includes("*")||admin.permissions.includes("analytics.view")||admin.permissions.includes("content.manage"))&&<section className="admin-engagement-overview"><div><span>ARTISTAS</span><strong>{analytics.artists}</strong></div><div><span>PUBLICAÇÕES</span><strong>{analytics.publications}</strong></div><div><span>GOSTOS</span><strong>{analytics.likes}</strong></div><div><span>COMENTÁRIOS</span><strong>{analytics.comments}</strong></div><div><span>VISUALIZAÇÕES ÚNICAS</span><strong>{analytics.views}</strong></div><div><span>SEGUIMENTOS</span><strong>{analytics.follows}</strong></div><div><span>POR APROVAR</span><strong>{analytics.pending}</strong></div></section>}
       {analytics&&(admin.permissions.includes("*")||admin.permissions.includes("analytics.view")||admin.permissions.includes("content.manage"))&&<section className="admin-publication-list admin-engagement-list">
         <div className="admin-list-heading"><h2>Desempenho das publicações dos artistas</h2><span>Últimas {analytics.topPosts.length}</span></div>
@@ -358,7 +383,7 @@ export default function AdminPublishPage() {
 
       {(admin.permissions.includes("*")||admin.permissions.includes("administrators.manage"))&&<section className="admin-publication-list">
         <div className="admin-list-heading"><h2>Administradores e permissões</h2><span>{administrators.length} contas</span></div>
-        <p className="admin-security-note">Cria contas de equipa com permissões específicas. A palavra-passe temporária só aparece uma vez; entrega-a directamente à pessoa autorizada.</p>
+        <p className="admin-security-note">Cria contas de equipa com permissões específicas. Podes promover artistas de confiança a moderadores da comunidade com acesso limitado. A palavra-passe temporária só aparece uma vez. Podes suspender ou remover novos administradores; a conta principal não pode ser alterada.</p>
         <form className="admin-publish-form" onSubmit={createAdministrator}>
           <h3>Novo administrador</h3>
           <div className="admin-form-row"><label>Nome<input value={newAdminName} onChange={e=>setNewAdminName(e.target.value)} maxLength={100} required/></label><label>E-mail<input type="email" value={newAdminEmail} onChange={e=>setNewAdminEmail(e.target.value)} maxLength={254} required/></label></div>
@@ -367,7 +392,7 @@ export default function AdminPublishPage() {
           <button className="button button-light admin-submit" type="submit" disabled={busy||newAdminPermissions.length===0}>Criar conta administrativa ↗</button>
         </form>
         {createdAdminSecret&&<div className="admin-created-secret"><strong>Credenciais temporárias — guardar agora</strong><p>{createdAdminSecret.email}</p><code>{createdAdminSecret.password}</code><button className="admin-edit" type="button" onClick={()=>navigator.clipboard?.writeText(createdAdminSecret.password)}>Copiar palavra-passe</button></div>}
-        {administrators.map(item=><article className="admin-publication-item" key={item.id}><div><span>{item.active?"ACTIVO":"SUSPENSO"} · {roleLabels[item.role]??item.role}</span><h3>{item.displayName}</h3><p>{item.email}</p><div className="admin-account-permissions">{item.permissions.map(permission=><span key={permission}>{permission==="*"?"ACESSO TOTAL":permission}</span>)}</div></div><div className="admin-item-actions">{item.id!==admin.id&&!item.permissions.includes("*")&&<><select aria-label={"Função de "+item.displayName} value={item.role} onChange={e=>updateAdministrator(item,{role:e.target.value,permissions:rolePresets[e.target.value]??[]})}>{Object.entries(roleLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select><button className={item.active?"admin-delete":"admin-edit"} type="button" disabled={busy} onClick={()=>updateAdministrator(item,{active:!item.active})}>{item.active?"Suspender acesso":"Reactivar acesso"}</button></>}</div></article>)}
+        {administrators.map(item=><article className="admin-publication-item" key={item.id}><div><span>{item.active?"ACTIVO":"SUSPENSO"} · {roleLabels[item.role]??item.role}</span><h3>{item.displayName}</h3><p>{item.email}</p><div className="admin-account-permissions">{item.permissions.map(permission=><span key={permission}>{permission==="*"?"ACESSO TOTAL":permission}</span>)}</div></div><div className="admin-item-actions">{item.id!==admin.id&&!item.permissions.includes("*")&&<><select aria-label={"Função de "+item.displayName} value={item.role} onChange={e=>updateAdministrator(item,{role:e.target.value,permissions:rolePresets[e.target.value]??[]})}>{Object.entries(roleLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select><button className={item.active?"admin-delete":"admin-edit"} type="button" disabled={busy} onClick={()=>updateAdministrator(item,{active:!item.active})}>{item.active?"Suspender acesso":"Reactivar acesso"}</button><button className="admin-delete" type="button" disabled={busy} onClick={()=>removeAdministrator(item)}>Remover ADM</button></>}</div></article>)}
       </section>}
     </>}
     {message&&<p className="admin-form-message" role="status">{message}</p>}

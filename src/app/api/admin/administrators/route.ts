@@ -2,7 +2,7 @@ import { randomBytes, randomUUID, scryptSync } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { platformAdmins, platformAuditLog } from "@/lib/db/schema";
+import { platformAdmins, platformAdminSessions, platformAuditLog } from "@/lib/db/schema";
 import { getAdminSession, requestOriginIsSame } from "@/lib/security/admin-session";
 import { ADMIN_PERMISSIONS, hasPermission } from "@/lib/security/permissions";
 
@@ -121,4 +121,25 @@ export async function PATCH(request: Request) {
     entityId: id, details: { active: updated.active, role: updated.role, permissions: updated.permissions }, createdAt: new Date(),
   });
   return NextResponse.json({ ok: true, administrator: updated });
+}
+
+
+export async function DELETE(request: Request) {
+  if (!requestOriginIsSame(request)) return NextResponse.json({ error: "Origem não permitida." }, { status: 403 });
+  const admin = await getAdminSession();
+  if (!admin || !hasPermission(admin, "administrators.manage")) return NextResponse.json({ error: "Não tens permissão para remover administradores." }, { status: 403 });
+  let input: unknown;
+  try { input = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
+  const body = input && typeof input === "object" ? input as Record<string, unknown> : {};
+  const id = clean(body.id, 80);
+  if (!id || id === admin.id) return NextResponse.json({ error: "Não podes remover a tua própria conta." }, { status: 409 });
+  const [target] = await db.select({ id: platformAdmins.id, displayName: platformAdmins.displayName, email: platformAdmins.email, permissions: platformAdmins.permissions }).from(platformAdmins).where(eq(platformAdmins.id, id)).limit(1);
+  if (!target) return NextResponse.json({ error: "Administrador não encontrado." }, { status: 404 });
+  if (target.permissions.includes("*")) return NextResponse.json({ error: "A conta principal não pode ser removida." }, { status: 403 });
+  await db.transaction(async (tx) => {
+    await tx.delete(platformAdminSessions).where(eq(platformAdminSessions.adminId, id));
+    await tx.delete(platformAdmins).where(eq(platformAdmins.id, id));
+    await tx.insert(platformAuditLog).values({ actorAdminId: admin.id, action: "administrator.delete", entityType: "platform_admins", entityId: id, details: { displayName: target.displayName, email: target.email }, createdAt: new Date() });
+  });
+  return NextResponse.json({ ok: true });
 }

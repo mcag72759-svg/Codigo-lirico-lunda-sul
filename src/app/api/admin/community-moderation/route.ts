@@ -1,10 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import {
   artistApplications, communityComments, communityPostViews, communityPosts,
-  communityReactions, communityReports, platformAuditLog,
+  communityReactions, communityReports, platformAuditLog, artistWarnings, artistNotifications,
 } from "@/lib/db/schema";
 import { getAdminSession, requestOriginIsSame } from "@/lib/security/admin-session";
 import { notifyRegisteredArtists } from "@/lib/notifications";
@@ -18,7 +19,7 @@ export async function GET() {
   if (!admin || !hasAnyPermission(admin, ["community.moderate", "content.manage"])) {
     return NextResponse.json({ error: "Acesso administrativo necessário." }, { status: 401 });
   }
-  const [posts, recentPosts, reports] = await Promise.all([
+  const [posts, recentPosts, reports, warnings] = await Promise.all([
     db.select({
       id: communityPosts.id, title: communityPosts.title, contentType: communityPosts.contentType,
       body: communityPosts.body, mediaUrl: communityPosts.mediaUrl, mediaType: communityPosts.mediaType,
@@ -42,8 +43,9 @@ export async function GET() {
       createdAt: communityReports.createdAt, reporter: artistApplications.stageName,
     }).from(communityReports).innerJoin(artistApplications, eq(communityReports.reporterId, artistApplications.id))
       .where(eq(communityReports.status, "pending")).orderBy(desc(communityReports.createdAt)).limit(100),
+    db.select({ id: artistWarnings.id, artistId: artistWarnings.artistId, reason: artistWarnings.reason, createdAt: artistWarnings.createdAt, artist: artistApplications.stageName, adminId: artistWarnings.adminId }).from(artistWarnings).innerJoin(artistApplications, eq(artistWarnings.artistId, artistApplications.id)).orderBy(desc(artistWarnings.createdAt)).limit(100),
   ]);
-  return NextResponse.json({ posts, recentPosts, reports });
+  return NextResponse.json({ posts, recentPosts, reports, warnings });
 }
 
 export async function PATCH(request: Request) {
@@ -55,12 +57,25 @@ export async function PATCH(request: Request) {
   let input: unknown;
   try { input = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
   const body = input && typeof input === "object" ? input as Record<string, unknown> : {};
-  const type = body.type === "report" ? "report" : "post";
+  const type = body.type === "report" ? "report" : body.type === "warning" ? "warning" : "post";
   const id = typeof body.id === "string" ? body.id.trim().slice(0, 80) : "";
   const decision = typeof body.status === "string" ? body.status : "";
   if (!id) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
   const now = new Date();
 
+  if (type === "warning") {
+    const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 1000) : "";
+    if (reason.length < 8) return NextResponse.json({ error: "Indica o motivo do aviso (mínimo de 8 caracteres)." }, { status: 400 });
+    const [target] = await db.select({ id: artistApplications.id, stageName: artistApplications.stageName }).from(artistApplications).where(eq(artistApplications.id, id)).limit(1);
+    if (!target) return NextResponse.json({ error: "Artista não encontrado." }, { status: 404 });
+    const warningId = randomUUID();
+    await db.transaction(async (tx) => {
+      await tx.insert(artistWarnings).values({ id: warningId, artistId: id, adminId: admin.id, reason, createdAt: now });
+      await tx.insert(artistNotifications).values({ id: randomUUID(), recipientId: id, contentId: "warning:" + warningId, title: "Aviso da equipa Código Lírico", body: reason, href: "/artista", createdAt: now, readAt: null }).onConflictDoNothing();
+      await tx.insert(platformAuditLog).values({ actorAdminId: admin.id, action: "artist.warning.issue", entityType: "artist_application", entityId: id, details: { stageName: target.stageName, warningId, reason }, createdAt: now });
+    });
+    return NextResponse.json({ ok: true, warningId });
+  }
   if (type === "post") {
     if (decision !== "approved" && decision !== "rejected") return NextResponse.json({ error: "Decisão de publicação inválida." }, { status: 400 });
     const [updated] = await db.update(communityPosts).set({ status: decision, updatedAt: now })
