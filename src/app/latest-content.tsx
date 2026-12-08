@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { getPublicDownloadUrl } from "@/lib/downloads";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -194,8 +195,8 @@ export default function LatestContent() {
       <div className="latest-card-content"><span className="latest-category">{p.genre}</span><h3>{p.title}</h3><p className="latest-byline">Por {p.artist}</p><p className="latest-description">{p.description}</p>
       {mediaKind(p.audioUrl,p.type) === "video" && p.audioUrl && <video className="latest-video" controls preload="metadata" playsInline src={p.audioUrl}>O teu navegador não suporta vídeo.</video>}
       {mediaKind(p.audioUrl,p.type) === "audio" && p.audioUrl && <audio aria-label={"Reproduzir " + p.title} controls preload="metadata" src={p.audioUrl}>O teu navegador não suporta áudio.</audio>}
-      {p.audioUrl && <a className="download-link" href={p.audioUrl + (p.audioUrl.includes("?") ? "&" : "?") + "download=1"} target="_blank" rel="noreferrer" download>Descarregar ficheiro ↗</a>}
-      {p.imageUrl && <a className="download-link" href={p.imageUrl + (p.imageUrl.includes("?") ? "&" : "?") + "download=1"} target="_blank" rel="noreferrer" download>Descarregar capa ↗</a>}
+      {p.audioUrl && <a className="download-link" href={getPublicDownloadUrl(p.audioUrl)} download>Descarregar ficheiro ↓</a>}
+      {p.imageUrl && <a className="download-link" href={getPublicDownloadUrl(p.imageUrl)} download>Descarregar capa ↓</a>}
       {p.eventStartsAt && <p className="latest-event-meta">{new Intl.DateTimeFormat("pt-AO",{dateStyle:"medium",timeStyle:"short"}).format(new Date(p.eventStartsAt))}{p.location ? " · " + p.location : ""}{p.organizer ? " · " + p.organizer : ""}</p>}
       {p.ticketPrice && <p className="latest-ticket-price">Bilhete: {p.ticketPrice}</p>}
       {(p.ticketUrl || p.link) && <a className="latest-ticket-link" href={p.ticketUrl || p.link} target="_blank" rel="noreferrer">Bilhetes / inscrição ↗</a>}
