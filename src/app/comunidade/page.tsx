@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { getPublicDownloadUrl } from "@/lib/downloads";
 import { upload } from "@vercel/blob/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -326,7 +327,7 @@ export default function CommunityPage(){
         {post.mediaUrl&&post.mediaType.startsWith("audio/")&&<audio className="community-post-audio" src={post.mediaUrl} controls preload="metadata"/>}
         {post.ticketPrice&&<p className="community-ticket-price">Bilhete: {post.ticketPrice}</p>}
         {post.ticketUrl&&<a className="community-ticket-link" href={post.ticketUrl} target="_blank" rel="noreferrer">Bilhetes / inscrição ↗</a>}
-        {post.mediaUrl&&post.status==="approved"&&<a className="download-link community-download" href={`${post.mediaUrl}${post.mediaUrl.includes("?")?"&":"?"}download=1`} target="_blank" rel="noreferrer">Descarregar anexo ↓</a>}
+        {post.mediaUrl&&post.status==="approved"&&<a className="download-link community-download" href={getPublicDownloadUrl(post.mediaUrl)} download>Descarregar anexo ↓</a>}
         {post.status==="approved"&&<div className="community-post-actions">
           <button type="button" onClick={()=>react(post.id)} disabled={busy}>{post.myReaction?"♥ Gostei":"♡ Gostar"} · {post.reactionCount}</button>
           <button type="button" onClick={()=>toggleComments(post.id)}>Comentários · {post.commentCount}</button>
