@@ -108,7 +108,7 @@ export async function GET() {
   const ids = items.map(item => item.id);
   if (!ids.length) {
     return NextResponse.json([], {
-      headers: { "Cache-Control": actorId ? "private, no-store" : "public, s-maxage=20, stale-while-revalidate=60" },
+      headers: { "Cache-Control": actorId ? "private, no-store" : "public, s-maxage=20, stale-while-revalidate=60", "Vary": "Cookie" },
     });
   }
 
