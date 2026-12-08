@@ -68,7 +68,7 @@ export async function POST(request: Request) {
     selectedAccountTypes.length > 8 ||
     selectedAccountTypes.some((value) => !allowedAccountTypes.has(value))
   ) {
-    return NextResponse.json({ error: "Escolhe entre um e oito tipos de perfil válidos." }, { status: 400 });
+    return NextResponse.json({ error: "Escolhe pelo menos um tipo de perfil válido." }, { status: 400 });
   }
   const accountTypes = selectedAccountTypes.filter((value) => value !== "membro");
   const accountType = (accountTypes.length ? accountTypes : ["membro"]).join(",");
