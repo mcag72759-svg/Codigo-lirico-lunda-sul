@@ -56,6 +56,8 @@ export async function POST(request: Request) {
   const contentType = typeof body.contentType === "string" && CONTENT_TYPES.has(body.contentType) ? body.contentType : "general";
   const mediaUrl = typeof body.mediaUrl === "string" ? body.mediaUrl.trim() : "";
   const mediaType = typeof body.mediaType === "string" ? body.mediaType : "none";
+  const rawExternalUrl = typeof body.externalUrl === "string" ? body.externalUrl.trim().slice(0, 2048) : "";
+  const externalUrl = safeHttpsUrl(rawExternalUrl);
   const visibility = body.visibility === "followers" ? "followers" : "public";
   const sizeBytes = typeof body.sizeBytes === "number" ? body.sizeBytes : 0;
   const location = typeof body.location === "string" ? body.location.trim().slice(0, 180) : "";
@@ -78,6 +80,8 @@ export async function POST(request: Request) {
   if (contentType === "video" && (!mediaUrl || !mediaType.startsWith("video/"))) {
     return NextResponse.json({ error: "Para publicar um vídeo, selecciona um ficheiro de vídeo." }, { status: 400 });
   }
+  if (rawExternalUrl && !externalUrl) return NextResponse.json({ error: "A ligação externa deve começar por HTTPS." }, { status: 400 });
+  if (contentType === "link" && !externalUrl) return NextResponse.json({ error: "Para publicar uma ligação, indica um endereço HTTPS." }, { status: 400 });
   if (rawTicketUrl && !ticketUrl) return NextResponse.json({ error: "A ligação de bilhetes deve começar por HTTPS." }, { status: 400 });
   if (eventStartsAt === false || scheduledAt === false) return NextResponse.json({ error: "Confirma a data do evento e a data de agendamento." }, { status: 400 });
   if (contentType === "event" && (!eventStartsAt || !location || !organizer)) {
@@ -94,6 +98,7 @@ export async function POST(request: Request) {
     title,
     contentType,
     body: text,
+    externalUrl,
     mediaUrl,
     mediaType,
     visibility,
