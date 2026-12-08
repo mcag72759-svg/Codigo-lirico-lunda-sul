@@ -9,7 +9,7 @@ import type { FormEvent } from "react";
 type Artist={stageName:string;applicationId:string};
 type AdminViewer={id:string;displayName:string;role:string};
 type Post={
-  id:string;authorId:string;title:string;contentType:string;body:string;mediaUrl:string;mediaType:string;
+  id:string;authorId:string;title:string;contentType:string;body:string;externalUrl:string;mediaUrl:string;mediaType:string;
   location:string;organizer:string;eventStartsAt:string|null;ticketPrice:string;ticketUrl:string;
   scheduledAt:string|null;visibility:string;status:string;createdAt:string;
   author:string;municipality:string;genre:string;photoUrl:string;
@@ -19,7 +19,7 @@ type Comment={id:string;body:string;createdAt:string;authorId:string;author:stri
 type Conversation={id:string;artist:{id:string;stageName:string;municipality:string;photoUrl:string};updatedAt:string;latestMessage:{body:string;createdAt:string;senderId:string;isMine:boolean}|null;unreadCount:number};
 type DirectMessage={id:number;body:string;createdAt:string;senderId:string;sender:string;isMine:boolean;readAt:string|null};
 const dateLabel=(raw:string)=>new Intl.DateTimeFormat("pt-AO",{dateStyle:"medium",timeStyle:"short"}).format(new Date(raw));
-const categoryLabels:Record<string,string>={music:"Música",video:"Vídeo",poetry:"Poesia",event:"Evento",organization:"Organização",partnership:"Parceria",announcement:"Anúncio",article:"Artigo",gallery:"Galeria",general:"Partilha"};
+const categoryLabels:Record<string,string>={text:"Texto",music:"Música",video:"Vídeo",poetry:"Poesia",event:"Evento",organization:"Organização",partnership:"Parceria",announcement:"Anúncio",article:"Artigo",gallery:"Fotografia / galeria",flyer:"Panfleto / cartaz",opportunity:"Oportunidade",link:"Ligação externa",advertisement:"Anúncio",general:"Partilha"};
 
 function PostViewTracker({postId,onViewed}:{postId:string;onViewed:(id:string,total:number)=>void}){
   const marker=useRef<HTMLSpanElement|null>(null);
@@ -48,6 +48,7 @@ export default function CommunityPage(){
   const [phone,setPhone]=useState("");
   const [password,setPassword]=useState("");
   const [postTitle,setPostTitle]=useState("");
+  const [externalUrl,setExternalUrl]=useState("");
   const [postType,setPostType]=useState("general");
   const [body,setBody]=useState("");
   const [visibility,setVisibility]=useState("public");
@@ -137,7 +138,9 @@ export default function CommunityPage(){
 
   async function submitPost(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
-    if(!body.trim()&&!file){setMessage("Escreve uma mensagem ou escolhe um ficheiro.");return;}
+    if(!body.trim()&&!file&&!externalUrl.trim()){setMessage("Escreve uma mensagem, escolhe um ficheiro ou indica uma ligação.");return;}
+    if(postType==="link"&&!externalUrl.trim()){setMessage("Indica a ligação HTTPS que queres partilhar.");return;}
+    if(externalUrl.trim()&&!/^https:\/\//i.test(externalUrl.trim())){setMessage("A ligação tem de começar por HTTPS.");return;}
     setBusy(true);setMessage("A preparar a publicação…");
     try{
       let mediaUrl="";let mediaType="none";let sizeBytes=0;
@@ -149,11 +152,11 @@ export default function CommunityPage(){
         mediaUrl=blob.url;mediaType=file.type;sizeBytes=file.size;
       }
       const title=postTitle.trim()||body.trim().slice(0,90)||"Partilha da comunidade";
-      const response=await fetch("/api/community/posts",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,contentType:postType,body:body.trim(),mediaUrl,mediaType,sizeBytes,visibility})});
+      const response=await fetch("/api/community/posts",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,contentType:postType,body:body.trim(),externalUrl:externalUrl.trim(),mediaUrl,mediaType,sizeBytes,visibility})});
       const data=await response.json();if(!response.ok)throw new Error(data.error??"Não foi possível enviar a publicação.");
-      setPostTitle("");setPostType("general");setBody("");setFile(null);setVisibility("public");
+      setPostTitle("");setPostType("general");setBody("");setExternalUrl("");setFile(null);setVisibility("public");
       (event.currentTarget as HTMLFormElement).reset();
-      await refresh();setMessage("Publicação recebida. Ficará visível depois da aprovação da equipa.");
+      await refresh();setMessage("Publicação publicada imediatamente. A equipa acompanha o conteúdo depois de ficar visível.");
     }catch(error){setMessage(error instanceof Error?error.message:"O envio falhou.");}
     finally{setBusy(false);}
   }
@@ -255,7 +258,7 @@ export default function CommunityPage(){
       <Link className="admin-back-link" href="/">← Código Lírico</Link>
       <div className="section-kicker">08 / COMUNIDADE CRIATIVA · LUNDA SUL</div>
       <h1>As vozes encontram-se.<br/><em>As ideias circulam.</em></h1>
-      <p>Um espaço de partilha para artistas aprovados: publicações, comentários, reacções, mensagens e ligações entre criadores.</p>
+      <p>Um espaço aberto para descobrir publicações e um lugar para artistas registados partilharem criações, receberem reacções e criarem ligações.</p>
     </header>
 
     {(artist||adminViewer)?<div className="community-account-bar"><span>Sessão activa: <strong>{artist?.stageName??adminViewer?.displayName}</strong>{adminViewer?" · Administração":""}</span><div><button type="button" onClick={openInbox} disabled={busy}>Mensagens privadas · {conversations.reduce((sum,item)=>sum+item.unreadCount,0)} novas</button><button type="button" onClick={logout} disabled={busy}>Terminar sessão</button></div></div>:<form className="community-login" onSubmit={login}>
@@ -294,11 +297,12 @@ export default function CommunityPage(){
         <label className="community-file-label">Anexar imagem, áudio ou vídeo<input type="file" accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,audio/wav,audio/x-wav,audio/ogg,video/mp4,video/webm" onChange={e=>setFile(e.target.files?.[0]??null)}/><span>{file?file.name:"Escolher ficheiro · até 200 MB"}</span></label>
         <label className="community-visibility">Visibilidade<select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Público</option><option value="followers">Só seguidores</option></select></label>
       </div>
-      <div className="community-composer-bottom"><small>As publicações ficam pendentes até à aprovação da equipa.</small><button className="button button-light" type="submit" disabled={busy}>{busy?"A publicar…":"Publicar agora ↗"}</button></div>
+      <label>Ligação externa (HTTPS){(postType==="link")?" · obrigatória":" · opcional"}<input type="url" value={externalUrl} onChange={e=>setExternalUrl(e.target.value)} maxLength={2048} placeholder="https://…" required={postType==="link"}/></label>
+      <div className="community-composer-bottom"><small>As publicações ficam visíveis imediatamente. Não publiques pornografia, conteúdo sexual explícito, spam ou materiais sem relação com a criatividade. A equipa pode emitir avisos e retirar conteúdos.</small><button className="button button-light" type="submit" disabled={busy}>{busy?"A publicar…":"Publicar agora ↗"}</button></div>
     </form>}
 
     <section className="community-feed">
-      <div className="community-feed-heading"><div className="section-kicker">FEED DA COMUNIDADE</div><h2>Últimas partilhas</h2><p>{artist?"Também vês aqui os teus envios que aguardam revisão.":"Podes consultar as publicações públicas sem iniciar sessão."}</p></div>
+      <div className="community-feed-heading"><div className="section-kicker">FEED DA COMUNIDADE</div><h2>Últimas partilhas</h2><p>{artist?"As tuas publicações aparecem imediatamente e podem ser acompanhadas pela equipa.":"Podes consultar as publicações públicas sem iniciar sessão."}</p></div>
       {!loaded?<p className="latest-empty">A carregar publicações…</p>:posts.length===0?<p className="latest-empty">Ainda não há publicações. Os artistas aprovados podem começar a partilhar.</p>:posts.map(post=><article className="community-post" key={post.id}>
         <PostViewTracker postId={post.id} onViewed={updatePostViews}/>
         <div className="community-post-head"><div className="community-avatar">{post.author.slice(0,2).toUpperCase()}</div><div className="community-author"><strong>{post.author}</strong><span>{post.municipality} · {post.genre}</span><small>{dateLabel(post.createdAt)} · {post.visibility==="followers"?"Seguidores":"Público"}</small></div>
@@ -307,6 +311,7 @@ export default function CommunityPage(){
         <div className="community-content-label">{categoryLabels[post.contentType]??post.contentType}</div>
         {post.title&&<h3 className="community-post-title">{post.title}</h3>}
         {post.body&&<p className="community-post-body">{post.body}</p>}
+        {post.externalUrl&&<a className="community-ticket-link" href={post.externalUrl} target="_blank" rel="noreferrer">Abrir ligação externa ↗</a>}
         {post.location&&<p className="community-event-meta">{post.eventStartsAt?dateLabel(post.eventStartsAt)+" · ":""}{post.location}{post.organizer?" · "+post.organizer:""}</p>}
         {post.mediaUrl&&post.mediaType.startsWith("image/")&&<Image className="community-post-image" src={post.mediaUrl} alt={"Imagem partilhada por "+post.author} width={1200} height={900} unoptimized/>}
         {post.mediaUrl&&post.mediaType.startsWith("video/")&&<video className="community-post-video" src={post.mediaUrl} controls playsInline preload="metadata"/>}
