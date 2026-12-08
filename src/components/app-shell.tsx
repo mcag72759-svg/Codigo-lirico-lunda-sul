@@ -203,7 +203,7 @@ export default function AppShell() {
         </>
       )}
 
-      {showInstall && (
+      {showInstall && !isMinimalRoute && (
         <div className="app-install" role="dialog" aria-label="Instalar a app">
           <div className="app-install-icon" aria-hidden="true">CL</div>
           <div className="app-install-copy">
