@@ -35,6 +35,15 @@ export default function AdminPublishPage() {
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [accessCode,setAccessCode]=useState("");
+  const [forgotMode,setForgotMode]=useState(false);
+  const [recoveryEmail,setRecoveryEmail]=useState("");
+  const [recoveryCode,setRecoveryCode]=useState("");
+  const [recoveryPassword,setRecoveryPassword]=useState("");
+  const [recoveryPasswordConfirm,setRecoveryPasswordConfirm]=useState("");
+  const [securityCurrentPassword,setSecurityCurrentPassword]=useState("");
+  const [securityNewPassword,setSecurityNewPassword]=useState("");
+  const [securityNewPasswordConfirm,setSecurityNewPasswordConfirm]=useState("");
+  const [securityAccessCode,setSecurityAccessCode]=useState("");
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   const [items,setItems]=useState<Publication[]>([]);
@@ -91,6 +100,32 @@ export default function AdminPublishPage() {
       const j=await r.json();if(!r.ok)throw new Error(j.error??"Não foi possível iniciar sessão.");
       setAdmin(j.admin);setPassword("");setAccessCode("");await loadItems();setMessage("Sessão iniciada.");
     }catch(e){setMessage(e instanceof Error?e.message:"Erro ao iniciar sessão.");}
+    finally{setBusy(false);}
+  }
+
+  async function recoverAdminPassword(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();
+    if(recoveryPassword!==recoveryPasswordConfirm){setMessage("As duas novas palavras-passe não coincidem.");return;}
+    setBusy(true);setMessage("");
+    try{
+      const r=await fetch("/api/admin/credentials/recover",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:recoveryEmail,recoveryCode,newPassword:recoveryPassword})});
+      const j=await r.json();if(!r.ok)throw new Error(j.error??"Não foi possível recuperar o acesso.");
+      setEmail(recoveryEmail);setPassword("");setAccessCode("");setRecoveryCode("");setRecoveryPassword("");setRecoveryPasswordConfirm("");setForgotMode(false);
+      setMessage("Palavra-passe recuperada. Entra novamente com a nova palavra-passe e o teu código privado de acesso.");
+    }catch(error){setMessage(error instanceof Error?error.message:"Erro na recuperação da palavra-passe.");}
+    finally{setBusy(false);}
+  }
+
+  async function changeAdminPassword(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();
+    if(securityNewPassword!==securityNewPasswordConfirm){setMessage("As duas novas palavras-passe não coincidem.");return;}
+    setBusy(true);setMessage("");
+    try{
+      const r=await fetch("/api/admin/credentials",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({currentPassword:securityCurrentPassword,newPassword:securityNewPassword,accessCode:securityAccessCode})});
+      const j=await r.json();if(!r.ok)throw new Error(j.error??"Não foi possível alterar a palavra-passe.");
+      setAdmin(null);setPassword("");setAccessCode("");setSecurityCurrentPassword("");setSecurityNewPassword("");setSecurityNewPasswordConfirm("");setSecurityAccessCode("");
+      setMessage("Palavra-passe alterada. A sessão foi terminada por segurança. Entra com a nova palavra-passe.");
+    }catch(error){setMessage(error instanceof Error?error.message:"Erro ao alterar a palavra-passe.");}
     finally{setBusy(false);}
   }
 
@@ -296,15 +331,40 @@ export default function AdminPublishPage() {
   return <main className="admin-publish-page">
     <Link className="admin-back-link" href="/">← Voltar ao Código Lírico</Link>
     <div className="admin-publish-heading"><span className="section-kicker">CENTRO DE CONTROLO / ADMINISTRAÇÃO</span><h1>Gestão do <em>Código Lírico.</em></h1><p>Controla a plataforma, publica conteúdos, acompanha artistas, gere a equipa e supervisiona a comunidade. As publicações dos artistas entram imediatamente; a equipa faz moderação contínua, sem aprovação prévia.</p></div>
-    {!admin?<form className="admin-publish-form admin-login-form" onSubmit={login}>
+    {!admin&&<form className="admin-publish-form admin-login-form" onSubmit={login}>
       <h2>Iniciar sessão administrativa</h2>
       <label>E-mail<input name="email" type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
       <label>Palavra-passe<input name="password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} minLength={8} maxLength={128} required/></label>
       <label>Código secreto de acesso (só administrador principal)<input name="accessCode" type="password" autoComplete="off" value={accessCode} onChange={e=>setAccessCode(e.target.value)} maxLength={256}/></label>
       <button className="button button-light admin-submit" type="submit" disabled={busy}>{busy?"A verificar…":"Entrar no painel ↗"}</button>
-      <p className="admin-security-note">Acesso protegido por palavra-passe e código privado. Nunca partilhes estes dados.</p>
-    </form>:<>
+      <button className="admin-auth-toggle" type="button" onClick={()=>{setRecoveryEmail(email);setForgotMode(true);}}>Esqueci a palavra-passe do administrador</button>
+      <p className="admin-security-note">Acesso reservado à administração. A palavra-passe e o código privado nunca são apresentados no site.</p>
+    </form>}
+    {!admin&&forgotMode&&<form className="admin-publish-form admin-login-form" onSubmit={recoverAdminPassword}>
+      <h2>Recuperar acesso administrativo</h2>
+      <p className="admin-security-note">A recuperação principal usa um código privado guardado fora do site. Não é enviado por e-mail nem fica visível aos visitantes.</p>
+      <label>E-mail do administrador principal<input type="email" autoComplete="username" value={recoveryEmail} onChange={e=>setRecoveryEmail(e.target.value)} maxLength={254} required/></label>
+      <label>Código de recuperação<input type="password" autoComplete="off" value={recoveryCode} onChange={e=>setRecoveryCode(e.target.value)} minLength={32} maxLength={256} required/></label>
+      <label>Nova palavra-passe<input type="password" autoComplete="new-password" value={recoveryPassword} onChange={e=>setRecoveryPassword(e.target.value)} minLength={12} maxLength={128} required/></label>
+      <label>Confirmar nova palavra-passe<input type="password" autoComplete="new-password" value={recoveryPasswordConfirm} onChange={e=>setRecoveryPasswordConfirm(e.target.value)} minLength={12} maxLength={128} required/></label>
+      <button className="button button-light admin-submit" type="submit" disabled={busy}>{busy?"A recuperar…":"Guardar nova palavra-passe"}</button>
+      <button className="admin-auth-toggle" type="button" onClick={()=>setForgotMode(false)}>Voltar à entrada administrativa</button>
+    </form>}
+    {admin&&<>
       <div className="admin-session-bar"><div><strong>{admin.displayName}</strong><span>{admin.email} · {admin.role}</span></div>{(admin.permissions.includes("*")||admin.permissions.includes("community.moderate")||admin.permissions.includes("content.manage"))&&<Link className="admin-edit" href="/admin/comunidade">Vigilância da comunidade ↗</Link>}<button className="button button-light" type="button" onClick={logout} disabled={busy}>Terminar sessão</button></div><nav aria-label="Navegação administrativa" style={{display:"flex",flexWrap:"wrap",gap:".65rem",margin:"1rem 0 1.5rem"}}>{(admin.permissions.includes("*")||admin.permissions.includes("content.publish")||admin.permissions.includes("content.manage"))&&<a className="admin-edit" href="#admin-publish">Publicar conteúdo</a>}{(admin.permissions.includes("*")||admin.permissions.includes("content.view")||admin.permissions.includes("content.manage"))&&<a className="admin-edit" href="#admin-content">Publicações</a>}{(admin.permissions.includes("*")||admin.permissions.includes("artists.view")||admin.permissions.includes("artists.review")||admin.permissions.includes("artists.manage"))&&<a className="admin-edit" href="#admin-artists">Artistas</a>}{(admin.permissions.includes("*")||admin.permissions.includes("administrators.manage"))&&<a className="admin-edit" href="#admin-team">Equipa e permissões</a>}{(admin.permissions.includes("*")||admin.permissions.includes("site.manage")||admin.permissions.includes("administrators.manage"))&&<a className="admin-edit" href="#admin-site">Estado do site</a>}{(admin.permissions.includes("*")||admin.permissions.includes("community.moderate")||admin.permissions.includes("content.manage"))&&<Link className="admin-edit" href="/admin/comunidade">Denúncias e moderação</Link>}</nav>
+      {admin.id==="root"&&<section id="admin-security" className="admin-publication-list admin-security-panel">
+        <div className="admin-list-heading"><h2>Segurança da administração principal</h2><span>CONTA PRINCIPAL</span></div>
+        <p className="admin-security-note">Altera a palavra-passe a partir do painel. A nova credencial fica protegida por hash na base de dados. As sessões anteriores são terminadas automaticamente. Para alterar, confirma a palavra-passe actual e o código privado de acesso.</p>
+        <form className="admin-publish-form" onSubmit={changeAdminPassword}>
+          <label>Palavra-passe actual<input type="password" autoComplete="current-password" value={securityCurrentPassword} onChange={e=>setSecurityCurrentPassword(e.target.value)} minLength={8} maxLength={128} required/></label>
+          <div className="admin-form-row">
+            <label>Nova palavra-passe<input type="password" autoComplete="new-password" value={securityNewPassword} onChange={e=>setSecurityNewPassword(e.target.value)} minLength={12} maxLength={128} required/></label>
+            <label>Confirmar nova palavra-passe<input type="password" autoComplete="new-password" value={securityNewPasswordConfirm} onChange={e=>setSecurityNewPasswordConfirm(e.target.value)} minLength={12} maxLength={128} required/></label>
+          </div>
+          <label>Código privado de acesso<input type="password" autoComplete="off" value={securityAccessCode} onChange={e=>setSecurityAccessCode(e.target.value)} maxLength={256} required/></label>
+          <button className="button button-light admin-submit" type="submit" disabled={busy}>{busy?"A actualizar…":"Alterar palavra-passe e terminar sessões"}</button>
+        </form>
+      </section>}
       {(admin.permissions.includes("*")||admin.permissions.includes("site.manage")||admin.permissions.includes("administrators.manage"))&&<section id="admin-site" className="admin-publication-list admin-site-control"><div className="admin-list-heading"><h2>Controlo geral do site</h2><span>{maintenanceEnabled?"MANUTENÇÃO ACTIVA":"SITE PÚBLICO"}</span></div><p className="admin-security-note">Suspende temporariamente a área pública para reconstrução. O painel administrativo permanece acessível. O estado é guardado no PostgreSQL.</p><label>Mensagem apresentada aos visitantes<textarea rows={2} maxLength={500} value={maintenanceMessage} onChange={event=>setMaintenanceMessage(event.target.value)}/></label><div className="admin-form-actions"><button className={maintenanceEnabled?"admin-edit":"admin-delete"} type="button" disabled={busy} onClick={()=>updateSiteMaintenance(!maintenanceEnabled)}>{maintenanceEnabled?"Reabrir o site":"Suspender site para reconstrução"}</button></div></section>}
       {analytics&&(admin.permissions.includes("*")||admin.permissions.includes("analytics.view")||admin.permissions.includes("content.manage"))&&<section className="admin-engagement-overview"><div><span>ARTISTAS</span><strong>{analytics.artists}</strong></div><div><span>PUBLICAÇÕES</span><strong>{analytics.publications}</strong></div><div><span>GOSTOS</span><strong>{analytics.likes}</strong></div><div><span>COMENTÁRIOS</span><strong>{analytics.comments}</strong></div><div><span>VISUALIZAÇÕES ÚNICAS</span><strong>{analytics.views}</strong></div><div><span>SEGUIMENTOS</span><strong>{analytics.follows}</strong></div><div><span>POR APROVAR</span><strong>{analytics.pending}</strong></div></section>}
       {analytics&&(admin.permissions.includes("*")||admin.permissions.includes("analytics.view")||admin.permissions.includes("content.manage"))&&<section className="admin-publication-list admin-engagement-list">
