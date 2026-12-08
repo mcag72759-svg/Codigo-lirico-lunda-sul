@@ -67,6 +67,7 @@ export default function HomeLogin(){
         <span className="account-type-arrow">↗</span>
       </Link>)}
     </div>
+    <p className="first-visit-legal">Ao criar conta, consulta os <Link href="/termos">Termos de utilização</Link> e a <Link href="/privacidade">Política de privacidade</Link>.</p>
     <p className="hero-login-footnote">A navegação pública é gratuita. Cada utilizador pode criar uma conta e publicar de acordo com as regras da comunidade.</p>
   </section>;
 }
