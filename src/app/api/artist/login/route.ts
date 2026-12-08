@@ -79,7 +79,7 @@ export async function POST(request: Request) {
 
   if (!record || !verifyPassword(password, record.passwordSalt, record.passwordHash)) {
     await db.insert(artistAuthAttempts).values({ ipHash, action: "login", attemptedAt: new Date() });
-    return NextResponse.json({ error: "Telefone, e-mail ou palavra-passe incorrectos. Confirma os dados ou verifica se a conta já foi aprovada." }, { status: 401 });
+    return NextResponse.json({ error: "Telefone, e-mail ou palavra-passe incorrectos. Confirma os dados e tenta novamente." }, { status: 401 });
   }
 
   const now = new Date();
