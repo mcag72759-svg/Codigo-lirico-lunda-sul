@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { upload } from "@vercel/blob/client";
+import { getPublicDownloadUrl } from "@/lib/downloads";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -422,7 +423,10 @@ export default function AdminPublishPage() {
       {(admin.permissions.includes("*")||admin.permissions.includes("artists.view")||admin.permissions.includes("artists.review")||admin.permissions.includes("artists.manage")||admin.permissions.includes("content.manage"))&&<section className="admin-publication-list">
         <div className="admin-list-heading"><h2>Ficheiros enviados pelos artistas</h2><span>{artistMediaItems.length} registos</span></div>
         {artistMediaItems.length===0?<p className="admin-security-note">Ainda não há ficheiros submetidos por artistas.</p>:artistMediaItems.map(item=><article className="admin-publication-item" key={item.id}>
-          <div><span>{item.kind.toUpperCase()} · {statusLabels[item.status]??item.status}</span><h3>{item.title}</h3><p>{item.artist} · {item.genre} · {(item.sizeBytes/1048576).toFixed(1)} MB</p><a className="download-link" href={item.mediaUrl} target="_blank" rel="noreferrer">Pré-visualizar ficheiro ↗</a></div>
+          <div><span>{item.kind.toUpperCase()} · {statusLabels[item.status]??item.status}</span><h3>{item.title}</h3><p>{item.artist} · {item.genre} · {(item.sizeBytes/1048576).toFixed(1)} MB</p><div className="admin-file-download-actions">
+            <a className="button button-light" href={getPublicDownloadUrl(item.mediaUrl)} download>Descarregar original ↓</a>
+            <a className="download-link" href={item.mediaUrl} target="_blank" rel="noreferrer">Pré-visualizar ↗</a>
+          </div></div>
           <div className="admin-item-actions">{(admin.permissions.includes("*")||admin.permissions.includes("artists.review")||admin.permissions.includes("artists.manage")||admin.permissions.includes("content.manage"))&&<>{item.status!=="approved"&&<button className="admin-edit" type="button" onClick={()=>reviewArtistFile(item.id,"approved")} disabled={busy}>Aprovar / restaurar</button>}{item.status==="approved"&&<button className="admin-delete" type="button" onClick={()=>reviewArtistFile(item.id,"rejected")} disabled={busy}>Retirar</button>}</>}{(admin.permissions.includes("*")||admin.permissions.includes("artists.manage")||admin.permissions.includes("content.manage"))&&<button className="admin-delete" type="button" onClick={()=>removeArtistMedia(item.id)} disabled={busy}>Apagar</button>}</div>
         </article>)}
       </section>}
