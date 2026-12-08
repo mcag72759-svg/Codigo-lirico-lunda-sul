@@ -27,7 +27,7 @@ const statusLabels:Record<string,string>={pending:"A aguardar revisão",approved
 const applicationStatusLabels:Record<string,string>={pending:"Candidatura pendente",approved:"Conta activa",rejected:"Candidatura rejeitada",suspended:"Conta suspensa"};
 const permissionOptions=[["content.view","Consultar publicações"],["content.publish","Criar e publicar conteúdo"],["content.manage","Editar e remover conteúdo"],["artists.view","Consultar contas de artistas"],["artists.review","Aprovar e rejeitar candidaturas; suspender ou reactivar artistas"],["artists.manage","Remover definitivamente contas de artistas"],["community.moderate","Moderar, retirar e remover publicações"],["analytics.view","Consultar estatísticas"],["administrators.manage","Gerir administradores e permissões"],["site.manage","Suspender / reabrir o site"]];
 const rolePresets:Record<string,string[]>={publisher:["content.view","content.publish"],editor:["content.view","content.publish","content.manage"],artist_moderator:["artists.view","artists.review","artists.manage"],community_moderator:["community.moderate"],analyst:["analytics.view"],platform_manager:["content.view","content.publish","content.manage","artists.view","artists.review","artists.manage","community.moderate","analytics.view","site.manage"]};
-const roleLabels:Record<string,string>={publisher:"Publicador",editor:"Editor de conteúdo",artist_moderator:"Gestor de artistas",community_moderator:"Moderador da comunidade",analyst:"Analista",platform_manager:"Gestor da plataforma"};
+const roleLabels:Record<string,string>={publisher:"Publicador",editor:"Editor de conteúdo",artist_moderator:"Gestor de artistas",community_moderator:"Mini-admin da comunidade",analyst:"Analista",platform_manager:"Gestor da plataforma"};
 
 export default function AdminPublishPage() {
   const [admin,setAdmin]=useState<AdminUser|null>(null);
@@ -266,6 +266,21 @@ export default function AdminPublishPage() {
     finally{setBusy(false);}
   }
 
+  function prepareMiniAdmin(item:ArtistApplication){
+    if(!item.email){setMessage("Este artista ainda não indicou um e-mail. Pede-lhe para completar o perfil antes de criar o acesso de mini-admin.");return;}
+    if(administrators.some(adminItem=>adminItem.email.toLowerCase()===item.email.toLowerCase())){
+      setMessage("Este e-mail já tem uma conta administrativa. Altera o acesso existente na secção da equipa.");
+      document.getElementById("admin-team")?.scrollIntoView({behavior:"smooth"});
+      return;
+    }
+    setNewAdminName(item.stageName||item.fullName);
+    setNewAdminEmail(item.email);
+    setNewAdminRole("community_moderator");
+    setNewAdminPermissions(rolePresets.community_moderator);
+    setMessage("Convite preparado para "+item.stageName+". Confirma a criação na secção da equipa. O mini-admin terá acesso limitado à vigilância da comunidade.");
+    document.getElementById("admin-team")?.scrollIntoView({behavior:"smooth"});
+  }
+
   async function updateAdministrator(item:AdminRecord,patch:{role?:string;permissions?:string[];active?:boolean}){
     setBusy(true);
     try{
@@ -368,6 +383,7 @@ export default function AdminPublishPage() {
             {item.status==="approved"&&(admin.permissions.includes("*")||admin.permissions.includes("artists.review")||admin.permissions.includes("artists.manage")||admin.permissions.includes("content.manage"))&&<>
               <button className="admin-edit" type="button" onClick={()=>issueArtistActivationCode(item)} disabled={busy}>{item.hasAccount?"Gerar código de recuperação":"Gerar código de activação"}</button>
               <button className="admin-delete" type="button" onClick={()=>reviewArtistApplication(item.id,"suspended")} disabled={busy}>Suspender acesso</button>
+              {(admin.permissions.includes("*")||admin.permissions.includes("administrators.manage"))&&item.email&&<button className="admin-edit" type="button" onClick={()=>prepareMiniAdmin(item)} disabled={busy}>Convidar como mini-admin</button>}
             </>}
             {item.status==="suspended"&&(admin.permissions.includes("*")||admin.permissions.includes("artists.review")||admin.permissions.includes("artists.manage")||admin.permissions.includes("content.manage"))&&
               <button className="admin-edit" type="button" onClick={()=>reviewArtistApplication(item.id,"approved")} disabled={busy}>Reactivar acesso</button>}
@@ -383,7 +399,7 @@ export default function AdminPublishPage() {
 
       {(admin.permissions.includes("*")||admin.permissions.includes("administrators.manage"))&&<section id="admin-team" className="admin-publication-list">
         <div className="admin-list-heading"><h2>Administradores e permissões</h2><span>{administrators.length} contas</span></div>
-        <p className="admin-security-note">Cria contas de equipa com permissões específicas. Podes promover artistas de confiança a moderadores da comunidade com acesso limitado. A palavra-passe temporária só aparece uma vez. Podes suspender ou remover novos administradores; a conta principal não pode ser alterada.</p>
+        <p className="admin-security-note">Cria contas de equipa com permissões específicas. Podes convidar manualmente artistas de confiança para mini-admins da comunidade. Esta função só permite vigiar publicações, tratar denúncias, emitir avisos e retirar conteúdo. A palavra-passe temporária só aparece uma vez. Podes suspender ou remover novos administradores; a conta principal não pode ser alterada.</p>
         <form className="admin-publish-form" onSubmit={createAdministrator}>
           <h3>Novo administrador</h3>
           <div className="admin-form-row"><label>Nome<input value={newAdminName} onChange={e=>setNewAdminName(e.target.value)} maxLength={100} required/></label><label>E-mail<input type="email" value={newAdminEmail} onChange={e=>setNewAdminEmail(e.target.value)} maxLength={254} required/></label></div>
