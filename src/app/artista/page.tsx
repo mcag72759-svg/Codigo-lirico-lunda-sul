@@ -22,7 +22,7 @@ const categories=[
   ["article","Artigo"],["gallery","Galeria"],["general","Outra publicação"],
 ];
 const categoryLabels=Object.fromEntries(categories);
-const statusLabels:Record<string,string>={pending:"A aguardar aprovação",approved:"Publicado",rejected:"Não aprovado"};
+const statusLabels:Record<string,string>={pending:"Pendente (registo antigo)",approved:"Publicado",rejected:"Retirado pela moderação"};
 
 function fileAccept(category:string){
   if(category==="music")return "audio/mpeg,audio/mp4,audio/wav,audio/x-wav,audio/ogg";
@@ -120,7 +120,7 @@ export default function ArtistStudioPage(){
       form.reset();
       await loadAnalytics();
       setTab("analytics");
-      setMessage(data.scheduledAt?"Conteúdo enviado para aprovação com data de agendamento.":"Conteúdo enviado para aprovação.");
+      setMessage(data.scheduledAt?"Publicação agendada. A equipa poderá moderá-la depois de ficar visível.":"Publicado imediatamente. A equipa poderá moderar o conteúdo depois da publicação.");
     }catch(error){setMessage(error instanceof Error?error.message:"O envio falhou.");}
     finally{setBusy(false);}
   }
@@ -141,8 +141,8 @@ export default function ArtistStudioPage(){
         <label>Número de telefone<input type="tel" inputMode="tel" autoComplete="username" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+244 9XX XXX XXX" required/></label>
         <label>Palavra-passe<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} minLength={8} maxLength={128} required/></label>
         <button className="artist-console-primary" type="submit" disabled={busy}>{busy?"A verificar…":"Entrar no estúdio ↗"}</button>
-        <p className="admin-security-note">O acesso está reservado a artistas aprovados.</p>
-        <p className="artist-register-prompt">Ainda não tens conta? <Link href="/artista/cadastro">Candidatar-me como artista ↗</Link></p>
+        <p className="admin-security-note">Cria uma conta gratuita para entrar e publicar imediatamente. A equipa acompanha as publicações depois de estarem visíveis.</p>
+        <p className="artist-register-prompt">Ainda não tens conta? <Link href="/artista/cadastro">Criar conta gratuita ↗</Link></p>
         <p className="artist-register-prompt"><Link href="/artista/cadastro#ativacao-antiga">Já tens candidatura aprovada e precisas de activar ou recuperar o acesso? ↗</Link></p>
       </form>
     </section>:<>
