@@ -45,12 +45,12 @@ export async function POST(request: Request) {
   const digits = phoneDigits(phone);
   const password = typeof body.password === "string" ? body.password : "";
 
-  const accountType = field(body, "accountType", 40) || "musico";
-  const allowedAccountTypes = ["musico", "beatmaker", "criador-digital", "produtora"];
+  const accountType = field(body, "accountType", 40) || "membro";
+  const allowedAccountTypes = ["membro", "musico", "beatmaker", "criador-digital", "produtora"];
   if (!allowedAccountTypes.includes(accountType)) {
     return NextResponse.json({ error: "Escolhe um tipo de conta válido." }, { status: 400 });
   }
-  const stageName = field(body, "stageName", 100) || "Criador " + digits.slice(-4);
+  const stageName = field(body, "stageName", 100) || (accountType === "membro" ? "Membro " : "Criador ") + digits.slice(-4);
   const fullName = field(body, "fullName", 140);
   const municipality = field(body, "municipality", 100);
   const genre = field(body, "genre", 80);
