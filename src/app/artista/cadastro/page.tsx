@@ -2,17 +2,32 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
 type RegistrationResult = { phone: string; message: string };
 
+const ACCOUNT_TYPES = [
+  { value: "musico", label: "Músico", description: "Cantor, rapper, instrumentista ou intérprete" },
+  { value: "beatmaker", label: "Beatmaker", description: "Criador de beats e instrumentais" },
+  { value: "criador-digital", label: "Criador de conteúdos digitais", description: "Vídeo, fotografia, design e outros formatos digitais" },
+  { value: "produtora", label: "Produtora musical", description: "Estúdio, editora ou equipa de produção" },
+] as const;
+
 export default function ArtistRegistrationPage() {
   const router = useRouter();
+  const [accountType, setAccountType] = useState("musico");
   const [busy, setBusy] = useState(false);
   const [activationBusy, setActivationBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [result, setResult] = useState<RegistrationResult | null>(null);
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("tipo");
+    if (requested && ACCOUNT_TYPES.some((item) => item.value === requested)) setAccountType(requested);
+  }, []);
+
+  const selectedAccountType = ACCOUNT_TYPES.find((item) => item.value === accountType) ?? ACCOUNT_TYPES[0];
 
   async function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -69,12 +84,18 @@ export default function ArtistRegistrationPage() {
       <Link className="admin-back-link" href="/artista">← Voltar ao estúdio do artista</Link>
       <header className="artist-studio-heading">
         <span className="section-kicker">REGISTO DE CRIADORES · CÓDIGO LÍRICO</span>
-        <h1>A tua voz merece<br /><em>um espaço.</em></h1>
-        <p>Cria a tua conta com o número de telefone e a palavra-passe. Os dados do perfil são opcionais e podem ser preenchidos agora ou mais tarde.</p>
+        <h1>Cria o teu espaço<br /><em>no Código Lírico.</em></h1>
+        <p>Regista-te como {selectedAccountType.label.toLowerCase()}. A conta fica activa depois do registo e podes participar na plataforma de imediato.</p>
       </header>
 
       <form className="admin-publish-form" onSubmit={apply}>
-        <h2>1 / Criar conta</h2>
+        <h2>1 / Criar conta · {selectedAccountType.label}</h2>
+        <label>Tipo de conta
+          <select name="accountType" value={accountType} onChange={(event) => setAccountType(event.target.value)}>
+            {ACCOUNT_TYPES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+          </select>
+        </label>
+        <p className="admin-security-note">{selectedAccountType.description}.</p>
         <label>Número de telefone<input name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={40} placeholder="+244 9XX XXX XXX" required /></label>
         <label>Criar palavra-passe<input name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required /></label>
         <p className="admin-security-note">Estes são os únicos dois campos obrigatórios. A palavra-passe é guardada com hash seguro, nunca em texto simples.</p>
