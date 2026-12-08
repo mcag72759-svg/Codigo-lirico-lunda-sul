@@ -26,6 +26,7 @@ export default function AppShell() {
   const [showInstall,setShowInstall]=useState(false);
   const [isIos,setIsIos]=useState(false);
   const [waiting,setWaiting]=useState<ServiceWorker|null>(null);
+  const [maintenance,setMaintenance]=useState<{enabled:boolean;message:string}>({enabled:false,message:"Estamos a preparar melhorias. Voltamos em breve."});
   const t=T[lang];
 
   function flash(key:string){setToast(key);window.setTimeout(()=>setToast(""),2500);}
@@ -52,6 +53,15 @@ export default function AppShell() {
     return()=>{window.removeEventListener("online",on);window.removeEventListener("offline",off);window.removeEventListener("beforeinstallprompt",before);};
   },[]);
   useEffect(()=>{document.documentElement.lang=LANGS.find(x=>x.code===lang)?.html??"pt-AO";try{localStorage.setItem("cl-lang",lang);}catch{}},[lang]);
+  useEffect(()=>{
+    if(path.startsWith("/admin"))return;
+    let active=true;
+    const load=()=>fetch("/api/site/status",{cache:"no-store"}).then(response=>response.json()).then(data=>{
+      if(active)setMaintenance({enabled:data.maintenance===true,message:typeof data.message==="string"?data.message:"Estamos a preparar melhorias. Voltamos em breve."});
+    }).catch(()=>{});
+    void load();const timer=window.setInterval(load,20000);
+    return()=>{active=false;window.clearInterval(timer);};
+  },[path]);
   async function install(){if(!installEvent)return;await installEvent.prompt();await installEvent.userChoice.catch(()=>null);setInstallEvent(null);setShowInstall(false);}
   function dismiss(){setShowInstall(false);try{localStorage.setItem("cl-install-dismissed","1");}catch{}}
   async function share(){const data={title:"Código Lírico",text:"Código Lírico — cultura independente angolana",url:window.location.origin+path};try{if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText(data.url);flash("copied");}}catch{}}
@@ -67,5 +77,6 @@ export default function AppShell() {
     {toast&&<div className="app-toast" role="status">{t[toast]}</div>}
     {showInstall&&<div className="app-install" role="dialog" aria-label={t.install}><div className="app-install-icon" aria-hidden="true">CL</div><div className="app-install-copy"><strong>{t.install}</strong><span>{isIos&&!installEvent?t.iosHint:t.installHint}</span></div>{installEvent&&<button type="button" className="app-install-go" onClick={install}>{t.install}</button>}<button type="button" className="app-install-x" onClick={dismiss} aria-label={t.close}>×</button></div>}
     <nav className="app-bottom-nav" aria-label="Navegação da app">{items.map(i=>{const active=i.href==="/"?path==="/":path.startsWith(i.href);return <Link key={i.href} href={i.href} className={active?"active":""} aria-current={active?"page":undefined}><span aria-hidden="true">{i.icon}</span><small>{i.label}</small></Link>;})}</nav>
+    {maintenance.enabled&&<div className="app-maintenance-screen" role="dialog" aria-modal="true" aria-label="Site em manutenção"><div className="app-maintenance-card"><span className="section-kicker">CÓDIGO LÍRICO · LUNDA SUL</span><div className="app-maintenance-mark">CL</div><h1>Estamos a preparar<br/><em>uma nova fase.</em></h1><p>{maintenance.message}</p><span className="app-maintenance-note">A comunidade regressa assim que a manutenção terminar.</span><Link href="/admin/publicar">Acesso reservado à equipa ↗</Link></div></div>}
   </>;
 }

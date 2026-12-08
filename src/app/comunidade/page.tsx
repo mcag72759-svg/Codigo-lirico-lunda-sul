@@ -48,6 +48,7 @@ export default function CommunityPage(){
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [postTitle,setPostTitle]=useState("");
+  const [postType,setPostType]=useState("general");
   const [body,setBody]=useState("");
   const [visibility,setVisibility]=useState("public");
   const [file,setFile]=useState<File|null>(null);
@@ -148,9 +149,9 @@ export default function CommunityPage(){
         mediaUrl=blob.url;mediaType=file.type;sizeBytes=file.size;
       }
       const title=postTitle.trim()||body.trim().slice(0,90)||"Partilha da comunidade";
-      const response=await fetch("/api/community/posts",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,contentType:"general",body:body.trim(),mediaUrl,mediaType,sizeBytes,visibility})});
+      const response=await fetch("/api/community/posts",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,contentType:"general",body:body.trim(),contentType:postType,mediaUrl,mediaType,sizeBytes,visibility})});
       const data=await response.json();if(!response.ok)throw new Error(data.error??"Não foi possível enviar a publicação.");
-      setPostTitle("");setBody("");setFile(null);setVisibility("public");
+      setPostTitle("");setPostType("general");setBody("");setFile(null);setVisibility("public");
       (event.currentTarget as HTMLFormElement).reset();
       await refresh();setMessage("Publicação enviada para revisão. Aparecerá no feed depois da aprovação.");
     }catch(error){setMessage(error instanceof Error?error.message:"O envio falhou.");}
@@ -287,13 +288,13 @@ export default function CommunityPage(){
 
     {artist&&<form className="community-composer" onSubmit={submitPost}>
       <div className="section-kicker">PARTILHA COM A COMUNIDADE</div>
-      <label>Título<input value={postTitle} onChange={e=>setPostTitle(e.target.value)} maxLength={160} placeholder="Título da tua partilha"/></label>
+      <label>Tipo de publicação<select value={postType} onChange={e=>setPostType(e.target.value)}><option value="general">Publicação geral</option><option value="text">Texto</option><option value="music">Música</option><option value="video">Vídeo</option><option value="poetry">Poesia</option><option value="flyer">Panfleto / cartaz</option><option value="opportunity">Oportunidade</option><option value="event">Evento</option><option value="partnership">Parceria</option><option value="link">Ligação externa</option><option value="advertisement">Anúncio</option><option value="gallery">Fotografia / galeria</option></select></label><label>Título<input value={postTitle} onChange={e=>setPostTitle(e.target.value)} maxLength={160} placeholder="Título da tua partilha"/></label>
       <textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={5000} rows={4} placeholder="O que estás a criar ou a pensar?"/>
       <div className="community-composer-tools">
         <label className="community-file-label">Anexar imagem, áudio ou vídeo<input type="file" accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,audio/wav,audio/x-wav,audio/ogg,video/mp4,video/webm" onChange={e=>setFile(e.target.files?.[0]??null)}/><span>{file?file.name:"Escolher ficheiro · até 200 MB"}</span></label>
         <label className="community-visibility">Visibilidade<select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Público</option><option value="followers">Só seguidores</option></select></label>
       </div>
-      <div className="community-composer-bottom"><small>As publicações passam por revisão antes de aparecerem no feed.</small><button className="button button-light" type="submit" disabled={busy}>{busy?"A enviar…":"Enviar para revisão ↗"}</button></div>
+      <div className="community-composer-bottom"><small>Publicação imediata. A equipa acompanha o conteúdo e pode moderar violações.</small><button className="button button-light" type="submit" disabled={busy}>{busy?"A publicar…":"Publicar agora ↗"}</button></div>
     </form>}
 
     <section className="community-feed">

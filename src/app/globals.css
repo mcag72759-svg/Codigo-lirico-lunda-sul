@@ -303,3 +303,14 @@ a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}b
 .app-bottom-nav{display:none}.offline-page{min-height:80vh;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:32px 20px;color:#f0f0f0}.offline-page h1{font-size:clamp(26px,6vw,40px);margin:0}.offline-page p{max-width:420px;color:#a0a0a0;line-height:1.7;font-size:14px}.offline-heart{width:84px;height:84px;display:grid;place-items:center;background:#c0c0c0;color:#0f0f0f;font-weight:900;font-size:26px;clip-path:polygon(50% 100%,0 40%,10% 10%,30% 0,50% 18%,70% 0,90% 10%,100% 40%)}
 @media(max-width:860px){body{padding-bottom:68px}.app-bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:65;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(15,15,15,.97);border-top:1px solid #2a2a2a}.app-bottom-nav a{display:grid;justify-items:center;gap:2px;padding:9px 4px 8px;color:#a0a0a0;min-height:56px}.app-bottom-nav a span{font-size:18px}.app-bottom-nav a small{font-size:10px}.app-bottom-nav a.active{color:#c0c0c0}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+
+.app-maintenance-screen{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:24px;background:rgba(12,13,15,.98);color:var(--paper);backdrop-filter:blur(14px)}
+.app-maintenance-card{width:min(560px,100%);padding:clamp(28px,6vw,54px);border:1px solid rgba(201,206,209,.2);background:linear-gradient(145deg,#202327,#111214);box-shadow:0 28px 90px rgba(0,0,0,.45)}
+.app-maintenance-mark{width:58px;height:58px;margin:34px 0 25px;border:1px solid var(--silver);border-radius:50%;display:grid;place-items:center;color:var(--silver);font-weight:800;letter-spacing:-.08em}
+.app-maintenance-card h1{font-size:clamp(38px,8vw,64px);line-height:.98;letter-spacing:-.07em;margin:0 0 22px}
+.app-maintenance-card h1 em{font-style:normal;color:var(--silver)}
+.app-maintenance-card p{color:#c2c4c4;line-height:1.8;font-size:15px}
+.app-maintenance-note{display:block;color:#898d90;font-size:11px;line-height:1.7;margin:24px 0}
+.app-maintenance-card>a{display:inline-block;padding-bottom:7px;border-bottom:1px solid var(--copper);font-size:12px;color:var(--silver)}
+.admin-site-control{border:1px solid rgba(184,139,105,.35);background:rgba(184,139,105,.04)}

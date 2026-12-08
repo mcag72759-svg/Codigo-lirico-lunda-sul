@@ -92,7 +92,7 @@ export default function ArtistRegistrationPage() {
         </details>
 
         <button className="button button-light admin-submit" type="submit" disabled={busy}>{busy ? "A guardar…" : "Criar conta ↗"}</button>
-        <p className="admin-security-note">O cadastro fica pendente até à aprovação da equipa. Depois da aprovação, podes entrar no estúdio com o mesmo telefone e a mesma palavra-passe.</p>
+        <p className="admin-security-note">A conta fica activa assim que o registo é guardado. Podes publicar de imediato; a equipa acompanha as publicações e pode emitir avisos ou aplicar medidas quando as regras forem violadas.</p>
       </form>
 
       {result && (
