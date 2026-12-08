@@ -19,12 +19,13 @@ type ArtistMedia = {
   mimeType:string; sizeBytes:number; downloadAllowed:boolean; status:string; createdAt:string; artist:string;
 };
 type ArtistApplication = {
-  id:string; stageName:string; fullName:string; municipality:string; genre:string; email:string;
+  id:string; stageName:string; fullName:string; accountType:string; municipality:string; genre:string; email:string;
   phone:string; bio:string; link:string; status:string; createdAt:string; hasAccount:boolean;
 };
 const types = [["text","Texto simples"],["article","Artigo / notícia"],["news","Notícia"],["music","Música"],["video","Vídeo"],["podcast","Podcast"],["announcement","Anúncio"],["poetry","Poesia / literatura"],["event","Evento"],["opportunity","Oportunidade"],["gallery","Galeria"],["organization","Organização"],["partnership","Parceria"],["ticket","Bilheteira"],["document","Documento / PDF"],["flyer","Panfleto / cartaz"],["link","Ligação externa"],["advertisement","Anúncio publicitário"],["course","Formação"],["livestream","Transmissão em directo"],["press_release","Comunicado"],["call_for_artists","Chamada para artistas"],["resource","Recurso"]];
 const statusLabels:Record<string,string>={pending:"A aguardar revisão",approved:"Aprovado e público",rejected:"Não aprovado"};
 const applicationStatusLabels:Record<string,string>={pending:"Candidatura pendente",approved:"Conta activa",rejected:"Candidatura rejeitada",suspended:"Conta suspensa"};
+const accountTypeLabels:Record<string,string>={musico:"Músico",beatmaker:"Beatmaker","criador-digital":"Criador de conteúdos digitais",produtora:"Produtora musical"};
 const permissionOptions=[["content.view","Consultar publicações"],["content.publish","Criar e publicar conteúdo"],["content.manage","Editar e remover conteúdo"],["artists.view","Consultar contas de artistas"],["artists.review","Aprovar e rejeitar candidaturas; suspender ou reactivar artistas"],["artists.manage","Remover definitivamente contas de artistas"],["community.moderate","Moderar, retirar e remover publicações"],["analytics.view","Consultar estatísticas"],["administrators.manage","Gerir administradores e permissões"],["site.manage","Suspender / reabrir o site"]];
 const rolePresets:Record<string,string[]>={publisher:["content.view","content.publish"],editor:["content.view","content.publish","content.manage"],artist_moderator:["artists.view","artists.review","artists.manage"],community_moderator:["community.moderate"],analyst:["analytics.view"],platform_manager:["content.view","content.publish","content.manage","artists.view","artists.review","artists.manage","community.moderate","analytics.view","site.manage"]};
 const roleLabels:Record<string,string>={publisher:"Publicador",editor:"Editor de conteúdo",artist_moderator:"Gestor de artistas",community_moderator:"Mini-admin da comunidade",analyst:"Analista",platform_manager:"Gestor da plataforma"};
@@ -370,7 +371,8 @@ export default function AdminPublishPage() {
           <div>
             <span>{applicationStatusLabels[item.status]??item.status} · {new Date(item.createdAt).toLocaleDateString("pt-AO")}</span>
             <h3>{item.stageName}</h3>
-            <p>{item.fullName} · {item.municipality} · {item.genre}</p>
+            <p><strong>Tipo de conta:</strong> {accountTypeLabels[item.accountType]??item.accountType} · {item.municipality}</p>
+            <p>{item.fullName} · {item.genre}</p>
             <p>{item.email ? item.email+" · " : ""}{item.phone}</p>
             <p>{item.bio}</p>
             {item.link&&<a className="download-link" href={item.link} target="_blank" rel="noreferrer">Ver portefólio ↗</a>}
