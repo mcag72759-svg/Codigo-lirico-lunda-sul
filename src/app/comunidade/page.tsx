@@ -153,7 +153,7 @@ export default function CommunityPage(){
       const data=await response.json();if(!response.ok)throw new Error(data.error??"Não foi possível enviar a publicação.");
       setPostTitle("");setPostType("general");setBody("");setFile(null);setVisibility("public");
       (event.currentTarget as HTMLFormElement).reset();
-      await refresh();setMessage(scheduledAtPlaceholder="Publicação publicada imediatamente. A equipa acompanha o conteúdo e pode moderar violações.");
+      await refresh();setMessage("Publicação publicada imediatamente. A equipa acompanha o conteúdo e pode moderar violações.");
     }catch(error){setMessage(error instanceof Error?error.message:"O envio falhou.");}
     finally{setBusy(false);}
   }
