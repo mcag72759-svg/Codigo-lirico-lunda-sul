@@ -14,7 +14,7 @@ export default function HomePage() {
     <header className="site-header">
       <Link className="brand" href="/" aria-label="Código Lírico — início"><span className="brand-symbol"><span>CL</span></span><span className="brand-wordmark">CÓDIGO <b>LÍRICO</b><small>CULTURA INDEPENDENTE · ANGOLA</small></span></Link>
       <nav className="main-nav" aria-label="Navegação principal">
-        <a href="#sobre">Sobre</a><a href="#areas">Explorar</a><a href="#conteudos">Publicações</a><Link href="/comunidade">Comunidade</Link><a href="#proximo-capitulo">Oportunidades</a>
+        <Link href="/">Início</Link><Link href="/comunidade">Comunidade</Link><a href="#conteudos">Descobrir</a><a href="#areas">Categorias</a><a href="#proximo-capitulo">Oportunidades</a>
       </nav>
       <div className="header-actions"><Link className="header-login" href="/artista">Entrar</Link><Link className="header-cta" href="/artista/cadastro">Criar conta <span>↗</span></Link></div>
     </header>
