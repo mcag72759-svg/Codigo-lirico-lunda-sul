@@ -257,6 +257,7 @@ export const communityPosts = pgTable("community_posts", {
   title: text("title").notNull().default(""),
   contentType: text("content_type").notNull().default("general"),
   body: text("body").notNull(),
+  externalUrl: text("external_url").notNull().default(""),
   location: text("location").notNull().default(""),
   organizer: text("organizer").notNull().default(""),
   eventStartsAt: timestamptz("event_starts_at"),
