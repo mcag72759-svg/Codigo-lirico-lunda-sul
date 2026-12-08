@@ -351,3 +351,208 @@ a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}b
   display: inline-flex;
   margin-top: 1rem;
 }
+
+
+/* ── Código Lírico visual system refresh ── */
+:root{
+  --bg:#0b0c0e;
+  --surface:#141619;
+  --surface-2:#1c2024;
+  --paper:#f3f3ef;
+  --muted:#a7adb0;
+  --line:rgba(226,231,233,.12);
+  --silver:#d5dadd;
+  --copper:#b88b69;
+  --max:1240px;
+}
+body{
+  background:
+    radial-gradient(ellipse at 50% -28rem,rgba(190,198,202,.105),transparent 48rem),
+    var(--bg);
+}
+.site-header{
+  position:sticky;
+  top:0;
+  z-index:55;
+  width:min(var(--max),calc(100% - 56px));
+  height:88px;
+  gap:clamp(18px,2.4vw,34px);
+  border-bottom:1px solid rgba(226,231,233,.14);
+  background:rgba(11,12,14,.84);
+  backdrop-filter:blur(22px) saturate(145%);
+  -webkit-backdrop-filter:blur(22px) saturate(145%);
+}
+.brand{gap:14px}
+.brand-symbol{
+  position:relative;
+  width:46px;height:46px;
+  border:1px solid rgba(221,227,230,.7);
+  border-radius:15px;
+  background:linear-gradient(145deg,rgba(235,240,242,.16),rgba(235,240,242,.025));
+  box-shadow:inset 0 1px rgba(255,255,255,.18),0 8px 28px rgba(0,0,0,.24);
+  font-size:13px;
+  letter-spacing:-1.4px;
+}
+.brand-symbol:after{
+  content:"";
+  position:absolute;
+  inset:4px;
+  border:1px solid rgba(221,227,230,.17);
+  border-radius:11px;
+}
+.brand-symbol span{position:relative;z-index:1}
+.brand-wordmark{display:grid;gap:5px;font-size:12px;letter-spacing:.2em;font-weight:500}
+.brand-wordmark b{font-weight:850;color:#fff}
+.brand-wordmark small{font-size:8px;letter-spacing:.17em;color:#858d91;font-weight:700}
+.main-nav{
+  flex:1;
+  justify-content:center;
+  gap:clamp(12px,1.9vw,27px);
+  font-size:11px;
+  color:#c5c9ca;
+  white-space:nowrap;
+}
+.main-nav a{
+  position:relative;
+  padding:12px 0;
+  transition:color .2s ease;
+}
+.main-nav a:after{
+  content:"";
+  position:absolute;
+  left:0;right:100%;bottom:4px;
+  height:1px;
+  background:var(--silver);
+  transition:right .22s ease;
+}
+.main-nav a:hover{color:#fff}
+.main-nav a:hover:after{right:0}
+.header-actions{display:flex;align-items:center;gap:17px;flex-shrink:0}
+.header-login{font-size:11px;font-weight:700;color:#d1d5d6}
+.header-login:hover{color:#fff}
+.header-cta{
+  min-height:43px;
+  padding:0 17px;
+  border:1px solid rgba(213,218,221,.5);
+  border-radius:999px;
+  background:linear-gradient(135deg,#e0e3e3,#aeb5b8);
+  color:#111315;
+  box-shadow:0 6px 22px rgba(0,0,0,.22);
+  font-size:10px;
+  letter-spacing:.08em;
+  transition:transform .2s ease,box-shadow .2s ease;
+}
+.header-cta:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.32);background:#f4f5f3;color:#111315}
+.hero{
+  position:relative;
+  min-height:650px;
+  padding-top:88px;
+  padding-bottom:88px;
+}
+.hero-copy{position:relative;z-index:1}
+.hero h1{max-width:760px;text-wrap:balance}
+.hero-description{font-size:15px;max-width:490px}
+.hero-art{
+  min-height:470px;
+  border-radius:4px;
+  background:
+    radial-gradient(ellipse at 50% 43%,rgba(225,231,233,.27),transparent 38%),
+    radial-gradient(ellipse at 50% 100%,rgba(184,139,105,.12),transparent 45%),
+    linear-gradient(145deg,#303539 0%,#171a1d 54%,#0e1012 100%);
+  box-shadow:0 35px 90px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.1);
+}
+.hero-art:before{inset:16px;border-color:rgba(238,242,243,.2)}
+.hero-art:after{width:72%;border-color:rgba(230,235,236,.26);box-shadow:0 0 0 30px rgba(255,255,255,.025),0 0 0 65px rgba(255,255,255,.018),0 0 90px rgba(210,218,220,.08)}
+.art-monogram{font-weight:780;text-shadow:0 24px 85px rgba(0,0,0,.55)}
+.button{border-radius:999px;transition:transform .2s ease,background .2s ease}
+.button:hover{transform:translateY(-2px)}
+.button-light{box-shadow:0 8px 26px rgba(230,232,230,.12)}
+.area-card,.latest-card,.creator-card,.admin-publish-form,.artist-console-card{
+  box-shadow:0 14px 40px rgba(0,0,0,.13);
+}
+.area-card{transition:transform .22s ease,border-color .22s ease,background .22s ease}
+.area-card:hover{transform:translateY(-5px);border-color:rgba(213,218,221,.35);background:linear-gradient(145deg,#202428,#15181a)}
+.site-footer{border-top:1px solid rgba(226,231,233,.16)}
+/* Shared header for internal public pages */
+.app-topbar-inner{
+  min-height:78px;
+  padding:10px max(24px,calc((100vw - var(--max))/2));
+  gap:22px;
+  background:rgba(11,12,14,.9);
+  border-bottom:1px solid rgba(226,231,233,.13);
+  box-shadow:0 10px 34px rgba(0,0,0,.12);
+}
+.app-brand{display:flex;align-items:center;gap:12px;min-width:max-content}
+.app-brand-mark{
+  width:43px;height:43px;
+  display:grid;place-items:center;
+  position:relative;
+  border:1px solid rgba(213,218,221,.65);
+  border-radius:14px;
+  background:linear-gradient(145deg,rgba(235,240,242,.15),rgba(235,240,242,.025));
+  color:#e2e6e7;
+  font-size:12px;font-weight:900;letter-spacing:-1px;
+}
+.app-brand-mark span{color:var(--copper)}
+.app-brand-name{display:grid;gap:4px;font-size:10px;letter-spacing:.18em;color:#e6e8e8}
+.app-brand-name b{font-weight:900;color:#fff}
+.app-brand-name small{font-size:7px;letter-spacing:.16em;color:#81898d;font-weight:700}
+.app-global-nav{display:flex;align-items:center;justify-content:center;gap:clamp(12px,2vw,26px);flex:1}
+.app-global-nav a{font-size:11px;color:#b8bec0;white-space:nowrap;transition:color .2s ease}
+.app-global-nav a:hover{color:#fff}
+.app-topbar-tools{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-shrink:0}
+.app-topbar-inner .app-lang button,.app-topbar-inner .app-share{min-height:36px;border-color:rgba(226,231,233,.16);background:rgba(255,255,255,.025);color:#c4c9ca}
+.app-topbar-inner .app-lang button.active{background:#d5dadd;color:#101214;border-color:#d5dadd}
+.app-topbar-inner .app-share{border-radius:999px}
+.app-header-join{
+  min-height:37px;display:inline-flex;align-items:center;justify-content:center;
+  padding:0 15px;border-radius:999px;background:#d5dadd;color:#111315;
+  font-size:10px;font-weight:800;white-space:nowrap;
+}
+.app-header-join:hover{background:#fff}
+.app-topbar-home{justify-content:flex-end;min-height:42px;padding:4px max(24px,calc((100vw - var(--max))/2));background:rgba(11,12,14,.72);border-bottom:1px solid rgba(226,231,233,.07)}
+.app-topbar-home .app-topbar-tools{gap:8px}
+.app-topbar-home .app-lang button,.app-topbar-home .app-share{min-height:30px;font-size:9px;border-radius:999px}
+@media(max-width:1050px){
+  .site-header{width:calc(100% - 40px);gap:16px}
+  .main-nav{gap:14px;font-size:10px}
+  .brand-wordmark small{display:none}
+  .header-actions{gap:11px}
+}
+@media(max-width:860px){
+  .site-header{position:relative;top:auto;width:calc(100% - 32px);height:auto;min-height:unset;display:grid;grid-template-columns:1fr auto;gap:10px 14px;padding:15px 0 11px}
+  .brand-symbol{width:41px;height:41px;border-radius:13px}
+  .brand-wordmark{font-size:10px}
+  .brand-wordmark small{display:block}
+  .main-nav{grid-column:1/-1;order:initial;width:100%;justify-content:flex-start;gap:23px;overflow-x:auto;padding:5px 2px 7px;scrollbar-width:none}
+  .main-nav::-webkit-scrollbar{display:none}
+  .main-nav a{font-size:10px}
+  .header-actions{grid-column:2;grid-row:1}
+  .header-login{display:none}
+  .header-cta{min-height:38px;padding:0 13px;font-size:9px}
+  .app-topbar-inner{min-height:66px;padding:8px 16px;gap:10px}
+  .app-global-nav{display:none}
+  .app-brand{gap:9px}
+  .app-brand-mark{width:38px;height:38px}
+  .app-brand-name{font-size:9px}
+  .app-brand-name small{font-size:6px}
+  .app-topbar-tools{gap:5px}
+  .app-topbar-inner .app-share{display:none}
+  .app-topbar-inner .app-lang button{min-height:32px;padding:0 8px;font-size:9px}
+  .app-header-join{min-height:33px;padding:0 11px;font-size:9px}
+}
+@media(max-width:560px){
+  .site-header{width:calc(100% - 28px)}
+  .brand-wordmark{font-size:9px;letter-spacing:.16em}
+  .brand-wordmark small{font-size:6px}
+  .header-cta{min-height:36px}
+  .main-nav{gap:20px}
+  .hero{padding-top:46px;padding-bottom:56px;min-height:unset}
+  .hero-art{min-height:280px}
+  .hero-footnote{margin-top:35px;font-size:8px}
+  .app-topbar-home{padding:4px 14px;min-height:38px}
+  .app-topbar-home .app-lang button,.app-topbar-home .app-share{min-height:28px;padding:0 8px;font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  .site-header,.header-cta,.button,.area-card,.main-nav a:after{transition:none!important}
+}
