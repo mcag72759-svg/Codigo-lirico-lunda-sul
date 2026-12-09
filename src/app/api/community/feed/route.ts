@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {
   artistApplications, communityBlocks, communityComments, communityFollows,
-  communityPosts, communityPostViews, communityReactions,
+  communityBookmarks, communityPosts, communityPostViews, communityReactions,
 } from "@/lib/db/schema";
 import { getArtistSession } from "@/lib/security/artist-session";
 import { getAdminSession } from "@/lib/security/admin-session";
@@ -99,7 +99,7 @@ export async function GET() {
   };
   if (!ids.length) return NextResponse.json({ ...base, posts: [] }, { headers: { "Cache-Control": cacheControl, "Vary": "Cookie" } });
 
-  const [reactionCounts, commentCounts, viewCounts, myReactions] = await Promise.all([
+  const [reactionCounts, commentCounts, viewCounts, myReactions, savedRows] = await Promise.all([
     db.select({ contentId: communityReactions.contentId, reaction: communityReactions.reaction, total: count() }).from(communityReactions)
       .where(inArray(communityReactions.contentId, ids)).groupBy(communityReactions.contentId, communityReactions.reaction),
     db.select({ postId: communityComments.postId, total: count() }).from(communityComments)
@@ -109,6 +109,10 @@ export async function GET() {
     actorId
       ? db.select({ contentId: communityReactions.contentId, reaction: communityReactions.reaction }).from(communityReactions)
           .where(and(eq(communityReactions.actorId, actorId), inArray(communityReactions.contentId, ids)))
+      : Promise.resolve([]),
+    actorId
+      ? db.select({ postId: communityBookmarks.postId }).from(communityBookmarks)
+          .where(and(eq(communityBookmarks.actorId, actorId), inArray(communityBookmarks.postId, ids)))
       : Promise.resolve([]),
   ]);
   const reactions = new Map<string, number>();
@@ -123,6 +127,7 @@ export async function GET() {
   const comments = new Map(commentCounts.map(row => [row.postId, Number(row.total)]));
   const views = new Map(viewCounts.map(row => [row.postId, Number(row.total)]));
   const mine = new Map(myReactions.map(row => [row.contentId, row.reaction]));
+  const saved = new Set(savedRows.map(row => row.postId));
 
   return NextResponse.json({
     ...base,
@@ -136,6 +141,7 @@ export async function GET() {
       myReaction: mine.get(post.id) ?? null,
       isMine: actorId === post.authorId,
       isFollowing: followedIds.includes(post.authorId),
+      isSaved: saved.has(post.id),
     })),
   }, { headers: { "Cache-Control": cacheControl, "Vary": "Cookie" } });
 }
