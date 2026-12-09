@@ -1,10 +1,12 @@
+import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { communityReactions } from "@/lib/db/schema";
+import { artistApplications, communityReactions } from "@/lib/db/schema";
 import { getArtistSession } from "@/lib/security/artist-session";
 import { getAdminSession, requestOriginIsSame } from "@/lib/security/admin-session";
 import { canReadCommunityPost, hasCommunityBlock } from "@/lib/community/access";
+import { notifyArtist } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 
@@ -41,6 +43,16 @@ export async function POST(request: Request) {
     await db.insert(communityReactions).values({
       actorId, contentId: postId, reaction: kind, createdAt: new Date(),
     });
+    if (post.authorId && post.authorId !== actorId) {
+      const [actorProfile] = await db.select({ stageName: artistApplications.stageName })
+        .from(artistApplications).where(eq(artistApplications.id, actorId)).limit(1);
+      await notifyArtist(post.authorId, {
+        contentId: "reaction:" + randomUUID(),
+        type: "Nova reacção",
+        title: (actorProfile?.stageName || "Alguém") + " reagiu à tua publicação",
+        href: "/comunidade",
+      });
+    }
   }
   return NextResponse.json({ ok: true, active: true, reaction: kind });
 }
