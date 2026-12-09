@@ -328,7 +328,7 @@ export default function ArtistProfileView({
         <label>Texto<textarea value={draftBody} onChange={e => setDraftBody(e.target.value)} maxLength={5000} rows={5}/></label>
         <div><button type="button" className="artist-profile-delete-post" onClick={() => void removePost(post.id)} disabled={busy}>Remover publicação</button><button type="button" onClick={() => setEditingPost(null)} disabled={busy}>Cancelar</button><button type="button" onClick={() => void savePost(post.id)} disabled={busy}>{busy ? "A guardar…" : "Guardar"}</button></div>
       </div> : <>
-        {post.title && <h3>{post.title}</h3>}
+        {post.title && <h3><HashtagText text={post.title}/></h3>}
         {post.body && <p className="artist-profile-post-body"><HashtagText text={post.body}/></p>}
         {post.mediaUrl && post.mediaType.startsWith("image/") && <Image className="artist-profile-post-image" src={post.mediaUrl} alt={"Imagem partilhada por " + artist.stageName} width={1200} height={900} unoptimized/>}
         {post.mediaUrl && post.mediaType.startsWith("video/") && <video className="artist-profile-post-video" src={post.mediaUrl} controls playsInline preload="metadata"/>}
@@ -426,7 +426,7 @@ export default function ArtistProfileView({
                 <button type="button" className="artist-profile-share-action" onClick={() => void shareProfile()}>Partilhar</button>
               </div>
             </div>
-            {artist.bio && <p className="artist-profile-bio">{artist.bio}</p>}
+            {artist.bio && <p className="artist-profile-bio"><HashtagText text={artist.bio}/></p>}
             {visibleSocialLinks.length > 0 && <nav className="artist-profile-social-links" aria-label="Redes sociais">
               {visibleSocialLinks.map(([key, label]) => <a key={key} href={artist.socialLinks[key]} target="_blank" rel="noreferrer">{label} ↗</a>)}
             </nav>}
@@ -458,7 +458,7 @@ export default function ArtistProfileView({
           <section className="artist-profile-info-card">
             <span className="artist-profile-section-kicker">APRESENTAÇÃO</span>
             <h2>{artist.profileType === "member" ? "Perfil da comunidade" : "Sobre"}</h2>
-            <p>{artist.bio || "Ainda não foi adicionada uma apresentação."}</p>
+            <p>{artist.bio ? <HashtagText text={artist.bio}/> : "Ainda não foi adicionada uma apresentação."}</p>
             <dl>
               {artist.municipality && <div><dt>Localização</dt><dd>{artist.municipality}</dd></div>}
               {artist.genre && <div><dt>{artist.profileType === "artist" ? "Estilo" : "Área"}</dt><dd>{artist.genre}</dd></div>}
@@ -481,7 +481,7 @@ export default function ArtistProfileView({
                 <span className="artist-profile-section-kicker">APRESENTAÇÃO COMPLETA</span>
                 <h2>{artist.stageName}</h2>
                 {artist.headline && <p className="artist-profile-headline-about">{artist.headline}</p>}
-                <p>{artist.bio || "Ainda não foi adicionada uma apresentação."}</p>
+                <p>{artist.bio ? <HashtagText text={artist.bio}/> : "Ainda não foi adicionada uma apresentação."}</p>
                 <dl>
                   {artist.municipality && <div><dt>Município</dt><dd>{artist.municipality}</dd></div>}
                   {artist.genre && <div><dt>{artist.profileType === "artist" ? "Género / estilo" : "Área de actividade"}</dt><dd>{artist.genre}</dd></div>}
