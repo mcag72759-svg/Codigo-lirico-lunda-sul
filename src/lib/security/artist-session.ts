@@ -19,6 +19,7 @@ export async function getArtistSession() {
       accountId: artistAccounts.id,
       applicationId: artistApplications.id,
       stageName: artistApplications.stageName,
+      headline: artistApplications.headline,
       accountType: artistApplications.accountType,
       profileType: artistApplications.profileType,
       socialLinks: artistApplications.socialLinks,

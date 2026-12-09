@@ -22,6 +22,7 @@ export const artistApplications = pgTable("artist_applications", {
   id: text("id").primaryKey(),
   code: text("code").notNull(),
   stageName: text("stage_name").notNull(),
+  headline: text("headline").notNull().default(""),
   fullName: text("full_name").notNull(),
   accountType: text("account_type").notNull().default("musico"),
   profileType: text("profile_type").notNull().default("artist"),
