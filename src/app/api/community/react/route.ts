@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { artistApplications, communityReactions } from "@/lib/db/schema";
@@ -9,6 +9,33 @@ import { canReadCommunityPost, hasCommunityBlock } from "@/lib/community/access"
 import { notifyArtist } from "@/lib/notifications";
 
 export const runtime = "nodejs";
+
+export async function GET(request: Request) {
+  const postId=new URL(request.url).searchParams.get("postId")?.trim().slice(0,80)??"";
+  if(!postId)return NextResponse.json({error:"Publicação inválida."},{status:400});
+  const [artist,admin]=await Promise.all([getArtistSession(),getAdminSession()]);
+  const viewerId=artist?.applicationId??admin?.id;
+  const post=await canReadCommunityPost(postId,viewerId??undefined);
+  if(!post)return NextResponse.json({error:"Esta publicação não está disponível."},{status:404});
+  const rows=await db.select({
+    actorId:communityReactions.actorId,
+    reaction:communityReactions.reaction,
+    stageName:artistApplications.stageName,
+    photoUrl:artistApplications.photoUrl,
+  }).from(communityReactions)
+    .leftJoin(artistApplications,eq(communityReactions.actorId,artistApplications.id))
+    .where(eq(communityReactions.contentId,postId))
+    .orderBy(desc(communityReactions.createdAt))
+    .limit(100);
+  return NextResponse.json({
+    people:rows.map(row=>({
+      actorId:row.actorId,
+      reaction:row.reaction,
+      stageName:row.stageName??"Membro da comunidade",
+      photoUrl:row.photoUrl??"",
+    })),
+  });
+}
 
 export async function POST(request: Request) {
   if (!requestOriginIsSame(request)) return NextResponse.json({ error: "Origem não permitida." }, { status: 403 });
@@ -36,23 +63,21 @@ export async function POST(request: Request) {
     await db.delete(communityReactions).where(eq(communityReactions.id, existing.id));
     return NextResponse.json({ ok: true, active: false, reaction: null });
   }
-  if (existing) {
-    await db.update(communityReactions).set({ reaction: kind, createdAt: new Date() })
-      .where(eq(communityReactions.id, existing.id));
-  } else {
-    await db.insert(communityReactions).values({
-      actorId, contentId: postId, reaction: kind, createdAt: new Date(),
+  await db.insert(communityReactions).values({
+    actorId, contentId: postId, reaction: kind, createdAt: new Date(),
+  }).onConflictDoUpdate({
+    target: [communityReactions.actorId,communityReactions.contentId],
+    set: { reaction: kind, createdAt: new Date() },
+  });
+  if (!existing && post.authorId && post.authorId !== actorId) {
+    const [actorProfile] = await db.select({ stageName: artistApplications.stageName })
+      .from(artistApplications).where(eq(artistApplications.id, actorId)).limit(1);
+    await notifyArtist(post.authorId, {
+      contentId: "reaction:" + randomUUID(),
+      type: "Nova reacção",
+      title: (actorProfile?.stageName || "Alguém") + " reagiu à tua publicação",
+      href: "/comunidade",
     });
-    if (post.authorId && post.authorId !== actorId) {
-      const [actorProfile] = await db.select({ stageName: artistApplications.stageName })
-        .from(artistApplications).where(eq(artistApplications.id, actorId)).limit(1);
-      await notifyArtist(post.authorId, {
-        contentId: "reaction:" + randomUUID(),
-        type: "Nova reacção",
-        title: (actorProfile?.stageName || "Alguém") + " reagiu à tua publicação",
-        href: "/comunidade",
-      });
-    }
   }
   return NextResponse.json({ ok: true, active: true, reaction: kind });
 }
