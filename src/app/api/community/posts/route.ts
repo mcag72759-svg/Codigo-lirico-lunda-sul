@@ -163,7 +163,7 @@ export async function PATCH(request: Request) {
   if (!existing) {
     return NextResponse.json({ error: "Não encontrámos uma publicação tua disponível para edição." }, { status: 404 });
   }
-  if (!text && !existing.mediaUrl && !existing.externalUrl) {
+  if (!text && !existing.mediaUrl) {
     return NextResponse.json({ error: "A publicação precisa de texto ou de um ficheiro." }, { status: 400 });
   }
 
@@ -183,4 +183,38 @@ export async function PATCH(request: Request) {
 
   if (!updated) return NextResponse.json({ error: "A publicação já não está disponível." }, { status: 404 });
   return NextResponse.json({ ok: true, post: { ...updated, updatedAt: updated.updatedAt.toISOString() } });
+}
+
+
+export async function DELETE(request: Request) {
+  if (await isSiteMaintenanceEnabled()) {
+    return NextResponse.json({ error: "O Código Lírico está em manutenção." }, { status: 503 });
+  }
+  if (!requestOriginIsSame(request)) {
+    return NextResponse.json({ error: "Origem não permitida." }, { status: 403 });
+  }
+  const artist = await getArtistSession();
+  if (!artist) return NextResponse.json({ error: "Inicia sessão como artista para remover publicações." }, { status: 401 });
+
+  let input: unknown;
+  try { input = await request.json(); } catch {
+    return NextResponse.json({ error: "Pedido inválido." }, { status: 400 });
+  }
+  const body = input && typeof input === "object" ? input as Record<string, unknown> : {};
+  const id = typeof body.id === "string" ? body.id.trim().slice(0, 80) : "";
+  if (!id) return NextResponse.json({ error: "Publicação inválida." }, { status: 400 });
+
+  const [removed] = await db.update(communityPosts)
+    .set({ status: "rejected", updatedAt: new Date() })
+    .where(and(
+      eq(communityPosts.id, id),
+      eq(communityPosts.authorId, artist.applicationId),
+      inArray(communityPosts.status, ["approved", "pending"]),
+    ))
+    .returning({ id: communityPosts.id });
+
+  if (!removed) {
+    return NextResponse.json({ error: "Não encontrámos uma publicação tua disponível para remover." }, { status: 404 });
+  }
+  return NextResponse.json({ ok: true, removed: true });
 }

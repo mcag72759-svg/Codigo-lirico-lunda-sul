@@ -116,6 +116,30 @@ export default function ArtistProfileView({ artist, posts: initialPosts, stats: 
     setNotice("");
   }
 
+  async function removePost(postId: string) {
+    if (!window.confirm("Remover esta publicação do teu perfil e do feed?")) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/community/posts", {
+        method: "DELETE",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: postId }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Não foi possível remover a publicação.");
+      setPosts(current => current.filter(post => post.id !== postId));
+      setStats(current => ({ ...current, posts: Math.max(0, current.posts - 1) }));
+      setEditingPost(null);
+      setNotice("Publicação removida do perfil. O registo foi preservado para moderação e auditoria.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Não foi possível remover a publicação.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function savePost(postId: string) {
     if (!draftTitle.trim()) { setNotice("O título da publicação não pode ficar vazio."); return; }
     setBusy(true);
@@ -149,7 +173,7 @@ export default function ArtistProfileView({ artist, posts: initialPosts, stats: 
       {editingPost === post.id ? <div className="artist-profile-post-edit">
         <label>Título<input value={draftTitle} onChange={e => setDraftTitle(e.target.value)} maxLength={160}/></label>
         <label>Texto<textarea value={draftBody} onChange={e => setDraftBody(e.target.value)} maxLength={5000} rows={5}/></label>
-        <div><button type="button" onClick={() => setEditingPost(null)} disabled={busy}>Cancelar</button><button type="button" onClick={() => void savePost(post.id)} disabled={busy}>{busy ? "A guardar…" : "Guardar"}</button></div>
+        <div><button type="button" className="artist-profile-delete-post" onClick={() => void removePost(post.id)} disabled={busy}>Remover publicação</button><button type="button" onClick={() => setEditingPost(null)} disabled={busy}>Cancelar</button><button type="button" onClick={() => void savePost(post.id)} disabled={busy}>{busy ? "A guardar…" : "Guardar"}</button></div>
       </div> : <>
         {post.title && <h3>{post.title}</h3>}
         {post.body && <p className="artist-profile-post-body">{post.body}</p>}

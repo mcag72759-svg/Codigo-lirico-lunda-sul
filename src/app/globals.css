@@ -1638,3 +1638,5 @@ body:has(.social-network-page) .cl-main-nav{display:none}
   .artist-profile-post-footer{gap:9px}
   .artist-profile-post-footer a{margin-left:0}
 }
+
+.artist-profile-post-edit .artist-profile-delete-post{margin-right:auto;border-color:rgba(220,104,112,.34);background:rgba(130,25,34,.16);color:#edb0b5}
