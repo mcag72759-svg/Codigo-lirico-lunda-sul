@@ -40,6 +40,7 @@ export async function PATCH(request: Request) {
   const body = input && typeof input === "object" ? input as Record<string, unknown> : {};
 
   const stageName = typeof body.stageName === "string" ? body.stageName.trim().slice(0, 80) : artist.stageName;
+  const headline = typeof body.headline === "string" ? body.headline.trim().slice(0, 160) : artist.headline;
   const municipality = typeof body.municipality === "string" ? body.municipality.trim().slice(0, 100) : artist.municipality;
   const genre = typeof body.genre === "string" ? body.genre.trim().slice(0, 80) : artist.genre;
   const bio = typeof body.bio === "string" ? body.bio.trim().slice(0, 1200) : artist.bio;
@@ -69,6 +70,7 @@ export async function PATCH(request: Request) {
   const [updated] = await db.update(artistApplications)
     .set({
       stageName,
+      headline,
       municipality,
       genre,
       bio,
@@ -85,6 +87,7 @@ export async function PATCH(request: Request) {
     .returning({
       id: artistApplications.id,
       stageName: artistApplications.stageName,
+      headline: artistApplications.headline,
       municipality: artistApplications.municipality,
       genre: artistApplications.genre,
       bio: artistApplications.bio,

@@ -101,6 +101,7 @@ export async function POST(request: Request) {
       : profileType === "professional" ? "Profissional"
         : "Criador";
   const stageName = field(body, "stageName", 100) || defaultName;
+  const headline = field(body, "headline", 160);
   const fullName = field(body, "fullName", 140);
   const municipality = field(body, "municipality", 100);
   const genre = field(body, "genre", 80);
@@ -186,6 +187,7 @@ export async function POST(request: Request) {
         id: applicationId,
         code: unusedActivationCodeHash,
         stageName,
+        headline,
         fullName,
         accountType,
         profileType,
