@@ -13,6 +13,7 @@ type CommunityPost = {
 type Report = {
   id: number; reporterId: string; targetType: string; targetId: string;
   reason: string; status: string; createdAt: string; reporter: string;
+  targetBody?: string; parentPostId?: string;
 };
 type Warning = {
   id: string; artistId: string; reason: string; createdAt: string;
@@ -102,6 +103,23 @@ export default function CommunityModerationPage() {
       setMessage("Aviso enviado ao artista e registado na auditoria.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Erro ao emitir aviso.");
+    } finally { setBusy(false); }
+  }
+
+  async function removeComment(id: string) {
+    if (!window.confirm("Remover este comentário e as denúncias associadas?")) return;
+    setBusy(true);
+    try {
+      const response = await fetch("/api/admin/community-moderation", {
+        method: "DELETE", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: "comment", id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Não foi possível remover o comentário.");
+      await load();
+      setMessage("Comentário removido e registado na auditoria.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Erro ao remover comentário.");
     } finally { setBusy(false); }
   }
 
@@ -195,8 +213,9 @@ export default function CommunityModerationPage() {
             <div className="admin-list-heading"><h2>Denúncias recebidas</h2><span>{reports.length} por tratar</span></div>
             {reports.length === 0 ? <p className="admin-security-note">Não há denúncias pendentes.</p> : reports.map((report) => (
               <article className="admin-publication-item community-moderation-item" key={report.id}>
-                <div><span>{report.targetType.toUpperCase()} · {report.reporter} · {new Date(report.createdAt).toLocaleString("pt-AO")}</span><h3>Alvo: {report.targetId}</h3><p>{report.reason}</p></div>
+                <div><span>{report.targetType.toUpperCase()} · {report.reporter} · {new Date(report.createdAt).toLocaleString("pt-AO")}</span><h3>{report.targetType === "comment" ? "Comentário denunciado" : "Alvo: " + report.targetId}</h3>{report.targetBody&&<p className="admin-reported-comment">{report.targetBody}</p>}{report.parentPostId&&<Link href={"/comunidade#"+report.parentPostId}>Abrir publicação original ↗</Link>}<p>{report.reason}</p></div>
                 <div className="admin-item-actions">
+                  {report.targetType === "comment" && <button className="admin-delete" type="button" disabled={busy} onClick={() => removeComment(report.targetId)}>Remover comentário</button>}
                   <button className="admin-edit" type="button" disabled={busy} onClick={() => decide("report", String(report.id), "reviewing")}>Em análise</button>
                   <button className="admin-edit" type="button" disabled={busy} onClick={() => decide("report", String(report.id), "resolved")}>Resolver</button>
                   <button className="admin-delete" type="button" disabled={busy} onClick={() => decide("report", String(report.id), "dismissed")}>Arquivar</button>
