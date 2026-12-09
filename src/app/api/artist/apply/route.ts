@@ -100,7 +100,7 @@ export async function POST(request: Request) {
     : profileType === "organization" ? "Organização"
       : profileType === "professional" ? "Profissional"
         : "Criador";
-  const stageName = field(body, "stageName", 100) || defaultName + " " + digits.slice(-4);
+  const stageName = field(body, "stageName", 100) || defaultName;
   const fullName = field(body, "fullName", 140);
   const municipality = field(body, "municipality", 100);
   const genre = field(body, "genre", 80);
