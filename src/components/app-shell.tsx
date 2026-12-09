@@ -156,13 +156,16 @@ export default function AppShell() {
         <>
           <header className="cl-app-header">
             <div className="cl-app-header-inner">
+              <div className="cl-brand-wrap">
+              <Link className="cl-menu-button" href="/menu" aria-label="Abrir menu principal">☰</Link>
               <Link className="cl-app-brand" href="/" aria-label="Código Lírico — entrada">
-                <span className="cl-menu-button" aria-hidden="true">☰</span><span className="cl-app-mark">CL<span>.</span></span>
+                <span className="cl-app-mark">CL<span>.</span></span>
                 <span className="cl-app-wordmark">
                   <strong>CÓDIGO LÍRICO</strong>
                   <small>REDE SOCIAL · CULTURA ANGOLANA</small>
                 </span>
               </Link>
+              </div>
 
               <nav className="cl-main-nav" aria-label="Navegação principal">
                 {navigation.map((item) => {
