@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminIdentityPage() {
   const admin = await getAdminSession();
   if (!admin) redirect("/admin/publicar");
-  const ownerRole = ["owner", "platform_owner", "super_admin", "proprietario", "proprietário"].includes(admin.role.toLowerCase());
+  const ownerRole = admin.id === "root" || ["owner", "platform_owner", "super_admin", "proprietario", "proprietário"].includes(admin.role.toLowerCase());
   return <main className="admin-publish-page">
     <Link className="admin-back-link" href="/admin/publicar">← Voltar ao centro de administração</Link>
     <div className="admin-publish-heading">
@@ -17,6 +17,8 @@ export default async function AdminIdentityPage() {
     </div>
     <section className="admin-publish-form">
       <p><strong>Estado:</strong> Sessão autenticada e activa</p>
+      <p><strong>Identidade:</strong> {ownerRole ? "Proprietário principal reconhecido pelo registo interno" : "Administrador autenticado"}</p>
+      <p><strong>ID interno:</strong> {admin.id}</p>
       <p><strong>Nome registado:</strong> {admin.displayName}</p>
       <p><strong>E-mail registado:</strong> {admin.email}</p>
       <p><strong>Função registada:</strong> {admin.role}</p>
