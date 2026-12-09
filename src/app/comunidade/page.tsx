@@ -525,7 +525,7 @@ const visiblePosts=[...posts]
                     <button type="button" role="menuitem" onClick={()=>{void sharePost(post);setPostMenuFor(null);}}><span aria-hidden="true">↗</span>Partilhar</button>
                     <button type="button" role="menuitem" onClick={()=>void copyPostLink(post)}><span aria-hidden="true">⧉</span>Copiar ligação</button>
                     {post.mediaUrl&&<a role="menuitem" href={getPublicDownloadUrl(post.mediaUrl)} download onClick={()=>setPostMenuFor(null)}><span aria-hidden="true">↓</span>Descarregar anexo</a>}
-                    {artist&&!post.isMine&&<button type="button" role="menuitem" onClick={()=>{void report(post.id);setPostMenuFor(null);}}><span aria-hidden="true">⚑</span>Denunciar</button>}
+                    {!post.isMine&&<button type="button" role="menuitem" onClick={()=>{void report(post.id);setPostMenuFor(null);}}><span aria-hidden="true">⚑</span>Denunciar</button>}
                     <button type="button" role="menuitem" onClick={()=>hidePost(post.id)}><span aria-hidden="true">◉</span>Ocultar</button>
                     {post.isMine&&<>
                       <div className="social-post-menu-separator" role="separator"/>
