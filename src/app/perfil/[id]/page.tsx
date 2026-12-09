@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, inArray, isNull, lte, or } from "drizzle-orm
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import {
-  artistApplications, artistFeaturedPosts, communityComments, communityFollows, communityPosts, communityReactions,
+  artistApplications, artistFeaturedPosts, communityBookmarks, communityComments, communityFollows, communityPosts, communityReactions,
 } from "@/lib/db/schema";
 import { getArtistSession } from "@/lib/security/artist-session";
 import { getAdminSession } from "@/lib/security/admin-session";
@@ -110,7 +110,7 @@ export default async function PublicArtistProfilePage({ params }: PageProps) {
 
   const allPosts = [...posts, ...featuredRows.filter(item => !posts.some(post => post.id === item.id))];
   const postIds = allPosts.map(post => post.id);
-  const [reactionRows, commentRows, myReactionRows] = postIds.length ? await Promise.all([
+  const [reactionRows, commentRows, myReactionRows, savedRows] = postIds.length ? await Promise.all([
     db.select({ postId: communityReactions.contentId, total: count() })
       .from(communityReactions)
       .where(inArray(communityReactions.contentId, postIds))
@@ -124,17 +124,24 @@ export default async function PublicArtistProfilePage({ params }: PageProps) {
           .from(communityReactions)
           .where(and(eq(communityReactions.actorId, actorId), inArray(communityReactions.contentId, postIds)))
       : Promise.resolve([]),
-  ]) : [[], [], []];
+    actorId
+      ? db.select({ postId: communityBookmarks.postId })
+          .from(communityBookmarks)
+          .where(and(eq(communityBookmarks.actorId, actorId), inArray(communityBookmarks.postId, postIds)))
+      : Promise.resolve([]),
+  ]) : [[], [], [], []];
 
   const reactionMap = new Map(reactionRows.map(row => [row.postId, Number(row.total)]));
   const commentMap = new Map(commentRows.map(row => [row.postId, Number(row.total)]));
   const myReactionMap = new Map(myReactionRows.map(row => [row.postId, row.reaction]));
+  const savedSet = new Set(savedRows.map(row => row.postId));
   const serializePost = (post: typeof allPosts[number]) => ({
     ...post,
     createdAt: post.createdAt.toISOString(),
     reactionCount: reactionMap.get(post.id) ?? 0,
     commentCount: commentMap.get(post.id) ?? 0,
     myReaction: myReactionMap.get(post.id) ?? null,
+    isSaved: savedSet.has(post.id),
   });
 
   return <ArtistProfileView
