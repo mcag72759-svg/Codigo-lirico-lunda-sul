@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import HashtagText from "@/components/hashtag-text";
 import { getPublicDownloadUrl } from "@/lib/downloads";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
@@ -204,7 +205,7 @@ export default function LatestContent() {
     {visiblePosts.length === 0 ? <p className="latest-empty">Não encontrámos publicações com esse filtro. Experimenta outra pesquisa.</p> : <div className="latest-grid">{visiblePosts.map(p => <article id={"publication-" + p.id} className={p.featured ? "latest-card latest-card-featured" : "latest-card"} key={p.id}>
       <div className="latest-card-top"><span>{p.type === "announcement" && mediaKind(p.audioUrl,p.type) === "audio" ? "Música" : p.type === "announcement" && mediaKind(p.audioUrl,p.type) === "video" ? "Vídeo" : labels[p.type] ?? p.type.toUpperCase()}</span>{p.featured && <span className="latest-featured">EM DESTAQUE</span>}</div>
       {p.imageUrl && <Image className="latest-image" src={p.imageUrl} alt={p.title} width={960} height={540} unoptimized/>}
-      <div className="latest-card-content"><span className="latest-category">{p.genre}</span><h3>{p.title}</h3><p className="latest-byline">Por {p.artist}</p><p className="latest-description">{p.description}</p>
+      <div className="latest-card-content"><span className="latest-category">{p.genre}</span><h3><HashtagText text={p.title}/></h3><p className="latest-byline">Por {p.artist}</p><p className="latest-description"><HashtagText text={p.description}/></p>
       {mediaKind(p.audioUrl,p.type) === "video" && p.audioUrl && <video className="latest-video" controls preload="metadata" playsInline src={p.audioUrl}>O teu navegador não suporta vídeo.</video>}
       {mediaKind(p.audioUrl,p.type) === "audio" && p.audioUrl && <audio aria-label={"Reproduzir " + p.title} controls preload="metadata" src={p.audioUrl}>O teu navegador não suporta áudio.</audio>}
       {p.audioUrl && <a className="download-link" href={getPublicDownloadUrl(p.audioUrl)} download>Descarregar ficheiro ↓</a>}
@@ -232,7 +233,7 @@ export default function LatestContent() {
         {!p.isAuthenticated && <Link href="/comunidade">Entrar para interagir ↗</Link>}
       </div>
       {expandedComments[p.id] && <div className="latest-social-comments">
-        {(comments[p.id] ?? []).length === 0 ? <p className="community-no-comments">Ainda não há comentários.</p> : (comments[p.id] ?? []).map(comment => <div className="community-comment" key={comment.id}><strong>{comment.author}</strong><p>{comment.body}</p><small>{commentDate(comment.createdAt)}</small></div>)}
+        {(comments[p.id] ?? []).length === 0 ? <p className="community-no-comments">Ainda não há comentários.</p> : (comments[p.id] ?? []).map(comment => <div className="community-comment" id={"comment-"+comment.id} key={comment.id}><strong>{comment.author}</strong><p><HashtagText text={comment.body}/></p><small>{commentDate(comment.createdAt)}</small></div>)}
         {p.isAuthenticated ? <form className="community-comment-form" onSubmit={event => submitComment(event,p)}><input value={commentDrafts[p.id] ?? ""} onChange={event => setCommentDrafts(current => ({ ...current, [p.id]: event.target.value }))} maxLength={2000} placeholder="Escreve um comentário…" required/><button type="submit" disabled={busyId === p.id}>Enviar</button></form> : <p className="latest-social-login">Entra na <Link href="/comunidade">Comunidade</Link> com uma conta de artista aprovada para comentar.</p>}
       </div>}
       </div></article>)}</div>}
