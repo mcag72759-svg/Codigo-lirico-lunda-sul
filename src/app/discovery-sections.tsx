@@ -5,12 +5,12 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 
 type DiscoveryData = {
-  artists: { id:string; stageName:string; municipality:string; genre:string; bio:string; link:string; photoUrl:string }[];
+  artists: { id:string; stageName:string; municipality:string; genre:string; bio:string; link:string; photoUrl:string; accountType:string; profileType:string }[];
   events: { id:string; title:string; category:string; municipality:string; venue:string; startsAt:string|null; endsAt:string|null; organizer:string; description:string; registrationUrl:string; sourceUrl:string }[];
   opportunities: { id:string; title:string; category:string; location:string; deadline:string|null; eligibility:string; description:string; applicationUrl:string; sourceUrl:string }[];
 };
 const dateLabel=(value:string|null)=>value?new Intl.DateTimeFormat("pt-AO",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Luanda"}).format(new Date(value)):"Data a confirmar";
-const safeLink=(value:string)=>{try{const u=new URL(value);return u.protocol==="https:"?u.toString():""}catch{return ""}};
+const safeLink=(value:string)=>{try{const u=new URL(value);return u.protocol==="https:"?u.toString():""}catch{return ""}};\nconst typeLabel=(a:DiscoveryData["artists"][number])=>a.profileType==="member"||a.accountType==="membro"?"Membro da comunidade":a.profileType==="professional"?"Profissional cultural":a.profileType==="organization"?"Organização / estúdio":a.genre||"Artista / criador";
 
 export default function DiscoverySections(){
   const [data,setData]=useState<DiscoveryData|null>(null);
@@ -26,11 +26,11 @@ export default function DiscoverySections(){
   if(!data)return <section className="discovery-section section-wrap"><p className="latest-empty">A carregar artistas, eventos e oportunidades…</p></section>;
   return <div className="discovery-wrap">
     <section className="discovery-section section-wrap" id="artistas">
-      <div className="section-heading"><div><div className="section-kicker">05 / ARTISTAS</div><h2>Quem cria.<br/><em>Quem inspira.</em></h2></div><p>Perfis aprovados pela equipa<br/>do Código Lírico.</p></div>
-      {data.artists.length===0?<p className="latest-empty">Ainda não há perfis públicos de artistas.</p>:<div className="discovery-grid">{data.artists.map(a=><article className="discovery-card artist-discovery-card" key={a.id}>
-        <Link href={"/perfil/"+a.id} className="artist-avatar-link"><div className="artist-avatar">{a.photoUrl?<Image src={a.photoUrl} alt={"Fotografia de "+a.stageName} width={100} height={100} unoptimized/>:a.stageName.slice(0,2).toUpperCase()}</div></Link><span className="latest-category">{a.municipality} · {a.genre}</span><h3><Link href={"/perfil/"+a.id}>{a.stageName}</Link></h3><p>{a.bio}</p><Link className="download-link" href={"/perfil/"+a.id}>Ver perfil ↗</Link>{safeLink(a.link)&&<a className="download-link" href={safeLink(a.link)} target="_blank" rel="noreferrer">Portefólio ↗</a>}
+      <div className="section-heading"><div><div className="section-kicker">05 / PERFIS PÚBLICOS</div><h2>Quem cria.<br/><em>Quem inspira.</em></h2></div><p>Perfis públicos da comunidade<br/>do Código Lírico.</p></div>
+      {data.artists.length===0?<p className="latest-empty">Ainda não há perfis públicos nesta secção.</p>:<div className="discovery-grid">{data.artists.map(a=><article className="discovery-card artist-discovery-card" key={a.id}>
+        <Link href={"/perfil/"+a.id} className="artist-avatar-link"><div className="artist-avatar">{a.photoUrl?<Image src={a.photoUrl} alt={"Fotografia de "+a.stageName} width={100} height={100} unoptimized/>:a.stageName.slice(0,2).toUpperCase()}</div></Link><span className="latest-category">{typeLabel(a)}{a.municipality?" · "+a.municipality:""}</span><h3><Link href={"/perfil/"+a.id}>{a.stageName}</Link></h3><p>{a.bio}</p><Link className="download-link" href={"/perfil/"+a.id}>Ver perfil ↗</Link>{safeLink(a.link)&&<a className="download-link" href={safeLink(a.link)} target="_blank" rel="noreferrer">Portefólio ↗</a>}
       </article>)}</div>}
-      <p className="discovery-footnote">És artista com conta aprovada? <Link href="/artista">Entra no teu estúdio privado ↗</Link></p>
+      <p className="discovery-footnote">Queres participar na comunidade? <Link href="/artista/cadastro">Criar conta gratuita ↗</Link></p>
     </section>
     <section className="discovery-section section-wrap" id="eventos">
       <div className="section-heading"><div><div className="section-kicker">06 / AGENDA CULTURAL</div><h2>Eventos em<br/><em>movimento.</em></h2></div><p>Agenda pública da cultura<br/>e da comunidade.</p></div>

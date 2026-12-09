@@ -205,8 +205,7 @@ export default function AppShell() {
                 <div className="cl-header-notifications">
                   <NotificationBell />
                 </div>
-                {viewer && <Link className="cl-profile-link" href={"/perfil/" + viewer.applicationId} aria-label={"Abrir perfil de " + viewer.stageName}><span>{viewer.photoUrl ? <Image src={viewer.photoUrl} alt="" width={32} height={32} unoptimized/> : viewer.stageName.slice(0,2).toUpperCase()}</span><small>Perfil</small></Link>}
-                <Link className="cl-create-link" href="/comunidade?composer=1">Publicar <span aria-hidden="true">＋</span></Link>
+                {viewer ? <><Link className="cl-profile-link" href={"/perfil/" + viewer.applicationId} aria-label={"Abrir perfil de " + viewer.stageName}><span>{viewer.photoUrl ? <Image src={viewer.photoUrl} alt="" width={32} height={32} unoptimized/> : viewer.stageName.slice(0,2).toUpperCase()}</span><small>Perfil</small></Link><Link className="cl-create-link" href="/comunidade?composer=1">Publicar <span aria-hidden="true">＋</span></Link></> : <><Link className="cl-header-login-link" href="/artista">Entrar</Link><Link className="cl-create-link" href="/artista/cadastro">Criar conta <span aria-hidden="true">＋</span></Link></>}
               </div>
             </div>
           </header>
