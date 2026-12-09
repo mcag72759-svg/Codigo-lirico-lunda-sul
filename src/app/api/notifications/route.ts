@@ -44,6 +44,6 @@ export async function PATCH(request: Request) {
   const id = typeof body.id === "string" ? body.id.slice(0, 80) : "";
   if (!id) return NextResponse.json({ error: "Notificação inválida." }, { status: 400 });
   await db.update(artistNotifications).set({ readAt: now })
-    .where(and(eq(artistNotifications.id, id), eq(artistNotifications.recipientId, artist.applicationId)));
+    .where(and(eq(artistNotifications.id, id), eq(artistNotifications.recipientId, recipientId)));
   return NextResponse.json({ ok: true });
 }
