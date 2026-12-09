@@ -18,6 +18,7 @@ const groups = [
     ["Verificar identidade do proprietário", "/admin/identidade", "Confirmar a sessão administrativa e a função registada no servidor"],
     ["Termos de utilização", "/termos", "Regras da comunidade"],
     ["Privacidade", "/privacidade", "Informação sobre dados e privacidade"],
+    ["Redes oficiais de MC AG EIGI", "/comunidade#redes-oficiais", "Consultar os nomes dos perfis oficiais do fundador"],
   ]},
 ];
 
