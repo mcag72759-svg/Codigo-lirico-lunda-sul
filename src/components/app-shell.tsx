@@ -185,7 +185,7 @@ export default function AppShell() {
     { href: "/explorar", label: "Explorar", icon: "⌕" },
     { href: "/comunidade?composer=1", label: "Publicar", icon: "+" },
     { href: "/mensagens", label: "Mensagens", icon: "✉" },
-    { href: "/menu", label: "Menu", icon: "☰" },
+    { href: viewer ? "/perfil/" + viewer.applicationId : "/artista", label: viewer ? "Perfil" : "Entrar", icon: "●" },
   ];
 
   return (
