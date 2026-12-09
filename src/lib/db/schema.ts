@@ -5,6 +5,7 @@ import {
   boolean,
   date,
   index,
+  integer,
   jsonb,
   numeric,
   pgTable,
@@ -23,6 +24,8 @@ export const artistApplications = pgTable("artist_applications", {
   stageName: text("stage_name").notNull(),
   fullName: text("full_name").notNull(),
   accountType: text("account_type").notNull().default("musico"),
+  profileType: text("profile_type").notNull().default("artist"),
+  socialLinks: jsonb("social_links").$type<Record<string, string>>().notNull().default(sql.raw("'{}'::jsonb")),
   municipality: text("municipality").notNull(),
   genre: text("genre").notNull(),
   email: text("email").notNull(),
@@ -46,6 +49,17 @@ export const artistApplications = pgTable("artist_applications", {
   emailUnique: uniqueIndex("artist_applications_email_unique")
     .on(sql`lower(${table.email})`)
     .where(sql`btrim(coalesce(${table.email}, '')) <> ''`),
+}));
+
+export const artistFeaturedPosts = pgTable("artist_featured_posts", {
+  artistId: text("artist_id").notNull(),
+  postId: text("post_id").notNull(),
+  position: integer("position").notNull(),
+  createdAt: timestamptz("created_at").notNull(),
+}, (table) => ({
+  pairPrimary: primaryKey({ columns: [table.artistId, table.postId], name: "artist_featured_posts_pkey" }),
+  positionUnique: uniqueIndex("artist_featured_posts_position_unique").on(table.artistId, table.position),
+  artistPositionIdx: index("artist_featured_posts_artist_position_idx").on(table.artistId, table.position),
 }));
 
 export const artistAccounts = pgTable("artist_accounts", {
