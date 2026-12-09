@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import HashtagText from "@/components/hashtag-text";
 import { getPublicDownloadUrl } from "@/lib/downloads";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
@@ -108,7 +109,7 @@ export default function DownloadsPage(){
     <header className="downloads-header"><Link href="/" className="admin-back-link">← Código Lírico</Link><div className="section-kicker">ARQUIVO PÚBLICO · LUNDA SUL</div><h1>Biblioteca de <em>downloads.</em></h1><p>Ficheiros publicados pela plataforma, disponíveis para ouvir, consultar e descarregar.</p></header>
     {notice&&<p className="downloads-notice" role="status">{notice}</p>}<div className="downloads-toolbar"><input aria-label="Pesquisar ficheiros" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Pesquisar por título, artista ou categoria…"/><div className="latest-filters">{[["all","Todos"],["music","Música"],["video","Vídeos"],["podcast","Podcasts"],["gallery","Imagens"],["article","Documentos"]].map(([v,l])=><button key={v} type="button" className={filter===v?"latest-filter active":"latest-filter"} onClick={()=>setFilter(v)}>{l}</button>)}</div></div>
     {!loaded?<p className="downloads-empty">A carregar ficheiros…</p>:files.length===0?<p className="downloads-empty">Ainda não há ficheiros publicados nesta categoria.</p>:<div className="downloads-grid">{files.map(item=><article className="download-card" id={"download-"+item.id} key={item.id}>
-      <span className="latest-category">{labels[displayType(item)]??displayType(item).toUpperCase()} · {item.genre}</span><h2>{item.title}</h2><p>Por {item.artist}</p>{item.description&&<p className="download-description">{item.description}</p>}
+      <span className="latest-category">{labels[displayType(item)]??displayType(item).toUpperCase()} · {item.genre}</span><h2>{item.title}</h2><p>Por {item.artist}</p>{item.description&&<p className="download-description"><HashtagText text={item.description}/></p>}
       {mediaKind(item.audioUrl,item.type)==="video"&&item.audioUrl&&<video controls preload="metadata" playsInline src={item.audioUrl}/>}
       {mediaKind(item.audioUrl,item.type)==="audio"&&item.audioUrl&&<audio aria-label={`Reproduzir ${item.title}`} controls preload="metadata" src={item.audioUrl}/>}
       <div className="download-actions">{item.audioUrl&&<a className="button button-light" href={getPublicDownloadUrl(item.audioUrl)} download aria-label={`Descarregar ${item.title}`}>Descarregar ficheiro ↓</a>}{item.imageUrl&&<a className="download-link" href={getPublicDownloadUrl(item.imageUrl)} download>Descarregar capa ↓</a>}</div>
@@ -127,7 +128,7 @@ export default function DownloadsPage(){
         {!item.isAuthenticated&&<Link href="/comunidade">Entrar para interagir ↗</Link>}
       </div>
       {expandedComments[item.id]&&<div className="latest-social-comments">
-        {(comments[item.id]??[]).length===0?<p className="community-no-comments">Ainda não há comentários.</p>:(comments[item.id]??[]).map(comment=><div className="community-comment" key={comment.id}><strong>{comment.author}</strong><p>{comment.body}</p><small>{commentDate(comment.createdAt)}</small></div>)}
+        {(comments[item.id]??[]).length===0?<p className="community-no-comments">Ainda não há comentários.</p>:(comments[item.id]??[]).map(comment=><div className="community-comment" id={"comment-"+comment.id} key={comment.id}><strong>{comment.author}</strong><p><HashtagText text={comment.body}/></p><small>{commentDate(comment.createdAt)}</small></div>)}
         {item.isAuthenticated?<form className="community-comment-form" onSubmit={event=>void submitComment(event,item)}><input value={commentDrafts[item.id]??""} onChange={event=>setCommentDrafts(current=>({...current,[item.id]:event.target.value}))} maxLength={2000} placeholder="Escreve um comentário…" required/><button type="submit" disabled={busyId===item.id}>Enviar</button></form>:<p className="latest-social-login">Entra na <Link href="/comunidade">Comunidade</Link> para comentar.</p>}
       </div>}
     </article>)}</div>}
