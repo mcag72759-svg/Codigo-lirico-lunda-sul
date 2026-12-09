@@ -15,6 +15,7 @@ const groups = [
   ]},
   { title: "Conta e plataforma", items: [
     ["Área do proprietário e administração", "/admin/publicar", "Acesso privado para gestão, segurança, moderação e estatísticas"],
+    ["Verificar identidade do proprietário", "/admin/identidade", "Confirmar a sessão administrativa e a função registada no servidor"],
     ["Termos de utilização", "/termos", "Regras da comunidade"],
     ["Privacidade", "/privacidade", "Informação sobre dados e privacidade"],
   ]},
