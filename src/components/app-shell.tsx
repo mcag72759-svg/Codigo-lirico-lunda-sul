@@ -18,6 +18,30 @@ export default function AppShell() {
   const [showInstall, setShowInstall] = useState(false);
   const [isIos, setIsIos] = useState(false);
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
+  const [unreadMessages, setUnreadMessages] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const refreshUnreadMessages = async () => {
+      try {
+        const response = await fetch("/api/community/messages", { credentials: "same-origin", cache: "no-store" });
+        if (!response.ok) { if (alive) setUnreadMessages(0); return; }
+        const data = await response.json() as { conversations?: { unreadCount?: number }[] };
+        const total = (data.conversations ?? []).reduce((sum, item) => sum + Number(item.unreadCount ?? 0), 0);
+        if (alive) setUnreadMessages(total);
+      } catch { /* A falha do contador não deve bloquear a navegação. */ }
+    };
+    void refreshUnreadMessages();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refreshUnreadMessages();
+    }, 30000);
+    window.addEventListener("focus", refreshUnreadMessages);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshUnreadMessages);
+    };
+  }, []);
 
   const isMinimalRoute =
     path === "/" ||
@@ -111,18 +135,19 @@ export default function AppShell() {
   }
 
   const navigation = [
-    { href: "/comunidade", label: "Feed" },
+    { href: "/comunidade", label: "Início" },
     { href: "/explorar", label: "Descobrir" },
     { href: "/mensagens", label: "Mensagens" },
     { href: "/downloads", label: "Biblioteca" },
+    { href: "/menu", label: "Menu" },
   ];
 
   const mobileNavigation = [
-    { href: "/comunidade", label: "Feed", icon: "⌂" },
+    { href: "/comunidade", label: "Início", icon: "⌂" },
     { href: "/explorar", label: "Explorar", icon: "⌕" },
     { href: "/artista", label: "Criar", icon: "+" },
     { href: "/mensagens", label: "Mensagens", icon: "✉" },
-    { href: "/notificacoes", label: "Alertas", icon: "♢" },
+    { href: "/menu", label: "Menu", icon: "☰" },
   ];
 
   return (
@@ -194,7 +219,7 @@ export default function AppShell() {
                   aria-current={active && !create ? "page" : undefined}
                 >
                   <span aria-hidden="true">{item.icon}</span>
-                  <small>{item.label}</small>
+                  <small>{item.label}</small>{item.label === "Mensagens" && unreadMessages > 0 && <i className="cl-nav-count">{unreadMessages > 99 ? "99+" : unreadMessages}</i>}
                 </Link>
               );
             })}
