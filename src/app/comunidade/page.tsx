@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import FounderSocialLinks from "@/components/founder-social-links";
 import { getPublicDownloadUrl } from "@/lib/downloads";
 import { upload } from "@vercel/blob/client";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -17,6 +18,7 @@ type Post={
   reactionCount:number;commentCount:number;viewCount:number;myReaction:string|null;isMine:boolean;isFollowing:boolean;
 };
 type Comment={id:string;body:string;createdAt:string;authorId:string;author:string;photoUrl:string};
+type HighlightArtist={id:string;stageName:string;municipality:string;genre:string;photoUrl:string};
 const dateLabel=(raw:string)=>new Intl.DateTimeFormat("pt-AO",{dateStyle:"medium",timeStyle:"short"}).format(new Date(raw));
 const categoryLabels:Record<string,string>={text:"Texto",music:"Música",video:"Vídeo",poetry:"Poesia",event:"Evento",organization:"Organização",partnership:"Parceria",announcement:"Anúncio",article:"Artigo",gallery:"Fotografia / galeria",flyer:"Panfleto / cartaz",opportunity:"Oportunidade",link:"Ligação externa",advertisement:"Anúncio",general:"Partilha"};
 const reactionOptions=[
@@ -54,9 +56,9 @@ export default function CommunityPage(){
   const [adminViewer,setAdminViewer]=useState<AdminViewer|null>(null);
   const [posts,setPosts]=useState<Post[]>([]);
   const [totalPosts,setTotalPosts]=useState(0);
+  const [featuredArtists,setFeaturedArtists]=useState<HighlightArtist[]>([]);
+  const [composerExpanded,setComposerExpanded]=useState(false);
   const [loaded,setLoaded]=useState(false);
-  const [phone,setPhone]=useState("");
-  const [password,setPassword]=useState("");
   const [postTitle,setPostTitle]=useState("");
   const [externalUrl,setExternalUrl]=useState("");
   const [postType,setPostType]=useState("general");
@@ -100,16 +102,18 @@ const updatePostViews=useCallback((id:string,total:number)=>{
     if(params.get("inbox")==="1") window.location.replace("/mensagens");
   },[]);
 
+  useEffect(()=>{
+    let active=true;
+    fetch("/api/discovery",{credentials:"same-origin",cache:"no-store"})
+      .then(async response=>{
+        if(!response.ok)throw new Error("Não foi possível carregar os destaques.");
+        return await response.json() as {artists?:HighlightArtist[]};
+      })
+      .then(data=>{if(active)setFeaturedArtists((data.artists??[]).slice(0,10));})
+      .catch(()=>{if(active)setFeaturedArtists([]);});
+    return()=>{active=false;};
+  },[]);
 
-  async function login(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();setBusy(true);setMessage("");
-    try{
-      const response=await fetch("/api/artist/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone,password})});
-      const data=await response.json();if(!response.ok)throw new Error(data.error??"Não foi possível iniciar sessão.");
-      setPassword("");await refresh();setMessage("Sessão iniciada. Já podes participar na comunidade.");
-    }catch(error){setMessage(error instanceof Error?error.message:"Erro ao entrar.");}
-    finally{setBusy(false);}
-  }
 
   async function logout(){
     setBusy(true);
@@ -139,7 +143,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
       const title=postTitle.trim()||body.trim().slice(0,90)||"Partilha da comunidade";
       const response=await fetch("/api/community/posts",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,contentType:postType,body:body.trim(),externalUrl:externalUrl.trim(),mediaUrl,mediaType,sizeBytes,visibility})});
       const data=await response.json();if(!response.ok)throw new Error(data.error??"Não foi possível enviar a publicação.");
-      setPostTitle("");setPostType("general");setBody("");setExternalUrl("");setFile(null);setVisibility("public");
+      setPostTitle("");setPostType("general");setBody("");setExternalUrl("");setFile(null);setVisibility("public");setComposerExpanded(false);
       (event.currentTarget as HTMLFormElement).reset();
       await refresh();setMessage("Publicação publicada imediatamente. A equipa acompanha o conteúdo depois de ficar visível.");
     }catch(error){setMessage(error instanceof Error?error.message:"O envio falhou.");}
@@ -249,35 +253,60 @@ const updatePostViews=useCallback((id:string,total:number)=>{
         {(artist||adminViewer)?<div className="community-account-bar social-account-bar">
           <span>Ligado como <strong>{artist?.stageName??adminViewer?.displayName}</strong>{adminViewer?" · Administração":""}</span>
           <div><Link href="/mensagens">Mensagens privadas ↗</Link><button type="button" onClick={logout} disabled={busy}>Terminar sessão</button></div>
-        </div>:<form className="community-login social-login" onSubmit={login}>
-          <div><strong>Entra para participar</strong><p>Consulta o feed livremente. Inicia sessão para reagir, comentar e falar com outros criadores.</p></div>
-          <label>Telefone ou e-mail<input type="text" inputMode="text" autoComplete="username" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+244 9XX XXX XXX ou email" required/></label>
-          <label>Palavra-passe<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8}/></label>
-          <button className="button button-light" type="submit" disabled={busy}>{busy?"A verificar…":"Entrar"}</button>
-          <p className="social-register-note">Ainda não tens conta? <Link href="/artista/cadastro">Criar conta gratuita</Link></p>
-        </form>}
+        </div>:null}
 
-        {artist?<form className="community-composer social-composer" onSubmit={submitPost}>
-          <div className="social-composer-top"><div className="community-avatar social-user-avatar">{artist.stageName.slice(0,2).toUpperCase()}</div><div><strong>O que vais partilhar?</strong><small>A tua voz também faz parte desta comunidade.</small></div></div>
-          <label>Tipo de publicação<select value={postType} onChange={e=>setPostType(e.target.value)}><option value="general">Publicação geral</option><option value="text">Texto</option><option value="music">Música</option><option value="video">Vídeo</option><option value="poetry">Poesia</option><option value="flyer">Panfleto / cartaz</option><option value="opportunity">Oportunidade</option><option value="event">Evento</option><option value="partnership">Parceria</option><option value="link">Ligação externa</option><option value="advertisement">Anúncio</option><option value="gallery">Fotografia / galeria</option></select></label>
-          <label>Título<input value={postTitle} onChange={e=>setPostTitle(e.target.value)} maxLength={160} placeholder="Dá um título à tua publicação"/></label>
-          <textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={5000} rows={4} placeholder="Partilha uma ideia, uma música, uma conquista ou uma oportunidade…"/>
-          <div className="community-composer-tools">
-            <label className="community-file-label">Anexar imagem, áudio ou vídeo<input type="file" accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,audio/wav,audio/x-wav,audio/ogg,video/mp4,video/webm" onChange={e=>setFile(e.target.files?.[0]??null)}/><span>{file?file.name:"Escolher ficheiro · até 200 MB"}</span></label>
-            <label className="community-visibility">Visibilidade<select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Público</option><option value="followers">Só seguidores</option></select></label>
+        {artist ? <section className="social-composer-shell">
+          {!composerExpanded ? <div className="social-composer-collapsed">
+            <div className="social-composer-top">
+              <div className="community-avatar social-user-avatar">{artist.stageName.slice(0,2).toUpperCase()}</div>
+              <button type="button" className="social-quick-input" onClick={()=>setComposerExpanded(true)}>Em que estás a pensar, {artist.stageName}?</button>
+            </div>
+            <div className="social-composer-quick-actions">
+              <button type="button" onClick={()=>{setPostType("gallery");setComposerExpanded(true);}}>▧ Foto / vídeo</button>
+              <button type="button" onClick={()=>{setPostType("music");setComposerExpanded(true);}}>♫ Música</button>
+              <button type="button" onClick={()=>{setPostType("poetry");setComposerExpanded(true);}}>✎ Poesia</button>
+              <button type="button" onClick={()=>{setPostType("event");setComposerExpanded(true);}}>▦ Evento</button>
+            </div>
+          </div> : <form className="community-composer social-composer" onSubmit={submitPost}>
+            <div className="social-composer-top">
+              <div className="community-avatar social-user-avatar">{artist.stageName.slice(0,2).toUpperCase()}</div>
+              <div><strong>Criar publicação</strong><small>Partilha algo com a comunidade.</small></div>
+              <button className="social-composer-close" type="button" onClick={()=>setComposerExpanded(false)} aria-label="Fechar criação">×</button>
+            </div>
+            <label>Tipo de publicação<select value={postType} onChange={e=>setPostType(e.target.value)}><option value="general">Publicação geral</option><option value="text">Texto</option><option value="music">Música</option><option value="video">Vídeo</option><option value="poetry">Poesia</option><option value="flyer">Panfleto / cartaz</option><option value="opportunity">Oportunidade</option><option value="event">Evento</option><option value="partnership">Parceria</option><option value="link">Ligação externa</option><option value="advertisement">Anúncio</option><option value="gallery">Fotografia / galeria</option></select></label>
+            <label>Título<input value={postTitle} onChange={e=>setPostTitle(e.target.value)} maxLength={160} placeholder="Dá um título à tua publicação"/></label>
+            <textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={5000} rows={4} placeholder="Em que estás a pensar?"/></textarea>
+            <div className="community-composer-tools">
+              <label className="community-file-label">Anexar imagem, áudio ou vídeo<input type="file" accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,audio/wav,audio/x-wav,audio/ogg,video/mp4,video/webm" onChange={e=>setFile(e.target.files?.[0]??null)}/><span>{file?file.name:"Escolher ficheiro · até 200 MB"}</span></label>
+              <label className="community-visibility">Visibilidade<select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Público</option><option value="followers">Só seguidores</option></select></label>
+            </div>
+            <label>Ligação externa (HTTPS)<input type="url" value={externalUrl} onChange={e=>setExternalUrl(e.target.value)} maxLength={2048} placeholder="https://…" required={postType==="link"}/></label>
+            <div className="community-composer-bottom"><small>Publica apenas conteúdo teu ou que tens autorização para partilhar. A equipa pode moderar conteúdos denunciados.</small><button className="button button-light" type="submit" disabled={busy}>{busy?"A publicar…":"Publicar"}</button></div>
+          </form>}
+        </section> : adminViewer ? <div className="social-admin-shortcut"><span>Conta de administração</span><Link href="/admin/publicar">Abrir centro de publicações ↗</Link></div> : <div className="social-public-composer">
+          <div className="social-compose-avatar">＋</div>
+          <div className="social-public-prompt"><strong>Em que estás a pensar?</strong><small>Entra para publicar, reagir e conversar com artistas.</small></div>
+          <Link className="social-compose-cta" href="/">Entrar</Link>
+          <Link className="social-register-cta" href="/artista/cadastro">Criar conta</Link>
+        </div>}
+
+        {featuredArtists.length>0 && <section className="community-highlights" aria-label="Artistas em destaque">
+          <div className="community-highlights-heading"><div><span className="social-eyebrow">VOZES DA COMUNIDADE</span><h2>Artistas em destaque</h2></div><Link href="/explorar#artistas">Ver todos ↗</Link></div>
+          <div className="community-highlights-list">
+            {featuredArtists.map(person=><Link className="community-highlight-card" href="/explorar#artistas" key={person.id}>
+              <span className="community-highlight-photo">{person.photoUrl ? <Image src={person.photoUrl} alt="" width={76} height={88} unoptimized/> : person.stageName.slice(0,2).toUpperCase()}</span>
+              <strong>{person.stageName}</strong>
+              <small>{person.municipality}</small>
+            </Link>)}
           </div>
-          <label>Ligação externa (HTTPS)<input type="url" value={externalUrl} onChange={e=>setExternalUrl(e.target.value)} maxLength={2048} placeholder="https://…" required={postType==="link"}/></label>
-          <div className="community-composer-bottom"><small>Publica apenas conteúdo teu ou que tens autorização para partilhar. A equipa pode moderar conteúdos denunciados.</small><button className="button button-light" type="submit" disabled={busy}>{busy?"A publicar…":"Publicar"}</button></div>
-        </form>:!adminViewer?<div className="social-compose-teaser">
-          <div className="social-compose-avatar">＋</div><Link href="/artista/cadastro"><strong>O que gostarias de partilhar?</strong><small>Cria uma conta gratuita para publicar e interagir com a comunidade.</small></Link><Link className="social-compose-cta" href="/artista/cadastro">Criar conta</Link>
-        </div>:<div className="social-admin-shortcut"><span>Conta de administração</span><Link href="/admin/publicar">Abrir centro de publicações ↗</Link></div>}
+        </section>}
 
         <section className="community-feed social-feed">
           <div className="community-feed-heading social-feed-heading"><div><span className="social-eyebrow">ACTIVIDADE RECENTE</span><h2>Publicações</h2><small className="social-post-total">{totalPosts} publicações públicas</small></div><span>O que se passa na comunidade</span></div>
-          {!loaded?<p className="latest-empty social-empty">A carregar publicações…</p>:posts.length===0?<div className="social-empty-state"><span>✦</span><strong>O feed ainda está tranquilo.</strong><p>As primeiras partilhas dos criadores vão aparecer aqui.</p></div>:posts.map(post=><article className="community-post social-post" id={post.id} key={post.id}>
+          {!loaded?<p className="latest-empty social-empty">A carregar publicações…</p>:posts.length===0?<div className="social-empty-state"><span>✦</span><strong>O início ainda está tranquilo.</strong><p>As primeiras partilhas dos criadores vão aparecer aqui.</p></div>:posts.map(post=><article className="community-post social-post" id={post.id} key={post.id}>
             <PostViewTracker postId={post.id} onViewed={updatePostViews}/>
             <div className="community-post-head social-post-head">
-              <div className="community-avatar">{post.author.slice(0,2).toUpperCase()}</div>
+              <div className="community-avatar">{post.photoUrl ? <Image src={post.photoUrl} alt="" width={42} height={42} unoptimized/> : post.author.slice(0,2).toUpperCase()}</div>
               <div className="community-author"><strong>{post.author}</strong><span>{post.municipality} · {post.genre}</span><small>{dateLabel(post.createdAt)} · {post.visibility==="followers"?"Seguidores":"Público"}</small></div>
               {post.status!=="approved"?<span className="community-status">{post.status==="pending"?"A aguardar revisão":post.scheduledAt?"Agendado":"Não aprovado"}</span>:(artist||adminViewer)&&!post.isMine&&<div className="community-post-author-actions"><button className="community-follow" type="button" onClick={()=>follow(post.authorId)} disabled={busy}>{post.isFollowing?"A seguir":"Seguir"}</button><Link className="community-follow social-message-author" href={"/mensagens?to="+encodeURIComponent(post.authorId)}>Mensagem</Link></div>}
             </div>
@@ -322,6 +351,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
         <p className="social-side-footnote">Código Lírico · Lunda Sul, Angola<br/>Uma plataforma independente para a criatividade.</p>
       </aside>
     </div>
+    <FounderSocialLinks />
     <footer className="social-footer"><Link href="/termos">Termos</Link><Link href="/privacidade">Privacidade</Link><span>© {new Date().getFullYear()} Código Lírico</span></footer>
   </main>;
 }
