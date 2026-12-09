@@ -27,6 +27,7 @@ type SearchResults = {
 };
 type Kind = "all" | "people" | "posts" | "media" | "comments" | "events" | "opportunities";
 type TrendingTag = { tag: string; count: number; href: string };
+type TrendingResponse = { trending?: TrendingTag[] };
 type HashtagData = { tag: string; total: number; items: { id: string; kind: string; title: string; author: string; description: string; imageUrl: string; createdAt: string | null; href: string }[] };
 
 const emptyResults: SearchResults = {
@@ -66,7 +67,7 @@ export default function SearchExperience({ initialQuery }: { initialQuery: strin
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/hashtags", { cache: "force-cache", signal: controller.signal })
-      .then(response => response.ok ? response.json() as Promise<{ trending?: TrendingTag[] }> : Promise.resolve({}))
+      .then(response => response.ok ? response.json() as Promise<TrendingResponse> : Promise.resolve({ trending: [] }))
       .then(data => { if (!controller.signal.aborted) setTrendingTags(data.trending ?? []); })
       .catch(() => undefined);
     return () => controller.abort();
