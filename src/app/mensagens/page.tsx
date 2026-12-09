@@ -88,12 +88,13 @@ export default function MessagesPage(){
   return <main className="messages-page">
     <header className="messages-page-header">
       <div><span className="social-eyebrow">ESPAÇO PRIVADO</span><h1>Mensagens</h1><p>Conversas directas entre os membros da comunidade.</p></div>
+      <Link className="messages-new-button" href="/explorar">＋ Enviar mensagem a alguém</Link>
       <Link className="messages-back-feed" href="/comunidade">← Voltar ao feed</Link>
     </header>
     {loading?<div className="messages-loading">A carregar a tua caixa de entrada…</div>:authenticated===false?<section className="messages-login-gate"><span className="messages-gate-icon">✉</span><h2>As tuas conversas ficam aqui.</h2><p>Inicia sessão para consultar mensagens privadas, responder e continuar conversas com artistas.</p><Link href="/">Entrar na plataforma ↗</Link></section>:<section className={"messages-layout"+(activeThread?" has-active-thread":"")}>
       <aside className="messages-inbox-list">
         <div className="messages-inbox-title"><div><strong>Caixa de entrada</strong><small>{conversations.length} {conversations.length===1?"conversa":"conversas"}</small></div><span>●</span></div>
-        {conversations.length===0?<div className="messages-list-empty"><span>✉</span><strong>Ainda não há conversas</strong><p>Abre o perfil de um artista no feed ou em Descobrir e toca em «Mensagem».</p><Link href="/explorar">Descobrir artistas ↗</Link></div>:conversations.map(conversation=><button type="button" key={conversation.id} className={"messages-conversation"+(activeThread?.id===conversation.artist.id?" active":"")} onClick={()=>openThread(conversation.artist.id)} disabled={busy}>
+        {conversations.length===0?<div className="messages-list-empty"><span>✉</span><strong>Ainda não há conversas</strong><p>Usa «Enviar mensagem a alguém» para descobrir artistas, escolher o destinatário e iniciar uma conversa privada.</p><Link href="/explorar">Descobrir artistas ↗</Link></div>:conversations.map(conversation=><button type="button" key={conversation.id} className={"messages-conversation"+(activeThread?.id===conversation.artist.id?" active":"")} onClick={()=>openThread(conversation.artist.id)} disabled={busy}>
           <span className="messages-avatar">{conversation.artist.stageName.slice(0,2).toUpperCase()}</span>
           <span className="messages-conversation-copy"><strong>{conversation.artist.stageName}</strong><small>{conversation.latestMessage?.isMine?"Tu: ":""}{conversation.latestMessage?.body??"Nova conversa"}</small><time>{conversation.latestMessage?dateLabel(conversation.latestMessage.createdAt):"Agora"}</time></span>
           {conversation.unreadCount>0&&<span className="messages-unread-count">{conversation.unreadCount}</span>}
