@@ -22,20 +22,20 @@ type OpportunityItem = {
   deadline: string | null; applicationUrl: string; eligibility: string;
 };
 type SearchResults = {
-  artists: Artist[]; posts: SearchItem[]; media: SearchItem[];
+  artists: Artist[]; posts: SearchItem[]; media: SearchItem[]; comments: SearchItem[];
   events: EventItem[]; opportunities: OpportunityItem[];
 };
-type Kind = "all" | "people" | "posts" | "media" | "events" | "opportunities";
+type Kind = "all" | "people" | "posts" | "media" | "comments" | "events" | "opportunities";
 type TrendingTag = { tag: string; count: number; href: string };
 type HashtagData = { tag: string; total: number; items: { id: string; kind: string; title: string; author: string; description: string; imageUrl: string; createdAt: string | null; href: string }[] };
 
 const emptyResults: SearchResults = {
-  artists: [], posts: [], media: [], events: [], opportunities: [],
+  artists: [], posts: [], media: [], comments: [], events: [], opportunities: [],
 };
 const tabs: { id: Kind; label: string }[] = [
   { id: "all", label: "Tudo" }, { id: "people", label: "Pessoas" },
   { id: "posts", label: "Publicações" }, { id: "media", label: "Música e vídeo" },
-  { id: "events", label: "Eventos" }, { id: "opportunities", label: "Oportunidades" },
+  { id: "comments", label: "Comentários" }, { id: "events", label: "Eventos" }, { id: "opportunities", label: "Oportunidades" },
 ];
 const dateLabel = (value: string | null) => value
   ? new Intl.DateTimeFormat("pt-AO", { dateStyle: "medium", timeZone: "Africa/Luanda" }).format(new Date(value))
@@ -110,6 +110,7 @@ export default function SearchExperience({ initialQuery }: { initialQuery: strin
             artists: data.artists ?? [],
             posts: data.posts ?? [],
             media: data.media ?? [],
+            comments: data.comments ?? [],
             events: data.events ?? [],
             opportunities: data.opportunities ?? [],
           });
@@ -128,11 +129,12 @@ export default function SearchExperience({ initialQuery }: { initialQuery: strin
   }, [query]);
 
   const hashtagQuery = query.trim().startsWith("#");
-  const count = results.artists.length + results.posts.length + results.media.length +
+  const count = results.artists.length + results.posts.length + results.media.length + results.comments.length +
     results.events.length + results.opportunities.length;
   const shown = kind === "people" ? results.artists.length
     : kind === "posts" ? results.posts.length
     : kind === "media" ? results.media.length
+    : kind === "comments" ? results.comments.length
     : kind === "events" ? results.events.length
     : kind === "opportunities" ? results.opportunities.length
     : count;
@@ -141,6 +143,7 @@ export default function SearchExperience({ initialQuery }: { initialQuery: strin
     artists: kind === "all" || kind === "people",
     posts: kind === "all" || kind === "posts",
     media: kind === "all" || kind === "media",
+    comments: kind === "all" || kind === "comments",
     events: kind === "all" || kind === "events",
     opportunities: kind === "all" || kind === "opportunities",
   }), [kind]);
@@ -205,6 +208,9 @@ export default function SearchExperience({ initialQuery }: { initialQuery: strin
                 {show.media && results.media.length > 0 && <section><h2>Música e vídeo <small>{results.media.length}</small></h2><div className="cl-search-content">{results.media.map(item => <Link className="cl-search-result" key={item.id} href={item.href}>
                   {item.imageUrl && <Image src={item.imageUrl} alt="" width={76} height={64} unoptimized/>}
                   <span><small>{typeLabel(item.type)} · {item.genre}</small><strong>{item.title}</strong><span>{item.artist}{item.description ? " · " + item.description.slice(0, 100) : ""}</span></span><b>↗</b>
+                </Link>)}</div></section>}
+                {show.comments && results.comments.length > 0 && <section><h2>Comentários <small>{results.comments.length}</small></h2><div className="cl-search-content">{results.comments.map(item => <Link className="cl-search-result" key={item.id} href={item.href}>
+                  <span><small>COMENTÁRIO · {item.artist}</small><strong>{item.title || "Comentário"}</strong><span>{item.description}</span></span><b>↗</b>
                 </Link>)}</div></section>}
                 {show.events && results.events.length > 0 && <section><h2>Eventos <small>{results.events.length}</small></h2><div className="cl-search-content">{results.events.map(item => <article className="cl-search-result" key={item.id}><span><small>{item.category} · {item.municipality}</small><strong>{item.title}</strong><span>{item.organizer} · {item.venue} {dateLabel(item.startsAt)}</span></span>{item.registrationUrl?.startsWith("https://") && <a href={item.registrationUrl} target="_blank" rel="noreferrer">Inscrição ↗</a>}</article>)}</div></section>}
                 {show.opportunities && results.opportunities.length > 0 && <section><h2>Oportunidades <small>{results.opportunities.length}</small></h2><div className="cl-search-content">{results.opportunities.map(item => <article className="cl-search-result" key={item.id}><span><small>{item.category} · {item.location}</small><strong>{item.title}</strong><span>{item.description.slice(0, 150)}{item.deadline ? " · Prazo: " + dateLabel(item.deadline) : ""}</span></span>{item.applicationUrl?.startsWith("https://") && <a href={item.applicationUrl} target="_blank" rel="noreferrer">Candidatura ↗</a>}</article>)}</div></section>}
