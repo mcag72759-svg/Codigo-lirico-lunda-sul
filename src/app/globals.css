@@ -1278,5 +1278,5 @@ button:disabled{cursor:wait;opacity:.65}
   body:has(.social-network-page),body:has(.messages-page){padding-bottom:88px}
 }
 @media(max-width:440px){.social-discover-link{font-size:8px}.social-post-author-actions{gap:5px}.social-post .community-follow{padding:7px 8px;font-size:8px}.social-reaction-picker{gap:2px}.reaction-button{gap:3px}}
-@media(max-width:860px){.cl-mobile-nav{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:860px){.cl-mobile-nav{grid-template-columns:repeat(5,minmax(0,1fr))}body:has(.social-network-page),body:has(.messages-page){padding-bottom:88px}}
 @media(prefers-reduced-motion:reduce){.reaction-button,.social-sidebar-nav a{transition:none!important}.reaction-button.is-active{animation:none!important}}

@@ -122,7 +122,7 @@ export default function AppShell() {
     { href: "/explorar", label: "Explorar", icon: "⌕" },
     { href: "/artista", label: "Criar", icon: "+" },
     { href: "/mensagens", label: "Mensagens", icon: "✉" },
-    { href: "/artista", label: "Estúdio", icon: "◉" },
+    { href: "/notificacoes", label: "Alertas", icon: "♢" },
   ];
 
   return (
