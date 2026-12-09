@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import FounderSocialLinks from "@/components/founder-social-links";
 import HashtagText from "@/components/hashtag-text";
+import { extractHashtags } from "@/lib/hashtags";
 import { getPublicDownloadUrl } from "@/lib/downloads";
 import { upload } from "@vercel/blob/client";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -78,6 +79,7 @@ export default function CommunityPage(){
   const [message,setMessage]=useState("");
   const [reactionPickerFor,setReactionPickerFor]=useState<string|null>(null);
   const [postMenuFor,setPostMenuFor]=useState<string|null>(null);
+  const composerHashtags=extractHashtags(body);
   const [feedOrder,setFeedOrder]=useState<"recent"|"popular"|"following">("recent");
 
   const refresh=useCallback(async()=>{
@@ -297,7 +299,9 @@ const visiblePosts=[...posts]
             <label>Tipo de publicação<select value={postType} onChange={e=>setPostType(e.target.value)}><option value="general">Publicação geral</option><option value="text">Texto</option><option value="music">Música</option><option value="video">Vídeo</option><option value="poetry">Poesia</option><option value="flyer">Panfleto / cartaz</option><option value="opportunity">Oportunidade</option><option value="event">Evento</option><option value="partnership">Parceria</option><option value="link">Ligação externa</option><option value="advertisement">Anúncio</option><option value="gallery">Fotografia / galeria</option></select></label>
             <label>Título<input value={postTitle} onChange={e=>setPostTitle(e.target.value)} maxLength={160} placeholder="Dá um título à tua publicação"/></label>
             <textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={5000} rows={4} placeholder="Em que estás a pensar?"></textarea>
-            <div className="community-hashtag-hint"><span>Escreve <strong>#Assunto</strong> no texto. As hashtags ficam clicáveis e ajudam outros membros a descobrir a publicação.</span><Link href="/hashtags">Explorar temas ↗</Link></div>
+            <div className="community-hashtag-hint"><span>Escreve <strong>#Assunto</strong> no texto. As hashtags ficam clicáveis e ajudam outros membros a descobrir a publicação.</span><Link href="/hashtags">Explorar temas ↗</Link>
+              {composerHashtags.length>0&&<div className="community-hashtag-preview"><small>Temas detectados</small>{composerHashtags.map(tag=><Link key={tag} href={"/hashtags/"+encodeURIComponent(tag)}>#{tag}</Link>)}</div>}
+            </div>
             <div className="community-composer-tools">
               <label className="community-file-label">Anexar imagem, áudio ou vídeo<input type="file" accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,audio/wav,audio/x-wav,audio/ogg,video/mp4,video/webm" onChange={e=>setFile(e.target.files?.[0]??null)}/><span>{file?file.name:"Escolher ficheiro · até 200 MB"}</span></label>
               <label className="community-visibility">Visibilidade<select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Público</option><option value="followers">Só seguidores</option></select></label>
@@ -345,7 +349,7 @@ const visiblePosts=[...posts]
               {post.status!=="approved"?<span className="community-status">{post.status==="pending"?"A aguardar revisão":post.scheduledAt?"Agendado":"Não aprovado"}</span>:<div className="social-post-menu-wrap"><button className="social-post-menu-trigger" type="button" aria-label={"Mais opções para a publicação de "+post.author} aria-haspopup="menu" aria-expanded={postMenuFor===post.id} onClick={()=>setPostMenuFor(current=>current===post.id?null:post.id)}>⋯</button>{postMenuFor===post.id&&<div className="social-post-menu" role="menu"><button type="button" role="menuitem" onClick={()=>{void sharePost(post);setPostMenuFor(null);}}>Partilhar publicação</button><Link role="menuitem" href={"/mensagens?to="+encodeURIComponent(post.authorId)} onClick={()=>setPostMenuFor(null)}>Enviar mensagem</Link>{!post.isMine&&<button type="button" role="menuitem" onClick={()=>{void follow(post.authorId);setPostMenuFor(null);}}>{post.isFollowing?"Deixar de seguir":"Seguir"} {post.author}</button>}{artist&&!post.isMine&&<button type="button" role="menuitem" className="is-danger" onClick={()=>{void report(post.id);setPostMenuFor(null);}}>Denunciar publicação</button>}</div>}</div>}
             </div>
             <div className="community-content-label">{categoryLabels[post.contentType]??post.contentType}</div>
-            {post.title&&<h3 className="community-post-title">{post.title}</h3>}
+            {post.title&&<h3 className="community-post-title"><HashtagText text={post.title}/></h3>}
             {post.body&&<p className="community-post-body"><HashtagText text={post.body}/></p>}
             {post.externalUrl&&<a className="community-ticket-link" href={post.externalUrl} target="_blank" rel="noreferrer">Abrir ligação externa ↗</a>}
             {post.location&&<p className="community-event-meta">{post.eventStartsAt?dateLabel(post.eventStartsAt)+" · ":""}{post.location}{post.organizer?" · "+post.organizer:""}</p>}
