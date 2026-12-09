@@ -579,7 +579,7 @@ const visiblePosts=[...posts]
                   onContextMenu={event=>event.preventDefault()} disabled={busy}>
                   <span className="reaction-emoji" aria-hidden="true">{reactionOptions.find(option=>option.value===post.myReaction)?.emoji??"👍"}</span>
                 </button>
-                {reactionPickerFor===post.id&&<div className={"reaction-menu"+(reactionPickerPlacement==="bottom"?" is-below":"")} role="group" aria-label="Escolher reacção">{reactionOptions.map(option=><button key={option.value} type="button" title={option.label} aria-label={option.label} onClick={()=>{void react(post.id,option.value);setReactionPickerFor(null);if(typeof navigator!=="undefined"&&"vibrate" in navigator)navigator.vibrate(10);}}>{option.emoji}</button>)}</div>}
+                {reactionPickerFor===post.id&&<div className={"reaction-menu"+(reactionPickerPlacement==="bottom"?" is-below":"")} role="group" aria-label="Escolher reacção">{reactionOptions.map(option=><button key={option.value} type="button" title={option.label} aria-label={option.label} onClick={()=>{void react(post.id,option.value);setReactionPickerFor(null);}}>{option.emoji}</button>)}</div>}
               </div>
               <button className="social-comment-action" type="button" onClick={()=>toggleComments(post.id)} aria-label="Comentar" aria-expanded={Boolean(expanded[post.id])}><span aria-hidden="true">▢</span></button>
               <button className="social-share-action" type="button" onClick={()=>void sharePost(post)} aria-label="Partilhar"><span aria-hidden="true">↗</span></button>
