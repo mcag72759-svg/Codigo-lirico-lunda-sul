@@ -57,6 +57,16 @@ export async function GET() {
     ))
     .orderBy(desc(communityPosts.createdAt)).limit(40);
 
+  const [totalPublicRow] = await db.select({ total: count() }).from(communityPosts)
+    .innerJoin(artistApplications, eq(communityPosts.authorId, artistApplications.id))
+    .where(and(
+      eq(communityPosts.status, "approved"),
+      or(isNull(communityPosts.scheduledAt), lte(communityPosts.scheduledAt, now)),
+      visibility,
+      ...(blockedIds.length ? [notInArray(communityPosts.authorId, blockedIds)] : []),
+      eq(artistApplications.status, "approved"),
+    ));
+
   const ownScheduled = artist
     ? await db.select({
         id: communityPosts.id, authorId: communityPosts.authorId, title: communityPosts.title,
@@ -80,6 +90,7 @@ export async function GET() {
   const ids = posts.map(post => post.id);
   const base = {
     authenticated: Boolean(actorId),
+    totalPosts: Number(totalPublicRow?.total ?? 0),
     artist: artist ? { stageName: artist.stageName, applicationId: artist.applicationId } : null,
     admin: !artist && admin ? { displayName: admin.displayName, id: admin.id, role: admin.role } : null,
   };
