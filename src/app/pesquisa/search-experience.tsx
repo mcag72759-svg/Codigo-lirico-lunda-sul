@@ -72,8 +72,8 @@ export default function SearchExperience({ initialQuery }: { initialQuery: strin
       artists: artists.filter(item => matches([item.stageName, item.headline, item.municipality, item.genre, item.bio])),
       posts: items.filter(item => matches([item.title, item.artist, item.genre, item.description])),
       media: items.filter(item =>
-        (item.type === "music" || item.type === "video" || item.type === "podcast" ||
-          item.audioUrl?.toLowerCase().match(/\.(mp3|m4a|wav|ogg|mp4|webm)(\?|$)/))
+        (["music", "video", "podcast"].includes(item.type) ||
+          Boolean(item.audioUrl && /\.(mp3|m4a|wav|ogg|mp4|webm)(\?|$)/i.test(item.audioUrl)))
         && matches([item.title, item.artist, item.genre, item.description])),
       events: events.filter(item => matches([item.title, item.category, item.municipality, item.venue, item.organizer, item.description])),
       opportunities: opportunities.filter(item => matches([item.title, item.category, item.location, item.description])),
@@ -123,7 +123,7 @@ export default function SearchExperience({ initialQuery }: { initialQuery: strin
           <span className="cl-search-avatar">{person.photoUrl ? <Image src={person.photoUrl} alt="" width={56} height={56} unoptimized/> : person.stageName.slice(0,2).toUpperCase()}</span>
           <span><strong>{person.stageName}</strong><small>{[person.genre, person.municipality].filter(Boolean).join(" · ") || person.headline || "Perfil da comunidade"}</small></span><b>↗</b>
         </Link>)}</div></section>}
-        {(kind === "all" || kind === "posts" || kind === "media") && (kind === "media" ? filtered.media : filtered.posts).length > 0 && <section><h2>{kind === "media" ? "Música e vídeo" : "Publicações"} <small>{(kind === "media" ? filtered.media : filtered.posts).length}</small></h2><div className="cl-search-content">{(kind === "media" ? filtered.media : filtered.posts).map(item => <Link className="cl-search-result" key={item.id} href={item.authorId ? "/perfil/" + item.authorId : "/explorar?publicacao=" + encodeURIComponent(item.id) + "#publication-" + encodeURIComponent(item.id)}>
+        {(kind === "all" || kind === "posts" || kind === "media") && (kind === "media" ? filtered.media : filtered.posts).length > 0 && <section><h2>{kind === "media" ? "Música e vídeo" : "Publicações"} <small>{(kind === "media" ? filtered.media : filtered.posts).length}</small></h2><div className="cl-search-content">{(kind === "media" ? filtered.media : filtered.posts).map(item => <Link className="cl-search-result" key={item.id} href={item.authorId && artists.some(person => person.id === item.authorId) ? "/perfil/" + item.authorId : "/explorar?publicacao=" + encodeURIComponent(item.id) + "#publication-" + encodeURIComponent(item.id)}>
           {item.imageUrl && <Image src={item.imageUrl} alt="" width={76} height={64} unoptimized/>}
           <span><small>{item.type === "music" ? "MÚSICA" : item.type === "video" ? "VÍDEO" : item.type.toUpperCase()} · {item.genre}</small><strong>{item.title}</strong><span>{item.artist}{item.description ? " · " + item.description.slice(0, 100) : ""}</span></span><b>↗</b>
         </Link>)}</div></section>}
