@@ -8,6 +8,7 @@ import { PROFILE_ROLE_LABELS, profileTypeLabel, type ProfileType } from "@/lib/p
 type ArtistProfile = {
   id: string;
   stageName: string;
+  headline: string;
   municipality: string;
   genre: string;
   bio: string;
@@ -301,7 +302,7 @@ export default function ArtistProfileView({
               <div>
                 <span className="artist-profile-type-badge">{typeLabel}</span>
                 <h1>{artist.stageName}</h1>
-                <p>{[artist.profileType === "artist" ? artist.genre : roleTags[0], artist.municipality].filter(Boolean).join(" · ")}</p>
+                <p>{artist.headline || [artist.profileType === "artist" ? artist.genre : roleTags[0], artist.municipality].filter(Boolean).join(" · ")}</p>
               </div>
               <div className="artist-profile-actions">
                 {isOwner
@@ -367,6 +368,7 @@ export default function ArtistProfileView({
             ? <section className="artist-profile-info-card artist-profile-about-panel">
                 <span className="artist-profile-section-kicker">APRESENTAÇÃO COMPLETA</span>
                 <h2>{artist.stageName}</h2>
+                {artist.headline && <p className="artist-profile-headline-about">{artist.headline}</p>}
                 <p>{artist.bio || "Ainda não foi adicionada uma apresentação."}</p>
                 <dl>
                   {artist.municipality && <div><dt>Município</dt><dd>{artist.municipality}</dd></div>}

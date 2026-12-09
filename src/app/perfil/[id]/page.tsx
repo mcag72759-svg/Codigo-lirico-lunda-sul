@@ -22,6 +22,7 @@ export default async function PublicArtistProfilePage({ params }: PageProps) {
     db.select({
       id: artistApplications.id,
       stageName: artistApplications.stageName,
+      headline: artistApplications.headline,
       municipality: artistApplications.municipality,
       genre: artistApplications.genre,
       bio: artistApplications.bio,
