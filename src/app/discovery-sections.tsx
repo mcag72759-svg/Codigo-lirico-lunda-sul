@@ -10,7 +10,8 @@ type DiscoveryData = {
   opportunities: { id:string; title:string; category:string; location:string; deadline:string|null; eligibility:string; description:string; applicationUrl:string; sourceUrl:string }[];
 };
 const dateLabel=(value:string|null)=>value?new Intl.DateTimeFormat("pt-AO",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Luanda"}).format(new Date(value)):"Data a confirmar";
-const safeLink=(value:string)=>{try{const u=new URL(value);return u.protocol==="https:"?u.toString():""}catch{return ""}};\nconst typeLabel=(a:DiscoveryData["artists"][number])=>a.profileType==="member"||a.accountType==="membro"?"Membro da comunidade":a.profileType==="professional"?"Profissional cultural":a.profileType==="organization"?"Organização / estúdio":a.genre||"Artista / criador";
+const safeLink=(value:string)=>{try{const u=new URL(value);return u.protocol==="https:"?u.toString():""}catch{return ""}};
+const typeLabel=(a:DiscoveryData["artists"][number])=>a.profileType==="member"||a.accountType==="membro"?"Membro da comunidade":a.profileType==="professional"?"Profissional cultural":a.profileType==="organization"?"Organização / estúdio":a.genre||"Artista / criador";
 
 export default function DiscoverySections(){
   const [data,setData]=useState<DiscoveryData|null>(null);

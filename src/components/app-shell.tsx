@@ -239,7 +239,7 @@ export default function AppShell() {
                   aria-current={active && !create ? "page" : undefined}
                 >
                   <span aria-hidden="true">{item.icon}</span>
-                  <small>{item.label}</small>{item.label === "Mensagens" && unreadMessages > 0 && <i className="cl-nav-count">{unreadMessages > 99 ? "99+" : unreadMessages}</i>}
+                  <small>{item.label === "Publicar" && !viewer ? "Registar" : item.label}</small>{item.label === "Mensagens" && unreadMessages > 0 && <i className="cl-nav-count">{unreadMessages > 99 ? "99+" : unreadMessages}</i>}
                 </Link>
               );
             })}

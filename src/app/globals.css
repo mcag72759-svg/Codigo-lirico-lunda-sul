@@ -1701,3 +1701,6 @@ body:has(.social-network-page) .cl-main-nav{display:none}
   .artist-profile-featured-grid{grid-template-columns:1fr}
   .artist-profile-featured-media{aspect-ratio:1.9}
 }
+
+.cl-header-login-link{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;border:1px solid rgba(255,255,255,.16);border-radius:8px;color:#d9e1e6;font-size:10px;font-weight:750;text-decoration:none}
+.cl-header-login-link:hover{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.055)}
