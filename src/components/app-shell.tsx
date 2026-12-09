@@ -188,7 +188,7 @@ export default function AppShell() {
               const create = item.label === "Criar";
               return (
                 <Link
-                  key={item.href}
+                  key={item.label}
                   href={item.href}
                   className={(active ? "active" : "") + (create ? " cl-mobile-create" : "")}
                   aria-current={active && !create ? "page" : undefined}
