@@ -1709,7 +1709,7 @@ body:has(.social-network-page) .cl-main-nav{display:none}
 
 
 /* Pesquisa social: função própria, teclado no campo principal e resultados por categoria. */
-.cl-search-page{width:min(100% - 32px,1040px);margin:42px auto 100px;color:var(--text,#edf0f2)}
+.cl-search-page{width:min(calc(100% - 32px),1040px);margin:42px auto 100px;color:var(--text,#edf0f2)}
 .cl-search-heading{max-width:720px;margin:0 auto 26px}
 .cl-search-back{display:inline-flex;margin-bottom:28px;color:#aeb7bd;font-size:13px;text-decoration:none}
 .cl-search-eyebrow{display:block;color:#bd7980;font-size:10px;font-weight:850;letter-spacing:.18em}
