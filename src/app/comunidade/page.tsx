@@ -17,8 +17,6 @@ type Post={
   reactionCount:number;commentCount:number;viewCount:number;myReaction:string|null;isMine:boolean;isFollowing:boolean;
 };
 type Comment={id:string;body:string;createdAt:string;authorId:string;author:string;photoUrl:string};
-type Conversation={id:string;artist:{id:string;stageName:string;municipality:string;photoUrl:string};updatedAt:string;latestMessage:{body:string;createdAt:string;senderId:string;isMine:boolean}|null;unreadCount:number};
-type DirectMessage={id:number;body:string;createdAt:string;senderId:string;sender:string;isMine:boolean;readAt:string|null};
 const dateLabel=(raw:string)=>new Intl.DateTimeFormat("pt-AO",{dateStyle:"medium",timeStyle:"short"}).format(new Date(raw));
 const categoryLabels:Record<string,string>={text:"Texto",music:"Música",video:"Vídeo",poetry:"Poesia",event:"Evento",organization:"Organização",partnership:"Parceria",announcement:"Anúncio",article:"Artigo",gallery:"Fotografia / galeria",flyer:"Panfleto / cartaz",opportunity:"Oportunidade",link:"Ligação externa",advertisement:"Anúncio",general:"Partilha"};
 const reactionOptions=[
@@ -77,7 +75,7 @@ export default function CommunityPage(){
     setArtist(data.artist??null);setAdminViewer(data.admin??null);setPosts(data.posts??[]);
   },[]);
 
-useCallback((id:string,total:number)=>{
+const updatePostViews=useCallback((id:string,total:number)=>{
     setPosts(current=>current.map(post=>post.id===id?{...post,viewCount:total}:post));
   },[]);
 
@@ -89,7 +87,6 @@ useCallback((id:string,total:number)=>{
         if(!active)return;
         if(!response.ok)throw new Error(data.error??"Não foi possível carregar a comunidade.");
         setArtist(data.artist??null);setAdminViewer(data.admin??null);setPosts(data.posts??[]);
-        if(data.artist)refreshInbox().catch(()=>{});
       })
       .catch(error=>{if(active)setMessage(error instanceof Error?error.message:"Erro ao carregar a comunidade.");})
       .finally(()=>{if(active)setLoaded(true);});
@@ -102,11 +99,12 @@ useCallback((id:string,total:number)=>{
   },[]);
 
 
+  async function login(event:FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setMessage("");
     try{
       const response=await fetch("/api/artist/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone,password})});
       const data=await response.json();if(!response.ok)throw new Error(data.error??"Não foi possível iniciar sessão.");
-      setPassword("");await refresh();await refreshInbox();setMessage("Sessão iniciada. Já podes participar na comunidade.");
+      setPassword("");await refresh();setMessage("Sessão iniciada. Já podes participar na comunidade.");
     }catch(error){setMessage(error instanceof Error?error.message:"Erro ao entrar.");}
     finally{setBusy(false);}
   }
@@ -115,7 +113,7 @@ useCallback((id:string,total:number)=>{
     setBusy(true);
     try{
       await fetch(artist?"/api/artist/session":"/api/admin/session",{method:"DELETE",credentials:"same-origin"});
-      setArtist(null);setAdminViewer(null);messageTargetOpened.current=null;setComments({});setConversations([]);setActiveThread(null);setDirectMessages([]);setInboxOpen(false);
+      setArtist(null);setAdminViewer(null);setComments({});setExpanded({});
       setMessage("Sessão terminada.");
     }finally{setBusy(false);}
     await refresh().catch(()=>{});
@@ -166,6 +164,7 @@ useCallback((id:string,total:number)=>{
   }
 
 
+  async function follow(artistId:string){
     if(!artist&&!adminViewer){setMessage("Inicia sessão para seguir perfis.");return;}
     setBusy(true);
     try{
@@ -176,17 +175,7 @@ useCallback((id:string,total:number)=>{
     finally{setBusy(false);}
   }
 
-  async function openInbox(){
-    if(!artist&&!adminViewer){setMessage("Inicia sessão para consultar as mensagens.");return;}
-    window.location.assign("/mensagens");
-  }
-
-  async function openThread(person:{id:string;stageName:string;municipality?:string;photoUrl?:string}){
-    if(!artist&&!adminViewer){setMessage("Inicia sessão para enviar mensagens.");return;}
-    window.location.assign("/mensagens?to="+encodeURIComponent(person.id));
-  }
-
-
+  async function toggleComments(postId:string){
     const next=!expanded[postId];setExpanded(current=>({...current,[postId]:next}));
     if(next&&!comments[postId]){
       try{
