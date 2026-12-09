@@ -8,13 +8,13 @@ import { upload } from "@vercel/blob/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
-type Artist={stageName:string;applicationId:string};
+type Artist={stageName:string;applicationId:string;photoUrl:string;profileType:string};
 type AdminViewer={id:string;displayName:string;role:string};
 type Post={
   id:string;authorId:string;title:string;contentType:string;body:string;externalUrl:string;mediaUrl:string;mediaType:string;
   location:string;organizer:string;eventStartsAt:string|null;ticketPrice:string;ticketUrl:string;
   scheduledAt:string|null;visibility:string;status:string;createdAt:string;
-  author:string;municipality:string;genre:string;photoUrl:string;
+  author:string;municipality:string;genre:string;photoUrl:string;profileType:string;
   reactionCount:number;reactionSummary:{reaction:string;count:number}[];commentCount:number;viewCount:number;myReaction:string|null;isMine:boolean;isFollowing:boolean;
 };
 type Comment={id:string;body:string;createdAt:string;authorId:string;author:string;photoUrl:string};
@@ -110,6 +110,13 @@ const updatePostViews=useCallback((id:string,total:number)=>{
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search);
     if(params.get("inbox")==="1") window.location.replace("/mensagens");
+    if(params.get("composer")==="1"){
+      setComposerExpanded(true);
+      window.setTimeout(()=>document.querySelector(".social-composer-shell")?.scrollIntoView({behavior:"smooth",block:"center"}),80);
+      params.delete("composer");
+      const query=params.toString();
+      window.history.replaceState(null,"",window.location.pathname+(query?"?"+query:"")+window.location.hash);
+    }
   },[]);
 
   useEffect(()=>{
@@ -268,7 +275,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
         {artist ? <section className="social-composer-shell">
           {!composerExpanded ? <div className="social-composer-collapsed">
             <div className="social-composer-top">
-              <div className="community-avatar social-user-avatar">{artist.stageName.slice(0,2).toUpperCase()}</div>
+              <div className="community-avatar social-user-avatar">{artist.photoUrl ? <Image src={artist.photoUrl} alt="" width={42} height={42} unoptimized/> : artist.stageName.slice(0,2).toUpperCase()}</div>
               <button type="button" className="social-quick-input" onClick={()=>setComposerExpanded(true)}>Em que estás a pensar, {artist.stageName}?</button>
             </div>
             <div className="social-composer-quick-actions">
@@ -279,7 +286,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
             </div>
           </div> : <form className="community-composer social-composer" onSubmit={submitPost}>
             <div className="social-composer-top">
-              <div className="community-avatar social-user-avatar">{artist.stageName.slice(0,2).toUpperCase()}</div>
+              <div className="community-avatar social-user-avatar">{artist.photoUrl ? <Image src={artist.photoUrl} alt="" width={42} height={42} unoptimized/> : artist.stageName.slice(0,2).toUpperCase()}</div>
               <div><strong>Criar publicação</strong><small>Partilha algo com a comunidade.</small></div>
               <button className="social-composer-close" type="button" onClick={()=>setComposerExpanded(false)} aria-label="Fechar criação">×</button>
             </div>
@@ -325,7 +332,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
             <PostViewTracker postId={post.id} onViewed={updatePostViews}/>
             <div className="community-post-head social-post-head">
               <div className="community-avatar">{post.photoUrl ? <Image src={post.photoUrl} alt="" width={42} height={42} unoptimized/> : post.author.slice(0,2).toUpperCase()}</div>
-              <div className="community-author"><strong><Link className="social-author-profile-link" href={"/perfil/"+post.authorId}>{post.author}</Link></strong><span>{post.municipality} · {post.genre}</span><small>{dateLabel(post.createdAt)} · {post.visibility==="followers"?"Seguidores":"Público"}</small></div>
+              <div className="community-author"><strong><Link className="social-author-profile-link" href={"/perfil/"+post.authorId}>{post.author}</Link></strong><span>{post.profileType === "member" ? "Membro da comunidade" : post.profileType === "professional" ? "Profissional cultural" : post.profileType === "organization" ? "Organização / estúdio" : [post.genre, post.municipality].filter(Boolean).join(" · ")}</span><small>{dateLabel(post.createdAt)} · {post.visibility==="followers"?"Seguidores":"Público"}</small></div>
               {post.status!=="approved"?<span className="community-status">{post.status==="pending"?"A aguardar revisão":post.scheduledAt?"Agendado":"Não aprovado"}</span>:<div className="social-post-menu-wrap"><button className="social-post-menu-trigger" type="button" aria-label={"Mais opções para a publicação de "+post.author} aria-haspopup="menu" aria-expanded={postMenuFor===post.id} onClick={()=>setPostMenuFor(current=>current===post.id?null:post.id)}>⋯</button>{postMenuFor===post.id&&<div className="social-post-menu" role="menu"><button type="button" role="menuitem" onClick={()=>{void sharePost(post);setPostMenuFor(null);}}>Partilhar publicação</button><Link role="menuitem" href={"/mensagens?to="+encodeURIComponent(post.authorId)} onClick={()=>setPostMenuFor(null)}>Enviar mensagem</Link>{!post.isMine&&<button type="button" role="menuitem" onClick={()=>{void follow(post.authorId);setPostMenuFor(null);}}>{post.isFollowing?"Deixar de seguir":"Seguir"} {post.author}</button>}{artist&&!post.isMine&&<button type="button" role="menuitem" className="is-danger" onClick={()=>{void report(post.id);setPostMenuFor(null);}}>Denunciar publicação</button>}</div>}</div>}
             </div>
             <div className="community-content-label">{categoryLabels[post.contentType]??post.contentType}</div>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import NotificationBell from "@/components/notification-bell";
@@ -19,6 +20,23 @@ export default function AppShell() {
   const [isIos, setIsIos] = useState(false);
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const [viewer, setViewer] = useState<{ applicationId:string; stageName:string; photoUrl:string } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/artist/session", { credentials: "same-origin", cache: "no-store" })
+      .then(response => response.json())
+      .then(data => {
+        if (!alive) return;
+        setViewer(data.authenticated && data.artist ? {
+          applicationId: data.artist.applicationId,
+          stageName: data.artist.stageName,
+          photoUrl: data.artist.photoUrl ?? "",
+        } : null);
+      })
+      .catch(() => { if (alive) setViewer(null); });
+    return () => { alive = false; };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -145,7 +163,7 @@ export default function AppShell() {
   const mobileNavigation = [
     { href: "/comunidade", label: "Início", icon: "⌂" },
     { href: "/explorar", label: "Explorar", icon: "⌕" },
-    { href: "/artista", label: "Criar", icon: "+" },
+    { href: "/comunidade?composer=1", label: "Publicar", icon: "+" },
     { href: "/mensagens", label: "Mensagens", icon: "✉" },
     { href: "/menu", label: "Menu", icon: "☰" },
   ];
@@ -187,7 +205,7 @@ export default function AppShell() {
                 <div className="cl-header-notifications">
                   <NotificationBell />
                 </div>
-                <Link className="cl-create-link" href="/artista">Criar <span aria-hidden="true">＋</span></Link>
+                {viewer && <Link className="cl-profile-link" href={"/perfil/" + viewer.applicationId} aria-label={"Abrir perfil de " + viewer.stageName}><span>{viewer.photoUrl ? <Image src={viewer.photoUrl} alt="" width={32} height={32} unoptimized/> : viewer.stageName.slice(0,2).toUpperCase()}</span><small>Perfil</small></Link>}\n                <Link className="cl-create-link" href="/comunidade?composer=1">Publicar <span aria-hidden="true">＋</span></Link>
               </div>
             </div>
           </header>
