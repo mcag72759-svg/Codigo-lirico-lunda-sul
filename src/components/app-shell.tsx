@@ -201,7 +201,7 @@ export default function AppShell() {
               </nav>
 
               <div className="cl-header-tools">
-                <Link className="cl-tool-link cl-search-top-link" href="/explorar" aria-label="Pesquisar artistas e conteúdos"><span aria-hidden="true">⌕</span><small>Pesquisar</small></Link>
+                <Link className="cl-tool-link cl-search-top-link" href="/pesquisa" aria-label="Pesquisar artistas e conteúdos"><span aria-hidden="true">⌕</span><small>Pesquisar</small></Link>
                 <div className="cl-header-notifications">
                   <NotificationBell />
                 </div>
