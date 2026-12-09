@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import FounderSocialLinks from "@/components/founder-social-links";
+import HashtagText from "@/components/hashtag-text";
 import { getPublicDownloadUrl } from "@/lib/downloads";
 import { upload } from "@vercel/blob/client";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -77,6 +78,7 @@ export default function CommunityPage(){
   const [message,setMessage]=useState("");
   const [reactionPickerFor,setReactionPickerFor]=useState<string|null>(null);
   const [postMenuFor,setPostMenuFor]=useState<string|null>(null);
+  const [feedOrder,setFeedOrder]=useState<"recent"|"popular"|"following">("recent");
 
   const refresh=useCallback(async()=>{
     const response=await fetch("/api/community/feed",{credentials:"same-origin",cache:"no-store"});
@@ -85,7 +87,13 @@ export default function CommunityPage(){
     setArtist(data.artist??null);setAdminViewer(data.admin??null);setPosts(data.posts??[]);setTotalPosts(Number(data.totalPosts??0));
   },[]);
 
-const updatePostViews=useCallback((id:string,total:number)=>{
+const visiblePosts=[...posts]
+    .filter(post=>feedOrder!=="following"||post.isFollowing||post.isMine)
+    .sort((a,b)=>feedOrder==="popular"
+      ? (b.reactionCount*2+b.commentCount*3+b.viewCount)-(a.reactionCount*2+a.commentCount*3+a.viewCount)
+      : b.createdAt.localeCompare(a.createdAt));
+
+  const updatePostViews=useCallback((id:string,total:number)=>{
     setPosts(current=>current.map(post=>post.id===id?{...post,viewCount:total}:post));
   },[]);
 
@@ -289,6 +297,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
             <label>Tipo de publicação<select value={postType} onChange={e=>setPostType(e.target.value)}><option value="general">Publicação geral</option><option value="text">Texto</option><option value="music">Música</option><option value="video">Vídeo</option><option value="poetry">Poesia</option><option value="flyer">Panfleto / cartaz</option><option value="opportunity">Oportunidade</option><option value="event">Evento</option><option value="partnership">Parceria</option><option value="link">Ligação externa</option><option value="advertisement">Anúncio</option><option value="gallery">Fotografia / galeria</option></select></label>
             <label>Título<input value={postTitle} onChange={e=>setPostTitle(e.target.value)} maxLength={160} placeholder="Dá um título à tua publicação"/></label>
             <textarea value={body} onChange={e=>setBody(e.target.value)} maxLength={5000} rows={4} placeholder="Em que estás a pensar?"></textarea>
+            <div className="community-hashtag-hint"><span>Escreve <strong>#Assunto</strong> no texto. As hashtags ficam clicáveis e ajudam outros membros a descobrir a publicação.</span><Link href="/hashtags">Explorar temas ↗</Link></div>
             <div className="community-composer-tools">
               <label className="community-file-label">Anexar imagem, áudio ou vídeo<input type="file" accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,audio/wav,audio/x-wav,audio/ogg,video/mp4,video/webm" onChange={e=>setFile(e.target.files?.[0]??null)}/><span>{file?file.name:"Escolher ficheiro · até 200 MB"}</span></label>
               <label className="community-visibility">Visibilidade<select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Público</option><option value="followers">Só seguidores</option></select></label>
@@ -323,8 +332,12 @@ const updatePostViews=useCallback((id:string,total:number)=>{
         </section>}
 
         <section className="community-feed social-feed">
-          <div className="community-feed-heading social-feed-heading"><h2>Publicações</h2></div>
-          {!loaded?<p className="latest-empty social-empty">A carregar publicações…</p>:posts.length===0?<div className="social-empty-state"><span>✦</span><strong>O início ainda está tranquilo.</strong><p>As primeiras partilhas dos criadores vão aparecer aqui.</p></div>:posts.map(post=><article className="community-post social-post" id={post.id} key={post.id}>
+          <div className="community-feed-heading social-feed-heading"><h2>Publicações</h2><div className="community-feed-sort" aria-label="Ordenar publicações">
+            <button type="button" className={feedOrder==="recent"?"active":""} aria-pressed={feedOrder==="recent"} onClick={()=>setFeedOrder("recent")}>Recentes</button>
+            <button type="button" className={feedOrder==="popular"?"active":""} aria-pressed={feedOrder==="popular"} onClick={()=>setFeedOrder("popular")}>Populares</button>
+            <button type="button" className={feedOrder==="following"?"active":""} aria-pressed={feedOrder==="following"} onClick={()=>setFeedOrder("following")}>A seguir</button>
+          </div></div>
+          {!loaded?<p className="latest-empty social-empty">A carregar publicações…</p>:visiblePosts.length===0?<div className="social-empty-state"><span>✦</span><strong>O início ainda está tranquilo.</strong><p>As primeiras partilhas dos criadores vão aparecer aqui.</p></div>:visiblePosts.map(post=><article className="community-post social-post" id={post.id} key={post.id}>
             <PostViewTracker postId={post.id} onViewed={updatePostViews}/>
             <div className="community-post-head social-post-head">
               <div className="community-avatar">{post.photoUrl ? <Image src={post.photoUrl} alt="" width={42} height={42} unoptimized/> : post.author.slice(0,2).toUpperCase()}</div>
@@ -333,7 +346,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
             </div>
             <div className="community-content-label">{categoryLabels[post.contentType]??post.contentType}</div>
             {post.title&&<h3 className="community-post-title">{post.title}</h3>}
-            {post.body&&<p className="community-post-body">{post.body}</p>}
+            {post.body&&<p className="community-post-body"><HashtagText text={post.body}/></p>}
             {post.externalUrl&&<a className="community-ticket-link" href={post.externalUrl} target="_blank" rel="noreferrer">Abrir ligação externa ↗</a>}
             {post.location&&<p className="community-event-meta">{post.eventStartsAt?dateLabel(post.eventStartsAt)+" · ":""}{post.location}{post.organizer?" · "+post.organizer:""}</p>}
             {post.mediaUrl&&post.mediaType.startsWith("image/")&&<Image className="community-post-image" src={post.mediaUrl} alt={"Imagem partilhada por "+post.author} width={1200} height={900} unoptimized/>}
@@ -359,7 +372,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
               {artist&&!post.isMine&&<button className="social-report-action" type="button" onClick={()=>report(post.id)} disabled={busy}>Denunciar</button>}
             </div>}
             {expanded[post.id]&&<div className="community-comments">
-              {(comments[post.id]??[]).length===0?<p className="community-no-comments">Ainda não há comentários.</p>:(comments[post.id]??[]).map(comment=><div className="community-comment" key={comment.id}><strong>{comment.author}</strong><p>{comment.body}</p><small>{dateLabel(comment.createdAt)}</small></div>)}
+              {(comments[post.id]??[]).length===0?<p className="community-no-comments">Ainda não há comentários.</p>:(comments[post.id]??[]).map(comment=><div className="community-comment" id={"comment-"+comment.id} key={comment.id}><strong>{comment.author}</strong><p><HashtagText text={comment.body}/></p><small>{dateLabel(comment.createdAt)}</small></div>)}
               {(artist||adminViewer)&&<form className="community-comment-form" onSubmit={e=>submitComment(e,post.id)}><input value={commentDrafts[post.id]??""} onChange={e=>setCommentDrafts(current=>({...current,[post.id]:e.target.value}))} maxLength={2000} placeholder="Escreve um comentário…" required/><button type="submit" disabled={busy}>Enviar</button></form>}
             </div>}
           </article>)}
@@ -369,7 +382,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
 
       <aside className="social-rightbar" aria-label="Informações e atalhos da comunidade">
         <section className="social-side-card social-side-summary"><span className="social-side-kicker">CÓDIGO LÍRICO</span><strong className="social-side-number">{totalPosts.toLocaleString("pt-AO")}</strong><span className="social-side-label">publicações públicas</span><p>Uma rede para descobrir música, poesia, cultura e talento angolano.</p></section>
-        <section className="social-side-card social-shortcuts"><h3>Explora mais</h3><Link href="/eventos"><span>▦</span><span><strong>Agenda cultural</strong><small>Eventos e encontros</small></span><b>↗</b></Link><Link href="/oportunidades"><span>✦</span><span><strong>Oportunidades</strong><small>Projectos e parcerias</small></span><b>↗</b></Link></section>
+        <section className="social-side-card social-shortcuts"><h3>Explora mais</h3><Link href="/hashtags"><span>#</span><span><strong>Temas e hashtags</strong><small>Descobre assuntos populares</small></span><b>↗</b></Link><Link href="/eventos"><span>▦</span><span><strong>Agenda cultural</strong><small>Eventos e encontros</small></span><b>↗</b></Link><Link href="/oportunidades"><span>✦</span><span><strong>Oportunidades</strong><small>Projectos e parcerias</small></span><b>↗</b></Link></section>
         <section className="social-side-card social-guidelines"><h3>Uma comunidade melhor</h3><p>Partilha conteúdo teu, respeita outros criadores e denuncia publicações que violem as regras.</p><Link href="/termos">Consultar regras da plataforma ↗</Link></section>
       </aside>
     </div>
