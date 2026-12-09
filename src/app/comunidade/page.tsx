@@ -64,6 +64,11 @@ export default function CommunityPage(){
   const [postType,setPostType]=useState("general");
   const [body,setBody]=useState("");
   const [visibility,setVisibility]=useState("public");
+  const [eventStartsAt,setEventStartsAt]=useState("");
+  const [eventLocation,setEventLocation]=useState("");
+  const [eventOrganizer,setEventOrganizer]=useState("");
+  const [ticketPrice,setTicketPrice]=useState("");
+  const [ticketUrl,setTicketUrl]=useState("");
   const [file,setFile]=useState<File|null>(null);
   const [comments,setComments]=useState<Record<string,Comment[]>>({});
   const [commentDrafts,setCommentDrafts]=useState<Record<string,string>>({});
@@ -129,6 +134,8 @@ const updatePostViews=useCallback((id:string,total:number)=>{
     event.preventDefault();
     if(!body.trim()&&!file&&!externalUrl.trim()){setMessage("Escreve uma mensagem, escolhe um ficheiro ou indica uma ligação.");return;}
     if(postType==="link"&&!externalUrl.trim()){setMessage("Indica a ligação HTTPS que queres partilhar.");return;}
+    if(postType==="event"&&(!eventStartsAt||!eventLocation.trim()||!eventOrganizer.trim())){setMessage("Para publicar um evento, indica data, local e organização responsável.");return;}
+    if(ticketUrl.trim()&&!/^https:\/\//i.test(ticketUrl.trim())){setMessage("A ligação para bilhetes deve começar por HTTPS.");return;}
     if(externalUrl.trim()&&!/^https:\/\//i.test(externalUrl.trim())){setMessage("A ligação tem de começar por HTTPS.");return;}
     setBusy(true);setMessage("A preparar a publicação…");
     try{
@@ -141,9 +148,9 @@ const updatePostViews=useCallback((id:string,total:number)=>{
         mediaUrl=blob.url;mediaType=file.type;sizeBytes=file.size;
       }
       const title=postTitle.trim()||body.trim().slice(0,90)||"Partilha da comunidade";
-      const response=await fetch("/api/community/posts",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,contentType:postType,body:body.trim(),externalUrl:externalUrl.trim(),mediaUrl,mediaType,sizeBytes,visibility})});
+      const response=await fetch("/api/community/posts",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,contentType:postType,body:body.trim(),externalUrl:externalUrl.trim(),mediaUrl,mediaType,sizeBytes,visibility,eventStartsAt:eventStartsAt?new Date(eventStartsAt).toISOString():null,location:eventLocation.trim(),organizer:eventOrganizer.trim(),ticketPrice:ticketPrice.trim(),ticketUrl:ticketUrl.trim()})});
       const data=await response.json();if(!response.ok)throw new Error(data.error??"Não foi possível enviar a publicação.");
-      setPostTitle("");setPostType("general");setBody("");setExternalUrl("");setFile(null);setVisibility("public");setComposerExpanded(false);
+      setPostTitle("");setPostType("general");setBody("");setExternalUrl("");setFile(null);setVisibility("public");setEventStartsAt("");setEventLocation("");setEventOrganizer("");setTicketPrice("");setTicketUrl("");setComposerExpanded(false);
       (event.currentTarget as HTMLFormElement).reset();
       await refresh();setMessage("Publicação publicada imediatamente. A equipa acompanha o conteúdo depois de ficar visível.");
     }catch(error){setMessage(error instanceof Error?error.message:"O envio falhou.");}
@@ -280,6 +287,13 @@ const updatePostViews=useCallback((id:string,total:number)=>{
               <label className="community-file-label">Anexar imagem, áudio ou vídeo<input type="file" accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/mp4,audio/wav,audio/x-wav,audio/ogg,video/mp4,video/webm" onChange={e=>setFile(e.target.files?.[0]??null)}/><span>{file?file.name:"Escolher ficheiro · até 200 MB"}</span></label>
               <label className="community-visibility">Visibilidade<select value={visibility} onChange={e=>setVisibility(e.target.value)}><option value="public">Público</option><option value="followers">Só seguidores</option></select></label>
             </div>
+            {postType==="event"&&<div className="social-event-fields">
+              <label>Data e hora<input type="datetime-local" value={eventStartsAt} onChange={e=>setEventStartsAt(e.target.value)} required/></label>
+              <label>Local<input value={eventLocation} onChange={e=>setEventLocation(e.target.value)} maxLength={180} placeholder="Município e local" required/></label>
+              <label>Organização responsável<input value={eventOrganizer} onChange={e=>setEventOrganizer(e.target.value)} maxLength={160} required/></label>
+              <label>Preço do bilhete (opcional)<input value={ticketPrice} onChange={e=>setTicketPrice(e.target.value)} maxLength={60}/></label>
+              <label>Ligação para bilhetes (HTTPS, opcional)<input type="url" value={ticketUrl} onChange={e=>setTicketUrl(e.target.value)} maxLength={2048} placeholder="https://…"/></label>
+            </div>}
             <label>Ligação externa (HTTPS)<input type="url" value={externalUrl} onChange={e=>setExternalUrl(e.target.value)} maxLength={2048} placeholder="https://…" required={postType==="link"}/></label>
             <div className="community-composer-bottom"><small>Publica apenas conteúdo teu ou que tens autorização para partilhar. A equipa pode moderar conteúdos denunciados.</small><button className="button button-light" type="submit" disabled={busy}>{busy?"A publicar…":"Publicar"}</button></div>
           </form>}
