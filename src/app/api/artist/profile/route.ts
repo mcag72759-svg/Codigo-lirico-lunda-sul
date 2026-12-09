@@ -68,6 +68,16 @@ export async function PATCH(request: Request) {
   }
 
   const updated = await db.transaction(async (tx) => {
+    const previousNameMatches = stageName !== artist.stageName
+      ? await tx.select({ id: artistApplications.id }).from(artistApplications)
+          .where(and(
+            eq(artistApplications.stageName, artist.stageName),
+            eq(artistApplications.status, "approved"),
+          ))
+      : [];
+    const legacyNameIsUnambiguous = previousNameMatches.length === 1 &&
+      previousNameMatches[0].id === artist.applicationId;
+
     const [record] = await tx.update(artistApplications)
       .set({
         stageName,
@@ -105,9 +115,11 @@ export async function PATCH(request: Request) {
       await tx.update(platformPublications)
         .set({ author: stageName, updatedAt: new Date() })
         .where(eq(platformPublications.createdBy, artist.applicationId));
-      await tx.update(publishedContent)
-        .set({ artist: stageName })
-        .where(eq(publishedContent.artist, artist.stageName));
+      if (legacyNameIsUnambiguous) {
+        await tx.update(publishedContent)
+          .set({ artist: stageName })
+          .where(eq(publishedContent.artist, artist.stageName));
+      }
     }
     return record;
   });
