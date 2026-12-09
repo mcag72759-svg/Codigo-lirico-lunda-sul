@@ -89,7 +89,7 @@ export default function MessagesPage(){
     <header className="messages-page-header">
       <div><span className="social-eyebrow">ESPAÇO PRIVADO</span><h1>Mensagens</h1><p>Conversas directas entre os membros da comunidade.</p></div>
       <Link className="messages-new-button" href="/explorar">＋ Enviar mensagem a alguém</Link>
-      <Link className="messages-back-feed" href="/comunidade">← Voltar ao feed</Link>
+      <Link className="messages-back-feed" href="/comunidade">← Voltar ao início</Link>
     </header>
     {loading?<div className="messages-loading">A carregar a tua caixa de entrada…</div>:authenticated===false?<section className="messages-login-gate"><span className="messages-gate-icon">✉</span><h2>As tuas conversas ficam aqui.</h2><p>Inicia sessão para consultar mensagens privadas, responder e continuar conversas com artistas.</p><Link href="/">Entrar na plataforma ↗</Link></section>:<section className={"messages-layout"+(activeThread?" has-active-thread":"")}>
       <aside className="messages-inbox-list">
