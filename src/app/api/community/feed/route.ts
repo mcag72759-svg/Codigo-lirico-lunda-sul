@@ -97,8 +97,8 @@ export async function GET() {
   if (!ids.length) return NextResponse.json({ ...base, posts: [] }, { headers: { "Cache-Control": cacheControl, "Vary": "Cookie" } });
 
   const [reactionCounts, commentCounts, viewCounts, myReactions] = await Promise.all([
-    db.select({ contentId: communityReactions.contentId, total: count() }).from(communityReactions)
-      .where(inArray(communityReactions.contentId, ids)).groupBy(communityReactions.contentId),
+    db.select({ contentId: communityReactions.contentId, reaction: communityReactions.reaction, total: count() }).from(communityReactions)
+      .where(inArray(communityReactions.contentId, ids)).groupBy(communityReactions.contentId, communityReactions.reaction),
     db.select({ postId: communityComments.postId, total: count() }).from(communityComments)
       .where(inArray(communityComments.postId, ids)).groupBy(communityComments.postId),
     db.select({ postId: communityPostViews.postId, total: count() }).from(communityPostViews)
@@ -108,7 +108,15 @@ export async function GET() {
           .where(and(eq(communityReactions.actorId, actorId), inArray(communityReactions.contentId, ids)))
       : Promise.resolve([]),
   ]);
-  const reactions = new Map(reactionCounts.map(row => [row.contentId, Number(row.total)]));
+  const reactions = new Map<string, number>();
+  const reactionSummary = new Map<string, { reaction: string; count: number }[]>();
+  for (const row of reactionCounts) {
+    const total = Number(row.total);
+    reactions.set(row.contentId, (reactions.get(row.contentId) ?? 0) + total);
+    const summary = reactionSummary.get(row.contentId) ?? [];
+    summary.push({ reaction: row.reaction, count: total });
+    reactionSummary.set(row.contentId, summary);
+  }
   const comments = new Map(commentCounts.map(row => [row.postId, Number(row.total)]));
   const views = new Map(viewCounts.map(row => [row.postId, Number(row.total)]));
   const mine = new Map(myReactions.map(row => [row.contentId, row.reaction]));
@@ -118,6 +126,7 @@ export async function GET() {
     posts: posts.map(post => ({
       ...post,
       reactionCount: reactions.get(post.id) ?? 0,
+      reactionSummary: (reactionSummary.get(post.id) ?? []).sort((a, b) => b.count - a.count).slice(0, 3),
       commentCount: comments.get(post.id) ?? 0,
       viewCount: views.get(post.id) ?? 0,
       myReaction: mine.get(post.id) ?? null,

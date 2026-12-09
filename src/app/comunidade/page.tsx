@@ -15,7 +15,7 @@ type Post={
   location:string;organizer:string;eventStartsAt:string|null;ticketPrice:string;ticketUrl:string;
   scheduledAt:string|null;visibility:string;status:string;createdAt:string;
   author:string;municipality:string;genre:string;photoUrl:string;
-  reactionCount:number;commentCount:number;viewCount:number;myReaction:string|null;isMine:boolean;isFollowing:boolean;
+  reactionCount:number;reactionSummary:{reaction:string;count:number}[];commentCount:number;viewCount:number;myReaction:string|null;isMine:boolean;isFollowing:boolean;
 };
 type Comment={id:string;body:string;createdAt:string;authorId:string;author:string;photoUrl:string};
 type HighlightArtist={id:string;stageName:string;municipality:string;genre:string;photoUrl:string};
@@ -76,6 +76,9 @@ export default function CommunityPage(){
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   const [reactionPickerFor,setReactionPickerFor]=useState<string|null>(null);
+  const [postMenuFor,setPostMenuFor]=useState<string|null>(null);
+  const reactionHoldTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  const longPressTriggered=useRef(false);
 
   const refresh=useCallback(async()=>{
     const response=await fetch("/api/community/feed",{credentials:"same-origin",cache:"no-store"});
@@ -101,6 +104,8 @@ const updatePostViews=useCallback((id:string,total:number)=>{
       .finally(()=>{if(active)setLoaded(true);});
     return()=>{active=false;};
   },[]);
+
+  useEffect(()=>()=>{if(reactionHoldTimer.current)clearTimeout(reactionHoldTimer.current);},[]);
 
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search);
@@ -305,6 +310,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
         {featuredArtists.length>0 && <section className="community-highlights" aria-label="Artistas em destaque">
           <div className="community-highlights-heading"><div><span className="social-eyebrow">VOZES DA COMUNIDADE</span><h2>Artistas em destaque</h2></div><Link href="/explorar#artistas">Ver todos ↗</Link></div>
           <div className="community-highlights-list">
+            <Link className="community-highlight-card community-highlight-discover" href="/explorar#artistas"><span className="community-highlight-photo"><span>＋</span></span><strong>Descobrir</strong><small>Mais artistas</small></Link>
             {featuredArtists.map(person=><Link className="community-highlight-card" href="/explorar#artistas" key={person.id}>
               <span className="community-highlight-photo">{person.photoUrl ? <Image src={person.photoUrl} alt="" width={76} height={88} unoptimized/> : person.stageName.slice(0,2).toUpperCase()}</span>
               <strong>{person.stageName}</strong>
@@ -320,7 +326,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
             <div className="community-post-head social-post-head">
               <div className="community-avatar">{post.photoUrl ? <Image src={post.photoUrl} alt="" width={42} height={42} unoptimized/> : post.author.slice(0,2).toUpperCase()}</div>
               <div className="community-author"><strong>{post.author}</strong><span>{post.municipality} · {post.genre}</span><small>{dateLabel(post.createdAt)} · {post.visibility==="followers"?"Seguidores":"Público"}</small></div>
-              {post.status!=="approved"?<span className="community-status">{post.status==="pending"?"A aguardar revisão":post.scheduledAt?"Agendado":"Não aprovado"}</span>:(artist||adminViewer)&&!post.isMine&&<div className="community-post-author-actions"><button className="community-follow" type="button" onClick={()=>follow(post.authorId)} disabled={busy}>{post.isFollowing?"A seguir":"Seguir"}</button><Link className="community-follow social-message-author" href={"/mensagens?to="+encodeURIComponent(post.authorId)}>Mensagem</Link></div>}
+              {post.status!=="approved"?<span className="community-status">{post.status==="pending"?"A aguardar revisão":post.scheduledAt?"Agendado":"Não aprovado"}</span>:<div className="social-post-menu-wrap"><button className="social-post-menu-trigger" type="button" aria-label={"Mais opções para a publicação de "+post.author} aria-haspopup="menu" aria-expanded={postMenuFor===post.id} onClick={()=>setPostMenuFor(current=>current===post.id?null:post.id)}>⋯</button>{postMenuFor===post.id&&<div className="social-post-menu" role="menu"><button type="button" role="menuitem" onClick={()=>{void sharePost(post);setPostMenuFor(null);}}>Partilhar publicação</button><Link role="menuitem" href={"/mensagens?to="+encodeURIComponent(post.authorId)} onClick={()=>setPostMenuFor(null)}>Enviar mensagem</Link>{!post.isMine&&<button type="button" role="menuitem" onClick={()=>{void follow(post.authorId);setPostMenuFor(null);}}>{post.isFollowing?"Deixar de seguir":"Seguir"} {post.author}</button>}{artist&&!post.isMine&&<button type="button" role="menuitem" className="is-danger" onClick={()=>{void report(post.id);setPostMenuFor(null);}}>Denunciar publicação</button>}</div>}</div>}
             </div>
             <div className="community-content-label">{categoryLabels[post.contentType]??post.contentType}</div>
             {post.title&&<h3 className="community-post-title">{post.title}</h3>}
@@ -333,9 +339,10 @@ const updatePostViews=useCallback((id:string,total:number)=>{
             {post.ticketPrice&&<p className="community-ticket-price">Bilhete: {post.ticketPrice}</p>}
             {post.ticketUrl&&<a className="community-ticket-link" href={post.ticketUrl} target="_blank" rel="noreferrer">Bilhetes / inscrição ↗</a>}
             {post.mediaUrl&&post.status==="approved"&&<a className="download-link community-download" href={getPublicDownloadUrl(post.mediaUrl)} download>Descarregar anexo ↓</a>}
+            {post.status==="approved"&&(post.reactionCount>0||post.commentCount>0)&&<div className="social-engagement-summary"><span className="social-engagement-emojis">{(post.reactionSummary??[]).slice(0,3).map(item=><span key={item.reaction} title={reactionOptions.find(option=>option.value===item.reaction)?.label??item.reaction}>{reactionOptions.find(option=>option.value===item.reaction)?.emoji??"👍"}</span>)}</span><span>{post.reactionCount} {post.reactionCount===1?"reacção":"reacções"}</span><button type="button" onClick={()=>toggleComments(post.id)}>{post.commentCount} {post.commentCount===1?"comentário":"comentários"}</button></div>}
             {post.status==="approved"&&<div className="community-post-actions social-post-actions">
-              <div className="social-reaction-picker" role="group" aria-label="Reagir à publicação">
-                <button className={"reaction-button reaction-primary"+(post.myReaction?" is-active":"")} type="button" onClick={()=>react(post.id,(post.myReaction as ReactionKind)||"like")} disabled={busy} aria-pressed={Boolean(post.myReaction)}>
+              <div className="social-reaction-picker" role="group" aria-label="Reagir à publicação" onMouseEnter={()=>setReactionPickerFor(post.id)} onMouseLeave={()=>setReactionPickerFor(current=>current===post.id?null:current)}>
+                <button className={"reaction-button reaction-primary"+(post.myReaction?" is-active":"")} type="button" onPointerDown={()=>{longPressTriggered.current=false;if(reactionHoldTimer.current)clearTimeout(reactionHoldTimer.current);reactionHoldTimer.current=setTimeout(()=>{longPressTriggered.current=true;setReactionPickerFor(post.id);},480);}} onPointerUp={()=>{if(reactionHoldTimer.current)clearTimeout(reactionHoldTimer.current);reactionHoldTimer.current=null;}} onPointerCancel={()=>{if(reactionHoldTimer.current)clearTimeout(reactionHoldTimer.current);reactionHoldTimer.current=null;longPressTriggered.current=false;}} onPointerLeave={()=>{if(reactionHoldTimer.current)clearTimeout(reactionHoldTimer.current);reactionHoldTimer.current=null;}} onClick={()=>{if(longPressTriggered.current){longPressTriggered.current=false;return;}void react(post.id,(post.myReaction as ReactionKind)||"like");}} disabled={busy} aria-pressed={Boolean(post.myReaction)}>
                   <span className="reaction-emoji">{reactionOptions.find(option=>option.value===post.myReaction)?.emoji??"👍"}</span>
                   <span>{reactionOptions.find(option=>option.value===post.myReaction)?.label??"Gostei"}</span>
                 </button>
@@ -343,7 +350,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
                 {reactionPickerFor===post.id&&<div className="reaction-menu" role="group" aria-label="Escolher reacção">{reactionOptions.map(option=><button key={option.value} type="button" title={option.label} aria-label={option.label} onClick={()=>{void react(post.id,option.value);setReactionPickerFor(null);}}>{option.emoji}</button>)}</div>}
                 <span className="reaction-total" aria-label={post.reactionCount+" reacções"}>{post.reactionCount}</span>
               </div>
-              <button className="social-comment-action" type="button" onClick={()=>toggleComments(post.id)}>Comentar · {post.commentCount}</button>
+              <button className="social-comment-action" type="button" onClick={()=>toggleComments(post.id)}>Comentar</button>
               <button className="social-share-action" type="button" onClick={()=>sharePost(post)}>Partilhar ↗</button>
               <span className="community-post-views">Visualizações · {post.viewCount}</span>
               {artist&&!post.isMine&&<button className="social-report-action" type="button" onClick={()=>report(post.id)} disabled={busy}>Denunciar</button>}
@@ -357,6 +364,11 @@ const updatePostViews=useCallback((id:string,total:number)=>{
         {message&&<p className="community-message" role="status">{message}</p>}
       </section>
 
+      <aside className="social-rightbar" aria-label="Informações e atalhos da comunidade">
+        <section className="social-side-card social-side-summary"><span className="social-side-kicker">CÓDIGO LÍRICO</span><strong className="social-side-number">{totalPosts.toLocaleString("pt-AO")}</strong><span className="social-side-label">publicações públicas</span><p>Uma rede para descobrir música, poesia, cultura e talento angolano.</p></section>
+        <section className="social-side-card social-shortcuts"><h3>Explora mais</h3><Link href="/eventos"><span>▦</span><span><strong>Agenda cultural</strong><small>Eventos e encontros</small></span><b>↗</b></Link><Link href="/oportunidades"><span>✦</span><span><strong>Oportunidades</strong><small>Projectos e parcerias</small></span><b>↗</b></Link></section>
+        <section className="social-side-card social-guidelines"><h3>Uma comunidade melhor</h3><p>Partilha conteúdo teu, respeita outros criadores e denuncia publicações que violem as regras.</p><Link href="/termos">Consultar regras da plataforma ↗</Link></section>
+      </aside>
     </div>
     <FounderSocialLinks />
     <footer className="social-footer"><Link href="/termos">Termos</Link><Link href="/privacidade">Privacidade</Link><span>© {new Date().getFullYear()} Código Lírico</span></footer>
