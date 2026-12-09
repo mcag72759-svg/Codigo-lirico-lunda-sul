@@ -175,6 +175,7 @@ export default function ArtistRegistrationPage() {
                 <summary>Personalizar perfil <span>OPCIONAL</span></summary>
                 <div className="signup-optional-content">
                   <label>Nome do perfil<input name="stageName" maxLength={100} autoComplete="nickname" placeholder="Nome que será mostrado publicamente"/></label>
+                  <label>Apresentação curta<input name="headline" maxLength={160} placeholder="Ex.: Rapper e compositor de Saurimo"/></label>
                   <div className="signup-field-grid">
                     <label>Município<input name="municipality" maxLength={100} placeholder="Ex.: Saurimo"/></label>
                     <label>Área / estilo<input name="genre" maxLength={80} placeholder="Ex.: Rap, poesia, produção"/></label>

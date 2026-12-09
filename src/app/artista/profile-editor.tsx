@@ -10,6 +10,7 @@ type ArtistProfile = {
   applicationId: string;
   profileType: string;
   stageName: string;
+  headline: string;
   municipality: string;
   genre: string;
   bio: string;
@@ -29,6 +30,7 @@ const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 export default function ArtistProfileEditor({ artist, onSaved }: Props) {
   const [stageName, setStageName] = useState(artist.stageName);
+  const [headline, setHeadline] = useState(artist.headline ?? "");
   const [municipality, setMunicipality] = useState(artist.municipality);
   const [genre, setGenre] = useState(artist.genre);
   const [bio, setBio] = useState(artist.bio);
@@ -45,6 +47,7 @@ export default function ArtistProfileEditor({ artist, onSaved }: Props) {
 
   useEffect(() => {
     setStageName(artist.stageName);
+    setHeadline(artist.headline ?? "");
     setMunicipality(artist.municipality);
     setGenre(artist.genre);
     setBio(artist.bio);
@@ -121,6 +124,7 @@ export default function ArtistProfileEditor({ artist, onSaved }: Props) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           stageName: stageName.trim(),
+          headline: headline.trim(),
           municipality: municipality.trim(),
           genre: genre.trim(),
           bio: bio.trim(),
@@ -198,6 +202,7 @@ export default function ArtistProfileEditor({ artist, onSaved }: Props) {
           </div>
           <small>Adiciona apenas os perfis que queres mostrar publicamente.</small>
         </section>
+        <label>Apresentação curta<input value={headline} onChange={e=>setHeadline(e.target.value)} maxLength={160} placeholder="Uma frase para o topo do teu perfil"/></label>
         <label className="artist-profile-bio-label">Biografia<textarea value={bio} onChange={e=>setBio(e.target.value)} maxLength={1200} rows={6} placeholder="Conta às pessoas quem és, o que crias e o que gostarias de partilhar…"/></label>
         <div className="artist-profile-editor-footer">
           <small>{bio.length}/1200 caracteres. As alterações ficam ligadas à tua conta e aparecem no perfil público.</small>
