@@ -77,8 +77,6 @@ export default function CommunityPage(){
   const [message,setMessage]=useState("");
   const [reactionPickerFor,setReactionPickerFor]=useState<string|null>(null);
   const [postMenuFor,setPostMenuFor]=useState<string|null>(null);
-  const reactionHoldTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
-  const longPressTriggered=useRef(false);
 
   const refresh=useCallback(async()=>{
     const response=await fetch("/api/community/feed",{credentials:"same-origin",cache:"no-store"});
@@ -104,8 +102,6 @@ const updatePostViews=useCallback((id:string,total:number)=>{
       .finally(()=>{if(active)setLoaded(true);});
     return()=>{active=false;};
   },[]);
-
-  useEffect(()=>()=>{if(reactionHoldTimer.current)clearTimeout(reactionHoldTimer.current);},[]);
 
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search);
@@ -348,13 +344,13 @@ const updatePostViews=useCallback((id:string,total:number)=>{
             {post.mediaUrl&&post.status==="approved"&&<a className="download-link community-download" href={getPublicDownloadUrl(post.mediaUrl)} download>Descarregar anexo ↓</a>}
             {post.status==="approved"&&(post.reactionCount>0||post.commentCount>0)&&<div className="social-engagement-summary"><span className="social-engagement-emojis">{(post.reactionSummary??[]).slice(0,3).map(item=><span key={item.reaction} title={reactionOptions.find(option=>option.value===item.reaction)?.label??item.reaction}>{reactionOptions.find(option=>option.value===item.reaction)?.emoji??"👍"}</span>)}</span><span>{post.reactionCount} {post.reactionCount===1?"reacção":"reacções"}</span><button type="button" onClick={()=>toggleComments(post.id)}>{post.commentCount} {post.commentCount===1?"comentário":"comentários"}</button></div>}
             {post.status==="approved"&&<div className="community-post-actions social-post-actions">
-              <div className="social-reaction-picker" role="group" aria-label="Reagir à publicação" onMouseEnter={()=>setReactionPickerFor(post.id)} onMouseLeave={()=>setReactionPickerFor(current=>current===post.id?null:current)}>
-                <button className={"reaction-button reaction-primary"+(post.myReaction?" is-active":"")} type="button" onPointerDown={()=>{longPressTriggered.current=false;if(reactionHoldTimer.current)clearTimeout(reactionHoldTimer.current);reactionHoldTimer.current=setTimeout(()=>{longPressTriggered.current=true;setReactionPickerFor(post.id);},480);}} onPointerUp={()=>{if(reactionHoldTimer.current)clearTimeout(reactionHoldTimer.current);reactionHoldTimer.current=null;}} onPointerCancel={()=>{if(reactionHoldTimer.current)clearTimeout(reactionHoldTimer.current);reactionHoldTimer.current=null;longPressTriggered.current=false;}} onPointerLeave={()=>{if(reactionHoldTimer.current)clearTimeout(reactionHoldTimer.current);reactionHoldTimer.current=null;}} onClick={()=>{if(longPressTriggered.current){longPressTriggered.current=false;return;}void react(post.id,(post.myReaction as ReactionKind)||"like");}} disabled={busy} aria-pressed={Boolean(post.myReaction)}>
+              <div className="social-reaction-picker" role="group" aria-label="Reagir à publicação">
+                <button className={"reaction-button reaction-primary"+(post.myReaction?" is-active":"")} type="button" onClick={()=>void react(post.id,(post.myReaction as ReactionKind)||"like")} onContextMenu={event=>event.preventDefault()} disabled={busy} aria-pressed={Boolean(post.myReaction)}>
                   <span className="reaction-emoji">{reactionOptions.find(option=>option.value===post.myReaction)?.emoji??"👍"}</span>
                   <span>{reactionOptions.find(option=>option.value===post.myReaction)?.label??"Gostei"}</span>
                 </button>
-                <button className="reaction-more-button" type="button" aria-label="Mais reacções" aria-expanded={reactionPickerFor===post.id} onClick={()=>setReactionPickerFor(current=>current===post.id?null:post.id)}>⌄</button>
-                {reactionPickerFor===post.id&&<div className="reaction-menu" role="group" aria-label="Escolher reacção">{reactionOptions.map(option=><button key={option.value} type="button" title={option.label} aria-label={option.label} onClick={()=>{void react(post.id,option.value);setReactionPickerFor(null);}}>{option.emoji}</button>)}</div>}
+                <button className="reaction-more-button" type="button" aria-label="Mais reacções" aria-expanded={reactionPickerFor===post.id} onClick={()=>setReactionPickerFor(current=>current===post.id?null:post.id)} onContextMenu={event=>event.preventDefault()}>⌄</button>
+                {reactionPickerFor===post.id&&<div className="reaction-menu" role="group" aria-label="Escolher reacção">{reactionOptions.map(option=><button key={option.value} type="button" title={option.label} aria-label={option.label} onClick={()=>{void react(post.id,option.value);setReactionPickerFor(null);}} onContextMenu={event=>event.preventDefault()}>{option.emoji}</button>)}</div>}
                 <span className="reaction-total" aria-label={post.reactionCount+" reacções"}>{post.reactionCount}</span>
               </div>
               <button className="social-comment-action" type="button" onClick={()=>toggleComments(post.id)}>Comentar</button>
