@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import NotificationBell from "@/components/notification-bell";
 
 type InstallEvent = Event & {
@@ -83,7 +84,7 @@ export default function AppShell() {
     searchInputRef.current?.focus();
   }
 
-  function submitSearch(event: React.FormEvent<HTMLFormElement>) {
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const term = searchQuery.trim();
     searchDialogRef.current?.close();
