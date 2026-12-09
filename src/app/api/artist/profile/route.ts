@@ -49,6 +49,14 @@ export async function PATCH(request: Request) {
   const link = safeHttpsUrl(rawLink);
   const photoUrl = safeHttpsUrl(rawPhotoUrl);
   const coverPhotoUrl = safeHttpsUrl(rawCoverUrl);
+  const rawSocialLinks = body.socialLinks && typeof body.socialLinks === "object" ? body.socialLinks as Record<string, unknown> : artist.socialLinks;
+  const socialLinks: Record<string, string> = {};
+  for (const key of ["instagram", "facebook", "tiktok", "youtube", "x"]) {
+    const raw = typeof rawSocialLinks?.[key] === "string" ? (rawSocialLinks[key] as string).trim() : "";
+    const safe = safeHttpsUrl(raw);
+    if (safe === null) return NextResponse.json({ error: "As redes sociais devem usar ligações HTTPS válidas." }, { status: 400 });
+    if (safe) socialLinks[key] = safe;
+  }
 
   if (!stageName || !municipality || !genre) {
     return NextResponse.json({ error: "Preenche o nome artístico, município e género." }, { status: 400 });
