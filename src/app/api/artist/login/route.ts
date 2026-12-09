@@ -119,7 +119,9 @@ export async function POST(request: Request) {
       municipality: record.municipality,
       genre: record.genre,
       bio: record.bio,
+      link: record.link,
       photoUrl: record.photoUrl,
+      coverPhotoUrl: record.coverPhotoUrl,
     },
   });
   response.cookies.set({
