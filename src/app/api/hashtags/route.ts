@@ -36,7 +36,7 @@ export async function GET(request: Request) {
 
   if (!rawTag) {
     const since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const [posts, media, legacy, current] = await Promise.all([
+    const [posts, media, legacy, current, comments, artists, events, opportunities] = await Promise.all([
       db.select({ title: communityPosts.title, body: communityPosts.body, createdAt: communityPosts.createdAt })
         .from(communityPosts)
         .innerJoin(artistApplications, eq(communityPosts.authorId, artistApplications.id))
@@ -65,6 +65,32 @@ export async function GET(request: Request) {
           eq(platformPublications.status, "published"),
           gt(platformPublications.createdAt, since),
         )).orderBy(desc(platformPublications.createdAt)).limit(300),
+      db.select({ title: communityPosts.title, description: communityComments.body, createdAt: communityComments.createdAt })
+        .from(communityComments)
+        .innerJoin(communityPosts, eq(communityComments.postId, communityPosts.id))
+        .innerJoin(artistApplications, eq(communityPosts.authorId, artistApplications.id))
+        .where(and(
+          eq(communityPosts.status, "approved"),
+          eq(communityPosts.visibility, "public"),
+          eq(artistApplications.status, "approved"),
+          gt(communityComments.createdAt, since),
+          or(isNull(communityPosts.scheduledAt), lte(communityPosts.scheduledAt, now)),
+        )).orderBy(desc(communityComments.createdAt)).limit(600),
+      db.select({ title: artistApplications.headline, description: artistApplications.bio, createdAt: artistApplications.updatedAt })
+        .from(artistApplications)
+        .where(and(eq(artistApplications.status, "approved"), gt(artistApplications.updatedAt, since)))
+        .orderBy(desc(artistApplications.updatedAt)).limit(200),
+      db.select({ title: communityEvents.title, description: communityEvents.description, createdAt: communityEvents.createdAt })
+        .from(communityEvents)
+        .where(and(
+          eq(communityEvents.status, "published"),
+          gt(communityEvents.createdAt, since),
+          or(isNull(communityEvents.endsAt), gt(communityEvents.endsAt, now)),
+        )).orderBy(desc(communityEvents.createdAt)).limit(200),
+      db.select({ title: culturalOpportunities.title, description: culturalOpportunities.description, createdAt: culturalOpportunities.createdAt })
+        .from(culturalOpportunities)
+        .where(and(eq(culturalOpportunities.status, "published"), gt(culturalOpportunities.createdAt, since)))
+        .orderBy(desc(culturalOpportunities.createdAt)).limit(200),
     ]);
 
     const counts = new Map<string, number>();
@@ -74,6 +100,10 @@ export async function GET(request: Request) {
       ...media.map(item => ({ title: item.title, description: item.description, createdAt: item.createdAt })),
       ...legacy.map(item => ({ title: item.title, description: item.description, createdAt: item.createdAt })),
       ...current.map(item => ({ title: item.title, description: item.description, createdAt: item.createdAt })),
+      ...comments.map(item => ({ title: item.title, description: item.description, createdAt: item.createdAt })),
+      ...artists.map(item => ({ title: item.title, description: item.description, createdAt: item.createdAt })),
+      ...events.map(item => ({ title: item.title, description: item.description, createdAt: item.createdAt })),
+      ...opportunities.map(item => ({ title: item.title, description: item.description, createdAt: item.createdAt })),
     ];
     for (const item of recentContent) {
       for (const tag of extractHashtags([item.title, item.description].filter(Boolean).join(" "))) {
