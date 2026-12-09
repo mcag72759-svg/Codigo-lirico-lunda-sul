@@ -2,7 +2,7 @@ import { and, desc, eq, ilike, isNull, lte, or, gt } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {
-  artistApplications, artistMedia, communityEvents, communityPosts,
+  artistApplications, artistMedia, communityComments, communityEvents, communityPosts,
   culturalOpportunities, platformPublications, publishedContent,
 } from "@/lib/db/schema";
 
@@ -50,7 +50,7 @@ export async function GET(request: Request) {
   const now = new Date();
 
   const [
-    artists, communityRows, artistMediaRows, legacyRows, platformRows, eventRows, opportunityRows,
+    artists, communityRows, artistMediaRows, legacyRows, platformRows, commentRows, eventRows, opportunityRows,
   ] = await Promise.all([
     db.select({
       id: artistApplications.id,
@@ -171,6 +171,29 @@ export async function GET(request: Request) {
       .orderBy(desc(platformPublications.createdAt)).limit(30),
 
     db.select({
+      id: communityComments.id,
+      title: communityPosts.title,
+      type: communityPosts.contentType,
+      body: communityComments.body,
+      mediaUrl: communityPosts.mediaUrl,
+      mediaType: communityPosts.mediaType,
+      artist: artistApplications.stageName,
+      genre: artistApplications.genre,
+      authorId: communityPosts.authorId,
+      createdAt: communityComments.createdAt,
+    }).from(communityComments)
+      .innerJoin(communityPosts, eq(communityComments.postId, communityPosts.id))
+      .innerJoin(artistApplications, eq(communityPosts.authorId, artistApplications.id))
+      .where(and(
+        eq(communityPosts.status, "approved"),
+        eq(communityPosts.visibility, "public"),
+        eq(artistApplications.status, "approved"),
+        or(isNull(communityPosts.scheduledAt), lte(communityPosts.scheduledAt, now)),
+        ilike(communityComments.body, pattern),
+      ))
+      .orderBy(desc(communityComments.createdAt)).limit(30),
+
+    db.select({
       id: communityEvents.id,
       title: communityEvents.title,
       category: communityEvents.category,
@@ -250,6 +273,20 @@ export async function GET(request: Request) {
     }),
   ];
 
+  const comments: SearchItem[] = commentRows.map(row => ({
+    id: row.id,
+    type: "comment",
+    title: row.title || "Comentário numa publicação",
+    artist: row.artist,
+    genre: row.genre,
+    description: row.body,
+    audioUrl: "",
+    imageUrl: "",
+    authorId: row.authorId,
+    createdAt: row.createdAt,
+    href: "/comunidade#comment-" + encodeURIComponent(row.id),
+  }));
+
   const posts = [
     ...communityItems.filter(item => !isMedia(item)),
     ...storedItems.filter(item => !isMedia(item)),
@@ -263,6 +300,7 @@ export async function GET(request: Request) {
     artists,
     posts,
     media,
+    comments,
     events: eventRows,
     opportunities: opportunityRows,
   }, {
