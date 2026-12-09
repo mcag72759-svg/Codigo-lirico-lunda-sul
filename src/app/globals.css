@@ -1312,3 +1312,101 @@ button:disabled{cursor:wait;opacity:.65}
 .menu-page-footer{display:flex;justify-content:space-between;gap:12px;margin-top:34px;padding-top:20px;border-top:1px solid #34363a;color:#999}
 .menu-page-footer a{color:#d5d5d5;text-decoration:none}
 @media(max-width:600px){.menu-page{padding:28px 15px 100px}.menu-items{grid-template-columns:1fr}.messages-new-button{width:100%;margin-top:14px}.menu-page-footer{flex-direction:column}}
+
+
+/* Home layout, Facebook-inspired but branded for Código Lírico */
+.cl-brand-wrap{display:flex;align-items:center;gap:10px;min-width:0}
+.cl-menu-button{display:none;width:38px;height:38px;flex:0 0 auto;align-items:center;justify-content:center;border:1px solid rgba(210,216,220,.2);border-radius:10px;color:#e8eaec;font-size:20px}
+.cl-tool-link{position:relative;min-width:40px}
+.cl-tool-link>span{font-size:19px}
+.cl-messages-top-link{width:40px;height:40px;padding:0}
+body:has(.social-network-page) .cl-app-header-inner{grid-template-columns:minmax(0,1fr) auto}
+body:has(.social-network-page) .cl-main-nav{display:none}
+.social-network-layout{grid-template-columns:205px minmax(0,760px) 260px;gap:17px}
+.social-feed-header h1{font-size:34px}
+.social-feed-header p{font-size:12px}
+.social-composer-shell,.social-composer-collapsed{margin:0 0 14px;padding:16px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:linear-gradient(145deg,#191d23,#15181c)}
+.social-composer-collapsed{margin:0;padding:0;border:0;background:transparent}
+.social-composer-shell:has(.social-composer-collapsed){padding:15px}
+.social-quick-input{width:100%;min-width:0;min-height:42px;padding:0 15px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:#252a30;color:#c6ccd1;text-align:left;font-size:12px;cursor:pointer}
+.social-composer-quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:13px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+.social-composer-quick-actions button{min-width:0;min-height:36px;padding:7px 5px;border:1px solid rgba(255,255,255,.08);border-radius:8px;background:transparent;color:#c6cbd0;font-size:10px;font-weight:700;cursor:pointer}
+.social-composer-quick-actions button:hover{background:#252a30;border-color:#69727a}
+.social-composer-close{margin-left:auto;width:31px;height:31px;border:1px solid rgba(255,255,255,.15);border-radius:50%;background:#252a30;color:#e1e4e6;font-size:20px;line-height:1;cursor:pointer}
+.social-public-composer{display:grid;grid-template-columns:42px minmax(0,1fr) auto auto;align-items:center;gap:11px;margin:0 0 14px;padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:#191d22}
+.social-public-prompt{display:grid;gap:4px;min-width:0}
+.social-public-prompt strong{font-size:12px}
+.social-public-prompt small{color:#98a2a9;font-size:9px;line-height:1.5}
+.social-register-cta{padding:9px 11px;border:1px solid rgba(255,255,255,.15);border-radius:8px;color:#dce1e5;font-size:9px;font-weight:750}
+.community-highlights{margin:0 0 15px;padding:14px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:#171b20}
+.community-highlights-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:12px}
+.community-highlights-heading h2{margin:5px 0 0;font-size:17px;letter-spacing:-.035em}
+.community-highlights-heading>a{color:#a9cfff;font-size:10px;font-weight:700}
+.community-highlights-list{display:flex;gap:9px;overflow-x:auto;padding:1px 0 5px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.community-highlight-card{display:grid;gap:6px;flex:0 0 105px;min-width:0;scroll-snap-align:start;color:#e4e8eb}
+.community-highlight-photo{height:88px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:linear-gradient(145deg,#323943,#1d2228);color:#dce7f0;font-size:21px;font-weight:800}
+.community-highlight-photo img{width:100%;height:100%;object-fit:cover}
+.community-highlight-card strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+.community-highlight-card small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#929da5;font-size:8px}
+.social-post .community-avatar img{width:42px;height:42px;border-radius:50%;object-fit:cover}
+.social-post .community-avatar{overflow:hidden}
+.social-post-total{display:inline-block;margin-top:7px;color:#a4adb5;font-size:9px}
+.founder-social-card{width:min(860px,calc(100% - 40px));margin:28px auto 12px;padding:20px;border:1px solid rgba(255,255,255,.11);border-radius:15px;background:linear-gradient(145deg,#1b1f24,#14171b)}
+.founder-social-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.founder-social-signature{color:#a6afb6;font-size:8px;font-weight:800;letter-spacing:.13em}
+.founder-social-card h2{margin:12px 0 6px;font-size:clamp(17px,3vw,22px);letter-spacing:-.04em}
+.founder-social-card>p{margin:0;color:#9ca6ad;font-size:10px;line-height:1.6}
+.founder-social-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;list-style:none;padding:0;margin:16px 0 0}
+.founder-social-list li{display:flex;align-items:center;gap:10px;min-width:0;padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:#171b20}
+.founder-social-mark{width:29px;height:29px;display:grid;place-items:center;flex:0 0 auto;border-radius:9px;background:#282f36;color:#e5e9eb;font-size:14px;font-weight:850}
+.founder-social-copy{display:grid;gap:3px;min-width:0}
+.founder-social-copy small{color:#8e9aa2;font-size:8px}
+.founder-social-copy strong{overflow-wrap:anywhere;color:#e4e8eb;font-size:10px}
+.messages-total-indicator{display:block;margin-top:9px;color:#9ca7ae;font-size:10px;font-weight:650}
+.social-event-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.social-event-fields label{display:grid;gap:6px}
+@media(max-width:1150px){
+  .social-network-layout{grid-template-columns:190px minmax(0,760px);gap:15px}
+  .social-rightbar{display:none}
+}
+@media(max-width:860px){
+  .cl-app-header-inner{width:calc(100% - 22px);min-height:62px;display:flex;justify-content:space-between;gap:7px}
+  .cl-brand-wrap{gap:7px}
+  .cl-menu-button{display:inline-flex;width:33px;height:35px;font-size:18px}
+  .cl-app-brand{gap:8px}
+  .cl-app-mark{width:35px;height:35px}
+  .cl-app-wordmark strong{font-size:9px;letter-spacing:.12em}
+  .cl-app-wordmark small{font-size:6px;letter-spacing:.08em}
+  .cl-header-tools{gap:3px}
+  .cl-tool-link{width:34px;min-width:34px;height:36px;min-height:36px;padding:0;border-radius:9px}
+  .cl-tool-link small{display:none}
+  .cl-tool-link>span{font-size:19px}
+  .cl-profile-link{display:none}
+  .cl-header-notifications .notification-bell{width:34px;min-height:36px}
+  .social-network-layout{display:block;width:100%;gap:0}
+  .social-sidebar,.social-rightbar{display:none}
+  .social-main-column{width:100%;max-width:720px;margin:0 auto}
+  .social-feed-header{align-items:center;padding:8px 3px 14px}
+  .social-feed-header h1{font-size:30px}
+  .community-page.social-network-page{width:calc(100% - 22px);margin:17px auto 0}
+  .social-login{grid-template-columns:1fr 1fr!important}
+  .social-composer-quick-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .cl-mobile-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  .social-public-composer{grid-template-columns:38px minmax(0,1fr) auto}
+  .social-public-composer .social-register-cta{grid-column:2/-1;justify-self:start}
+  .social-composer-quick-actions button{font-size:9px}
+  .founder-social-card{width:calc(100% - 22px);padding:15px;margin-top:22px}
+  .founder-social-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .founder-social-list li{padding:8px;gap:7px}
+  .founder-social-copy strong{font-size:9px}
+  .social-event-fields{grid-template-columns:1fr}
+  .social-feed-header p{font-size:10px}
+  .social-discover-link{font-size:9px}
+  .social-composer-shell{padding:12px}
+  .social-post .community-post-image,.social-post .community-post-video{max-height:420px}
+}
+@media(prefers-reduced-motion:reduce){
+  .community-highlight-card,.social-composer-quick-actions button{transition:none!important;animation:none!important}
+}
