@@ -1,11 +1,12 @@
-import { and, count, desc, eq, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, lte, or } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import {
-  artistApplications, communityComments, communityFollows, communityPosts, communityReactions,
+  artistApplications, artistFeaturedPosts, communityComments, communityFollows, communityPosts, communityReactions,
 } from "@/lib/db/schema";
 import { getArtistSession } from "@/lib/security/artist-session";
 import { getAdminSession } from "@/lib/security/admin-session";
+import { resolveProfileType } from "@/lib/profile-types";
 import ArtistProfileView from "./profile-view";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,9 @@ export default async function PublicArtistProfilePage({ params }: PageProps) {
       link: artistApplications.link,
       photoUrl: artistApplications.photoUrl,
       coverPhotoUrl: artistApplications.coverPhotoUrl,
+      accountType: artistApplications.accountType,
+      profileType: artistApplications.profileType,
+      socialLinks: artistApplications.socialLinks,
     }).from(artistApplications)
       .where(and(eq(artistApplications.id, id), eq(artistApplications.status, "approved")))
       .limit(1),
@@ -65,7 +69,7 @@ export default async function PublicArtistProfilePage({ params }: PageProps) {
     or(isNull(communityPosts.scheduledAt), lte(communityPosts.scheduledAt, now)),
   );
 
-  const [posts, totalPostsRows] = await Promise.all([
+  const [posts, totalPostsRows, featuredRows] = await Promise.all([
     db.select({
       id: communityPosts.id,
       title: communityPosts.title,
@@ -80,9 +84,31 @@ export default async function PublicArtistProfilePage({ params }: PageProps) {
       .orderBy(desc(communityPosts.createdAt))
       .limit(40),
     db.select({ total: count() }).from(communityPosts).where(baseFilter),
+    db.select({
+      id: communityPosts.id,
+      title: communityPosts.title,
+      contentType: communityPosts.contentType,
+      body: communityPosts.body,
+      mediaUrl: communityPosts.mediaUrl,
+      mediaType: communityPosts.mediaType,
+      externalUrl: communityPosts.externalUrl,
+      createdAt: communityPosts.createdAt,
+      position: artistFeaturedPosts.position,
+    }).from(artistFeaturedPosts)
+      .innerJoin(communityPosts, eq(artistFeaturedPosts.postId, communityPosts.id))
+      .where(and(
+        eq(artistFeaturedPosts.artistId, artist.id),
+        eq(communityPosts.authorId, artist.id),
+        eq(communityPosts.status, "approved"),
+        visibility,
+        or(isNull(communityPosts.scheduledAt), lte(communityPosts.scheduledAt, now)),
+      ))
+      .orderBy(asc(artistFeaturedPosts.position))
+      .limit(6),
   ]);
 
-  const postIds = posts.map(post => post.id);
+  const allPosts = [...posts, ...featuredRows.filter(item => !posts.some(post => post.id === item.id))];
+  const postIds = allPosts.map(post => post.id);
   const [reactionRows, commentRows] = postIds.length ? await Promise.all([
     db.select({ postId: communityReactions.contentId, total: count() })
       .from(communityReactions)
@@ -96,15 +122,17 @@ export default async function PublicArtistProfilePage({ params }: PageProps) {
 
   const reactionMap = new Map(reactionRows.map(row => [row.postId, Number(row.total)]));
   const commentMap = new Map(commentRows.map(row => [row.postId, Number(row.total)]));
+  const serializePost = (post: typeof allPosts[number]) => ({
+    ...post,
+    createdAt: post.createdAt.toISOString(),
+    reactionCount: reactionMap.get(post.id) ?? 0,
+    commentCount: commentMap.get(post.id) ?? 0,
+  });
 
   return <ArtistProfileView
-    artist={artist}
-    posts={posts.map(post => ({
-      ...post,
-      createdAt: post.createdAt.toISOString(),
-      reactionCount: reactionMap.get(post.id) ?? 0,
-      commentCount: commentMap.get(post.id) ?? 0,
-    }))}
+    artist={{ ...artist, profileType: resolveProfileType(artist.profileType, artist.accountType) }}
+    posts={posts.map(serializePost)}
+    featuredPosts={featuredRows.map(serializePost)}
     stats={{
       posts: Number(totalPostsRows[0]?.total ?? 0),
       followers: Number(followerCountRows[0]?.total ?? 0),
