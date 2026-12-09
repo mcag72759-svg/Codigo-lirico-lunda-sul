@@ -15,6 +15,16 @@ type Publication = {
   myReaction: string | null; isFollowing: boolean; isMine: boolean; isAuthenticated: boolean;
 };
 type PublicComment = { id: string; body: string; createdAt: string; author: string; photoUrl: string };
+type ReactionKind = "like" | "love" | "care" | "haha" | "wow" | "sad" | "angry";
+const reactionOptions: { value: ReactionKind; label: string; emoji: string }[] = [
+  { value: "like", label: "Gostei", emoji: "👍" },
+  { value: "love", label: "Adoro", emoji: "❤️" },
+  { value: "care", label: "Apoio", emoji: "🤗" },
+  { value: "haha", label: "Haha", emoji: "😂" },
+  { value: "wow", label: "Uau", emoji: "😮" },
+  { value: "sad", label: "Triste", emoji: "😢" },
+  { value: "angry", label: "Irritado", emoji: "😡" },
+];
 
 const labels: Record<string, string> = {article:"Artigo",music:"Música",video:"Vídeo",announcement:"Anúncio",poetry:"Poesia",event:"Evento",opportunity:"Oportunidade",gallery:"Galeria",podcast:"Podcast",organization:"Organização",partnership:"Parceria",ticket:"Bilheteira",general:"Partilha"};
 const filters = [["all","Tudo"],["text","Textos"],["music","Música"],["video","Vídeos"],["podcast","Podcasts"],["poetry","Poesia"],["document","Documentos"],["event","Eventos"],["article","Artigos"],["news","Notícias"],["opportunity","Oportunidades"],["announcement","Anúncios"],["gallery","Galeria"]];
@@ -39,6 +49,7 @@ export default function LatestContent() {
   const [comments, setComments] = useState<Record<string, PublicComment[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [reactionMenuFor, setReactionMenuFor] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -73,7 +84,7 @@ export default function LatestContent() {
     setPosts(current => current.map(post => post.id === postId ? { ...post, ...patch } : post));
   }
 
-  async function react(post: Publication) {
+  async function react(post: Publication, kind: ReactionKind = "like") {
     if (!post.isAuthenticated) { setNotice("Para gostar de uma publicação, entra com a tua conta de artista aprovado na Comunidade."); return; }
     if (busyId) return;
     setBusyId(post.id); setNotice("");
@@ -81,13 +92,14 @@ export default function LatestContent() {
       const response = await fetch("/api/community/react", {
         method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ postId: post.id, reaction: "like" }),
+        body: JSON.stringify({ postId: post.id, reaction: kind }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Não foi possível gostar desta publicação.");
+      const countDelta = data.active ? (post.myReaction ? 0 : 1) : (post.myReaction ? -1 : 0);
       updatePost(post.id, {
         myReaction: data.active ? data.reaction : null,
-        reactionCount: Math.max(0, post.reactionCount + (data.active ? 1 : -1)),
+        reactionCount: Math.max(0, post.reactionCount + countDelta),
       });
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Não foi possível registar o gosto.");
@@ -201,7 +213,16 @@ export default function LatestContent() {
       {p.ticketPrice && <p className="latest-ticket-price">Bilhete: {p.ticketPrice}</p>}
       {(p.ticketUrl || p.link) && <a className="latest-ticket-link" href={p.ticketUrl || p.link} target="_blank" rel="noreferrer">Bilhetes / inscrição ↗</a>}
       <div className="latest-social-actions" aria-label="Acções da publicação">
-        <button type="button" onClick={() => react(p)} disabled={busyId === p.id}>{p.myReaction ? "♥ Gostei" : "♡ Gostar"} · {p.reactionCount}</button>
+        <div className="latest-reaction-control" role="group" aria-label="Reagir à publicação">
+          <button className="latest-like-button" type="button" onClick={() => react(p, "like")} onContextMenu={event => event.preventDefault()} disabled={busyId === p.id} aria-pressed={Boolean(p.myReaction)}>
+            <span>{reactionOptions.find(option => option.value === p.myReaction)?.emoji ?? "👍"}</span>
+            {reactionOptions.find(option => option.value === p.myReaction)?.label ?? "Gostei"} · {p.reactionCount}
+          </button>
+          <button className="latest-reaction-more" type="button" aria-label="Mais reacções" aria-expanded={reactionMenuFor === p.id} onClick={() => setReactionMenuFor(current => current === p.id ? null : p.id)} onContextMenu={event => event.preventDefault()}>⌄</button>
+          {reactionMenuFor === p.id && <div className="latest-reaction-menu" role="group" aria-label="Escolher reacção">
+            {reactionOptions.map(option => <button key={option.value} type="button" title={option.label} aria-label={option.label} onClick={() => { void react(p, option.value); setReactionMenuFor(null); }} onContextMenu={event => event.preventDefault()}>{option.emoji}</button>)}
+          </div>}
+        </div>
         <button type="button" onClick={() => toggleComments(p.id)}>Comentar · {p.commentCount}</button>
         <button className="latest-share-button" type="button" onClick={() => share(p)}>Partilhar ↗</button>
         {p.authorId && !p.isMine && <>
