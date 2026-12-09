@@ -17,7 +17,7 @@ type Post={
   location:string;organizer:string;eventStartsAt:string|null;ticketPrice:string;ticketUrl:string;
   scheduledAt:string|null;visibility:string;status:string;createdAt:string;
   author:string;municipality:string;genre:string;photoUrl:string;profileType:string;
-  reactionCount:number;reactionSummary:{reaction:string;count:number}[];commentCount:number;viewCount:number;myReaction:string|null;isMine:boolean;isFollowing:boolean;
+  reactionCount:number;reactionSummary:{reaction:string;count:number}[];commentCount:number;viewCount:number;myReaction:string|null;isMine:boolean;isFollowing:boolean;isSaved:boolean;
 };
 type Comment={id:string;body:string;createdAt:string;authorId:string;author:string;photoUrl:string};
 type HighlightArtist={id:string;stageName:string;municipality:string;genre:string;photoUrl:string};
@@ -77,6 +77,7 @@ export default function CommunityPage(){
   const [expanded,setExpanded]=useState<Record<string,boolean>>({});
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
+  const [bookmarkBusyId,setBookmarkBusyId]=useState<string|null>(null);
   const [reactionPickerFor,setReactionPickerFor]=useState<string|null>(null);
   const [postMenuFor,setPostMenuFor]=useState<string|null>(null);
   const composerHashtags=extractHashtags(body);
@@ -232,6 +233,29 @@ const visiblePosts=[...posts]
     finally{setBusy(false);}
   }
 
+  async function toggleBookmark(post:Post){
+    if(!artist&&!adminViewer){setMessage("Inicia sessão para guardar publicações na tua conta.");return;}
+    if(bookmarkBusyId)return;
+    setBookmarkBusyId(post.id);setMessage("");
+    const nextSaved=!post.isSaved;
+    setPosts(items=>items.map(item=>item.id===post.id?{...item,isSaved:nextSaved}:item));
+    try{
+      const response=await fetch("/api/community/bookmarks",{
+        method:nextSaved?"POST":"DELETE",
+        credentials:"same-origin",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({postId:post.id}),
+      });
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error??"Não foi possível actualizar os guardados.");
+      setPosts(items=>items.map(item=>item.id===post.id?{...item,isSaved:Boolean(data.saved)}:item));
+      setMessage(data.saved?"Publicação guardada na tua conta.":"Publicação removida dos guardados.");
+    }catch(error){
+      setPosts(items=>items.map(item=>item.id===post.id?{...item,isSaved:!nextSaved}:item));
+      setMessage(error instanceof Error?error.message:"Não foi possível guardar a publicação.");
+    }finally{setBookmarkBusyId(null);}
+  }
+
   async function reportComment(commentId:string){
     if(!artist){setMessage("Inicia sessão para denunciar um comentário.");return;}
     setBusy(true);
@@ -383,6 +407,9 @@ const visiblePosts=[...posts]
               </div>
               <button className="social-comment-action" type="button" onClick={()=>toggleComments(post.id)}>Comentar</button>
               <button className="social-share-action" type="button" onClick={()=>sharePost(post)}>Partilhar ↗</button>
+              <button className={"social-save-action"+(post.isSaved?" is-saved":"")} type="button" onClick={()=>void toggleBookmark(post)} onContextMenu={event=>event.preventDefault()} disabled={bookmarkBusyId===post.id} aria-pressed={Boolean(post.isSaved)} aria-label={post.isSaved?"Remover dos guardados":"Guardar publicação"}>
+                <span aria-hidden="true">{post.isSaved?"▣":"▢"}</span> {post.isSaved?"Guardado":"Guardar"}
+              </button>
               <span className="community-post-views">Visualizações · {post.viewCount}</span>
               {artist&&!post.isMine&&<button className="social-report-action" type="button" onClick={()=>report(post.id)} disabled={busy}>Denunciar</button>}
             </div>}
@@ -397,7 +424,7 @@ const visiblePosts=[...posts]
 
       <aside className="social-rightbar" aria-label="Informações e atalhos da comunidade">
         <section className="social-side-card social-side-summary"><span className="social-side-kicker">CÓDIGO LÍRICO</span><strong className="social-side-number">{totalPosts.toLocaleString("pt-AO")}</strong><span className="social-side-label">publicações públicas</span><p>Uma rede para descobrir música, poesia, cultura e talento angolano.</p></section>
-        <section className="social-side-card social-shortcuts"><h3>Explora mais</h3><Link href="/hashtags"><span>#</span><span><strong>Temas e hashtags</strong><small>Descobre assuntos populares</small></span><b>↗</b></Link><Link href="/eventos"><span>▦</span><span><strong>Agenda cultural</strong><small>Eventos e encontros</small></span><b>↗</b></Link><Link href="/oportunidades"><span>✦</span><span><strong>Oportunidades</strong><small>Projectos e parcerias</small></span><b>↗</b></Link></section>
+        <section className="social-side-card social-shortcuts"><h3>Explora mais</h3><Link href="/guardados"><span>▣</span><span><strong>Publicações guardadas</strong><small>A tua colecção privada</small></span><b>↗</b></Link><Link href="/hashtags"><span>#</span><span><strong>Temas e hashtags</strong><small>Descobre assuntos populares</small></span><b>↗</b></Link><Link href="/eventos"><span>▦</span><span><strong>Agenda cultural</strong><small>Eventos e encontros</small></span><b>↗</b></Link><Link href="/oportunidades"><span>✦</span><span><strong>Oportunidades</strong><small>Projectos e parcerias</small></span><b>↗</b></Link></section>
         <section className="social-side-card social-guidelines"><h3>Uma comunidade melhor</h3><p>Partilha conteúdo teu, respeita outros criadores e denuncia publicações que violem as regras.</p><Link href="/termos">Consultar regras da plataforma ↗</Link></section>
       </aside>
     </div>
