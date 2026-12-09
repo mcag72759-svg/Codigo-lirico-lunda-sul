@@ -1929,3 +1929,23 @@ body:has(.social-network-page) .cl-main-nav{display:none}
   .cl-saved-grid{grid-template-columns:1fr}
   .cl-saved-card-actions a,.cl-saved-card-actions button{flex:1;min-height:42px}
 }
+
+
+/* Native mobile text-selection must never replace a social reaction tap. */
+.social-post-actions .reaction-button,
+.social-post-actions .reaction-more-button,
+.social-post-actions .reaction-menu button,
+.social-post-actions .social-comment-action,
+.social-post-actions .social-report-action{
+  -webkit-user-select:none;
+  user-select:none;
+  -webkit-touch-callout:none;
+  touch-action:manipulation;
+}
+.social-post-actions .reaction-button:focus-visible,
+.social-post-actions .reaction-more-button:focus-visible,
+.social-post-actions .reaction-menu button:focus-visible{
+  outline:2px solid #b7c1ca;
+  outline-offset:2px;
+}
+.social-post-actions .reaction-button:active{transform:scale(.97)}
