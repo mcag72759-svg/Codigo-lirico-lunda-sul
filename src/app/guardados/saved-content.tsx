@@ -36,22 +36,6 @@ export default function SavedContent() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
 
-  async function load() {
-    const response = await fetch("/api/community/bookmarks", {
-      credentials: "same-origin",
-      cache: "no-store",
-    });
-    const data = await response.json();
-    if (response.status === 401) {
-      setAuthorized(false);
-      setItems([]);
-      return;
-    }
-    if (!response.ok) throw new Error(data.error ?? "Não foi possível carregar os guardados.");
-    setAuthorized(true);
-    setItems(data.items ?? []);
-  }
-
   useEffect(() => {
     let active = true;
     fetch("/api/community/bookmarks", { credentials: "same-origin", cache: "no-store" })
