@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { PROFILE_ROLE_LABELS, profileTypeLabel, type ProfileType } from "@/lib/profile-types";
 
 type ArtistProfile = {
   id: string;
@@ -13,6 +14,9 @@ type ArtistProfile = {
   link: string;
   photoUrl: string;
   coverPhotoUrl: string;
+  accountType: string;
+  profileType: ProfileType;
+  socialLinks: Record<string, string>;
 };
 type ProfilePost = {
   id: string;
@@ -30,6 +34,7 @@ type Stats = { posts: number; followers: number; following: number };
 type Props = {
   artist: ArtistProfile;
   posts: ProfilePost[];
+  featuredPosts: ProfilePost[];
   stats: Stats;
   isOwner: boolean;
   isAuthenticated: boolean;
@@ -37,12 +42,10 @@ type Props = {
 };
 type Tab = "posts" | "photos" | "music" | "about";
 
-const tabs: { value: Tab; label: string }[] = [
-  { value: "posts", label: "Publicações" },
-  { value: "photos", label: "Fotografias" },
-  { value: "music", label: "Música" },
-  { value: "about", label: "Sobre" },
-];
+const socialPlatforms = [
+  ["instagram", "Instagram"], ["facebook", "Facebook"], ["tiktok", "TikTok"],
+  ["youtube", "YouTube"], ["x", "X"],
+] as const;
 const labels: Record<string, string> = {
   general: "Partilha", text: "Texto", music: "Música", video: "Vídeo", poetry: "Poesia",
   event: "Evento", opportunity: "Oportunidade", organization: "Organização",
@@ -54,26 +57,45 @@ function dateLabel(value: string) {
   return new Intl.DateTimeFormat("pt-AO", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
-export default function ArtistProfileView({ artist, posts: initialPosts, stats: initialStats, isOwner, isAuthenticated, isFollowing: initialFollowing }: Props) {
+export default function ArtistProfileView({
+  artist, posts: initialPosts, featuredPosts: initialFeatured, stats: initialStats,
+  isOwner, isAuthenticated, isFollowing: initialFollowing,
+}: Props) {
   const [activeTab, setActiveTab] = useState<Tab>("posts");
   const [following, setFollowing] = useState(initialFollowing);
   const [stats, setStats] = useState(initialStats);
   const [posts, setPosts] = useState(initialPosts);
+  const [featured, setFeatured] = useState(initialFeatured);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [editingPost, setEditingPost] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
   const [draftBody, setDraftBody] = useState("");
 
+  const typeLabel = profileTypeLabel(artist.profileType);
+  const roleTags = artist.accountType.split(",").map(role => role.trim())
+    .filter(role => role && role !== "membro")
+    .map(role => PROFILE_ROLE_LABELS[role] ?? role);
+  const tabs = [
+    { value: "posts" as const, label: "Publicações" },
+    { value: "photos" as const, label: artist.profileType === "professional" ? "Portefólio" : artist.profileType === "organization" ? "Projectos" : "Fotografias" },
+    ...(artist.profileType === "artist" ? [{ value: "music" as const, label: "Música" }] : []),
+    { value: "about" as const, label: "Sobre" },
+  ];
+
   const visiblePosts = useMemo(() => {
-    if (activeTab === "photos") return posts.filter(post => post.mediaType.startsWith("image/"));
+    if (activeTab === "photos") {
+      return posts.filter(post => artist.profileType === "artist"
+        ? post.mediaType.startsWith("image/")
+        : post.mediaType.startsWith("image/") || post.mediaType.startsWith("video/"));
+    }
     if (activeTab === "music") return posts.filter(post => post.mediaType.startsWith("audio/") || post.contentType === "music");
     return posts;
-  }, [activeTab, posts]);
+  }, [activeTab, posts, artist.profileType]);
 
   async function toggleFollow() {
     if (!isAuthenticated) {
-      setNotice("Entra na tua conta para seguir este artista.");
+      setNotice("Entra na tua conta para seguir este perfil.");
       return;
     }
     setBusy(true);
@@ -109,6 +131,29 @@ export default function ArtistProfileView({ artist, posts: initialPosts, stats: 
     }
   }
 
+  async function toggleFeatured(post: ProfilePost) {
+    setBusy(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/artist/featured", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ postId: post.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Não foi possível actualizar os destaques.");
+      setFeatured(current => data.featured
+        ? [...current, post].slice(0, 6)
+        : current.filter(item => item.id !== post.id));
+      setNotice(data.featured ? "Trabalho adicionado aos destaques." : "Trabalho retirado dos destaques.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Não foi possível actualizar os destaques.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function beginPostEdit(post: ProfilePost) {
     setEditingPost(post.id);
     setDraftTitle(post.title);
@@ -130,9 +175,10 @@ export default function ArtistProfileView({ artist, posts: initialPosts, stats: 
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Não foi possível remover a publicação.");
       setPosts(current => current.filter(post => post.id !== postId));
+      setFeatured(current => current.filter(post => post.id !== postId));
       setStats(current => ({ ...current, posts: Math.max(0, current.posts - 1) }));
       setEditingPost(null);
-      setNotice("Publicação removida do perfil. O registo foi preservado para moderação e auditoria.");
+      setNotice("Publicação removida do perfil.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Não foi possível remover a publicação.");
     } finally {
@@ -153,7 +199,11 @@ export default function ArtistProfileView({ artist, posts: initialPosts, stats: 
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Não foi possível editar a publicação.");
-      setPosts(current => current.map(post => post.id === postId ? { ...post, title: data.post.title, body: data.post.body } : post));
+      const update = (items: ProfilePost[]) => items.map(post => post.id === postId
+        ? { ...post, title: data.post.title, body: data.post.body }
+        : post);
+      setPosts(update);
+      setFeatured(update);
       setEditingPost(null);
       setNotice("Publicação actualizada.");
     } catch (error) {
@@ -164,11 +214,17 @@ export default function ArtistProfileView({ artist, posts: initialPosts, stats: 
   }
 
   function renderPost(post: ProfilePost) {
+    const isFeatured = featured.some(item => item.id === post.id);
     return <article className="artist-profile-post" id={post.id} key={post.id}>
       <header className="artist-profile-post-head">
         <span className="artist-profile-post-category">{labels[post.contentType] ?? "Publicação"}</span>
         <time>{dateLabel(post.createdAt)}</time>
-        {isOwner && <button type="button" onClick={() => beginPostEdit(post)}>Editar</button>}
+        {isOwner && <div className="artist-profile-post-owner-actions">
+          <button type="button" onClick={() => void toggleFeatured(post)} disabled={busy}>
+            {isFeatured ? "Retirar destaque" : "Destacar"}
+          </button>
+          <button type="button" onClick={() => beginPostEdit(post)}>Editar</button>
+        </div>}
       </header>
       {editingPost === post.id ? <div className="artist-profile-post-edit">
         <label>Título<input value={draftTitle} onChange={e => setDraftTitle(e.target.value)} maxLength={160}/></label>
@@ -190,12 +246,40 @@ export default function ArtistProfileView({ artist, posts: initialPosts, stats: 
     </article>;
   }
 
+  function renderFeatured(post: ProfilePost) {
+    return <article className="artist-profile-featured-card" key={post.id}>
+      <Link href={"/comunidade#" + post.id} className="artist-profile-featured-media">
+        {post.mediaUrl && post.mediaType.startsWith("image/")
+          ? <Image src={post.mediaUrl} alt="" width={640} height={420} unoptimized/>
+          : post.mediaUrl && post.mediaType.startsWith("video/")
+            ? <video src={post.mediaUrl} muted playsInline preload="metadata"/>
+            : <span>{post.mediaType.startsWith("audio/") || post.contentType === "music" ? "♫" : "✦"}</span>}
+      </Link>
+      <div className="artist-profile-featured-copy">
+        <span>{labels[post.contentType] ?? "Trabalho"}</span>
+        <strong>{post.title || "Trabalho em destaque"}</strong>
+        {post.body && <p>{post.body}</p>}
+        {isOwner && <button type="button" onClick={() => void toggleFeatured(post)} disabled={busy}>Retirar dos destaques</button>}
+      </div>
+    </article>;
+  }
+
   const safeWebsite = (() => {
     try {
       const url = new URL(artist.link);
       return url.protocol === "https:" ? url.toString() : "";
     } catch { return ""; }
   })();
+  const visibleSocialLinks = socialPlatforms.filter(([key]) => {
+    const value = artist.socialLinks?.[key];
+    return typeof value === "string" && value.startsWith("https://");
+  });
+
+  const emptyLabel = activeTab === "photos"
+    ? "Ainda não há imagens públicas nesta secção."
+    : activeTab === "music"
+      ? "Ainda não há música publicada."
+      : "Ainda não existem publicações públicas.";
 
   return <main className="artist-profile-page">
     <div className="artist-profile-shell">
@@ -203,7 +287,7 @@ export default function ArtistProfileView({ artist, posts: initialPosts, stats: 
         <div className="artist-profile-cover">
           {artist.coverPhotoUrl
             ? <Image src={artist.coverPhotoUrl} alt={"Capa de " + artist.stageName} fill priority unoptimized sizes="(max-width: 900px) 100vw, 1100px"/>
-            : <div className="artist-profile-cover-empty"><span>CÓDIGO LÍRICO</span><strong>{artist.stageName}</strong><small>DA LUNDA SUL PARA O MUNDO</small></div>}
+            : <div className="artist-profile-cover-empty"><span>CÓDIGO LÍRICO</span><strong>{artist.stageName}</strong><small>{typeLabel}</small></div>}
           {isOwner && <Link href="/artista?tab=profile" className="artist-profile-edit-cover">Editar capa</Link>}
         </div>
         <div className="artist-profile-identity">
@@ -213,7 +297,12 @@ export default function ArtistProfileView({ artist, posts: initialPosts, stats: 
               : <span>{artist.stageName.slice(0, 2).toUpperCase()}</span>}
           </div>
           <div className="artist-profile-main-info">
-            <div className="artist-profile-title-row"><div><h1>{artist.stageName}</h1><p>{artist.genre} · {artist.municipality}</p></div>
+            <div className="artist-profile-title-row">
+              <div>
+                <span className="artist-profile-type-badge">{typeLabel}</span>
+                <h1>{artist.stageName}</h1>
+                <p>{[artist.profileType === "artist" ? artist.genre : roleTags[0], artist.municipality].filter(Boolean).join(" · ")}</p>
+              </div>
               <div className="artist-profile-actions">
                 {isOwner
                   ? <Link href="/artista?tab=profile" className="artist-profile-primary-action">Editar perfil</Link>
@@ -225,6 +314,9 @@ export default function ArtistProfileView({ artist, posts: initialPosts, stats: 
               </div>
             </div>
             {artist.bio && <p className="artist-profile-bio">{artist.bio}</p>}
+            {visibleSocialLinks.length > 0 && <nav className="artist-profile-social-links" aria-label="Redes sociais">
+              {visibleSocialLinks.map(([key, label]) => <a key={key} href={artist.socialLinks[key]} target="_blank" rel="noreferrer">{label} ↗</a>)}
+            </nav>}
             <div className="artist-profile-stats">
               <span><strong>{stats.posts.toLocaleString("pt-AO")}</strong> publicações</span>
               <span><strong>{stats.followers.toLocaleString("pt-AO")}</strong> seguidores</span>
@@ -237,34 +329,56 @@ export default function ArtistProfileView({ artist, posts: initialPosts, stats: 
 
       <nav className="artist-profile-tabs" aria-label="Secções do perfil">
         {tabs.map(tab => <button type="button" key={tab.value} className={activeTab === tab.value ? "active" : ""} onClick={() => setActiveTab(tab.value)}>{tab.label}</button>)}
-        {isOwner && <Link href="/artista?tab=publish" className="artist-profile-new-post">Criar publicação ＋</Link>}
+        {isOwner && <Link href="/comunidade?composer=1" className="artist-profile-new-post">Publicar ＋</Link>}
       </nav>
+
+      {activeTab === "posts" && featured.length > 0 && <section className="artist-profile-featured">
+        <div className="artist-profile-featured-heading">
+          <div><span className="artist-profile-section-kicker">ESCOLHIDOS PELO PERFIL</span><h2>Destaques</h2></div>
+          <span>{featured.length} / 6</span>
+        </div>
+        <div className="artist-profile-featured-grid">{featured.map(renderFeatured)}</div>
+      </section>}
 
       <div className="artist-profile-content">
         <aside className="artist-profile-sidebar">
           <section className="artist-profile-info-card">
             <span className="artist-profile-section-kicker">APRESENTAÇÃO</span>
-            <h2>Sobre</h2>
-            <p>{artist.bio || "Este artista ainda não escreveu uma biografia."}</p>
+            <h2>{artist.profileType === "member" ? "Perfil da comunidade" : "Sobre"}</h2>
+            <p>{artist.bio || "Ainda não foi adicionada uma apresentação."}</p>
             <dl>
-              <div><dt>Localização</dt><dd>{artist.municipality}</dd></div>
-              <div><dt>Estilo</dt><dd>{artist.genre}</dd></div>
+              {artist.municipality && <div><dt>Localização</dt><dd>{artist.municipality}</dd></div>}
+              {artist.genre && <div><dt>{artist.profileType === "artist" ? "Estilo" : "Área"}</dt><dd>{artist.genre}</dd></div>}
+              <div><dt>Perfil</dt><dd>{typeLabel}</dd></div>
             </dl>
+            {roleTags.length > 0 && <div className="artist-profile-role-tags">{roleTags.map(role => <span key={role}>{role}</span>)}</div>}
             {safeWebsite && <a href={safeWebsite} target="_blank" rel="noreferrer">Website / portefólio ↗</a>}
           </section>
           <section className="artist-profile-info-card artist-profile-community-card">
             <span className="artist-profile-section-kicker">COMUNIDADE</span>
             <strong>{stats.followers.toLocaleString("pt-AO")}</strong>
-            <p>pessoas acompanham o trabalho de {artist.stageName}</p>
-            {isOwner && <Link href="/artista">Abrir estúdio de artista ↗</Link>}
+            <p>pessoas acompanham {artist.profileType === "organization" ? "a actividade de" : "o perfil de"} {artist.stageName}</p>
+            {isOwner && <Link href="/artista">Painel de gestão ↗</Link>}
           </section>
         </aside>
 
         <section className="artist-profile-main-column">
           {activeTab === "about"
-            ? <section className="artist-profile-info-card artist-profile-about-panel"><span className="artist-profile-section-kicker">BIOGRAFIA</span><h2>Conhece {artist.stageName}</h2><p>{artist.bio || "Este artista ainda não escreveu uma biografia."}</p><dl><div><dt>Município</dt><dd>{artist.municipality}</dd></div><div><dt>Género</dt><dd>{artist.genre}</dd></div></dl>{safeWebsite && <a href={safeWebsite} target="_blank" rel="noreferrer">Website / portefólio ↗</a>}</section>
+            ? <section className="artist-profile-info-card artist-profile-about-panel">
+                <span className="artist-profile-section-kicker">APRESENTAÇÃO COMPLETA</span>
+                <h2>{artist.stageName}</h2>
+                <p>{artist.bio || "Ainda não foi adicionada uma apresentação."}</p>
+                <dl>
+                  {artist.municipality && <div><dt>Município</dt><dd>{artist.municipality}</dd></div>}
+                  {artist.genre && <div><dt>{artist.profileType === "artist" ? "Género / estilo" : "Área de actividade"}</dt><dd>{artist.genre}</dd></div>}
+                  <div><dt>Tipo de perfil</dt><dd>{typeLabel}</dd></div>
+                </dl>
+                {roleTags.length > 0 && <div className="artist-profile-role-tags">{roleTags.map(role => <span key={role}>{role}</span>)}</div>}
+                {visibleSocialLinks.length > 0 && <nav className="artist-profile-social-links">{visibleSocialLinks.map(([key,label]) => <a key={key} href={artist.socialLinks[key]} target="_blank" rel="noreferrer">{label} ↗</a>)}</nav>}
+                {safeWebsite && <a href={safeWebsite} target="_blank" rel="noreferrer">Website / portefólio ↗</a>}
+              </section>
             : visiblePosts.length === 0
-              ? <div className="artist-profile-empty"><span>✦</span><strong>{activeTab === "photos" ? "Ainda não há fotografias públicas." : activeTab === "music" ? "Ainda não há música publicada." : "Ainda não existem publicações públicas."}</strong><p>Quando {artist.stageName} partilhar novos trabalhos, vão aparecer aqui.</p>{isOwner && <Link href="/artista?tab=publish">Criar primeira publicação ↗</Link>}</div>
+              ? <div className="artist-profile-empty"><span>✦</span><strong>{emptyLabel}</strong><p>Quando {artist.stageName} partilhar novos trabalhos, vão aparecer aqui.</p>{isOwner && <Link href="/comunidade?composer=1">Criar primeira publicação ↗</Link>}</div>
               : <div className={"artist-profile-post-list" + (activeTab === "photos" ? " is-photo-grid" : "")}>{visiblePosts.map(renderPost)}</div>}
         </section>
       </div>
