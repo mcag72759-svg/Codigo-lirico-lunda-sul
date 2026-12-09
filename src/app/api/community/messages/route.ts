@@ -214,7 +214,7 @@ export async function POST(request: Request) {
       contentId: "message:" + String(created.id),
       type: "Nova mensagem",
       title: "Recebeste uma nova mensagem de " + actor.name,
-      href: "/comunidade",
+      href: "/mensagens",
     });
   }
   return NextResponse.json({ ok: true, conversationId: conversation.id, messageId: created.id }, { status: 201 });

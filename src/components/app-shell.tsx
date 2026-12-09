@@ -113,14 +113,16 @@ export default function AppShell() {
   const navigation = [
     { href: "/comunidade", label: "Feed" },
     { href: "/explorar", label: "Descobrir" },
+    { href: "/mensagens", label: "Mensagens" },
     { href: "/downloads", label: "Biblioteca" },
   ];
 
   const mobileNavigation = [
     { href: "/comunidade", label: "Feed", icon: "⌂" },
-    { href: "/downloads", label: "Explorar", icon: "⌕" },
+    { href: "/explorar", label: "Explorar", icon: "⌕" },
     { href: "/artista", label: "Criar", icon: "+" },
-    { href: "/comunidade?inbox=1", label: "Mensagens", icon: "▤" },
+    { href: "/mensagens", label: "Mensagens", icon: "✉" },
+    { href: "/artista", label: "Estúdio", icon: "◉" },
   ];
 
   return (
@@ -154,10 +156,6 @@ export default function AppShell() {
               </nav>
 
               <div className="cl-header-tools">
-                <Link className="cl-tool-link cl-message-link" href="/comunidade?inbox=1" aria-label="Mensagens">
-                  <span aria-hidden="true">▤</span>
-                  <small>Mensagens</small>
-                </Link>
                 <div className="cl-header-notifications">
                   <NotificationBell />
                 </div>
@@ -182,9 +180,10 @@ export default function AppShell() {
 
           <nav className="cl-mobile-nav" aria-label="Navegação rápida">
             {mobileNavigation.map((item) => {
-              const active =
-                item.href === "/comunidade?inbox=1"
-                  ? path.startsWith("/comunidade")
+              const active = item.label === "Criar"
+                ? false
+                : item.href === "/artista"
+                  ? path.startsWith("/artista")
                   : path.startsWith(item.href);
               const create = item.label === "Criar";
               return (

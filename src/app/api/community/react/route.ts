@@ -17,7 +17,10 @@ export async function POST(request: Request) {
   try { input = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
   const body = input && typeof input === "object" ? input as Record<string, unknown> : {};
   const postId = typeof body.postId === "string" ? body.postId.trim().slice(0, 80) : "";
-  const kind = body.reaction === "love" || body.reaction === "support" ? body.reaction : "like";
+  const allowedReactions = ["like","love","care","haha","wow","sad","angry"] as const;
+  const kind = allowedReactions.includes(body.reaction as typeof allowedReactions[number])
+    ? body.reaction as typeof allowedReactions[number]
+    : "like";
   if (!postId) return NextResponse.json({ error: "Publicação inválida." }, { status: 400 });
   const post = await canReadCommunityPost(postId, actorId);
   if (!post || (post.authorId && await hasCommunityBlock(actorId, post.authorId))) {
@@ -27,12 +30,17 @@ export async function POST(request: Request) {
     .from(communityReactions)
     .where(and(eq(communityReactions.actorId, actorId), eq(communityReactions.contentId, postId)))
     .limit(1);
-  if (existing) {
+  if (existing?.reaction === kind) {
     await db.delete(communityReactions).where(eq(communityReactions.id, existing.id));
     return NextResponse.json({ ok: true, active: false, reaction: null });
   }
-  await db.insert(communityReactions).values({
-    actorId, contentId: postId, reaction: kind, createdAt: new Date(),
-  });
+  if (existing) {
+    await db.update(communityReactions).set({ reaction: kind, createdAt: new Date() })
+      .where(eq(communityReactions.id, existing.id));
+  } else {
+    await db.insert(communityReactions).values({
+      actorId, contentId: postId, reaction: kind, createdAt: new Date(),
+    });
+  }
   return NextResponse.json({ ok: true, active: true, reaction: kind });
 }
