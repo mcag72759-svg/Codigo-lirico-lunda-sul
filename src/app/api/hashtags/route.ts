@@ -69,8 +69,14 @@ export async function GET(request: Request) {
 
     const counts = new Map<string, number>();
     const latest = new Map<string, Date>();
-    for (const item of [...posts, ...media, ...legacy, ...current]) {
-      for (const tag of extractHashtags([item.title, item.description ?? item.body].filter(Boolean).join(" "))) {
+    const recentContent: { title: string; description: string; createdAt: Date }[] = [
+      ...posts.map(item => ({ title: item.title, description: item.body, createdAt: item.createdAt })),
+      ...media.map(item => ({ title: item.title, description: item.description, createdAt: item.createdAt })),
+      ...legacy.map(item => ({ title: item.title, description: item.description, createdAt: item.createdAt })),
+      ...current.map(item => ({ title: item.title, description: item.description, createdAt: item.createdAt })),
+    ];
+    for (const item of recentContent) {
+      for (const tag of extractHashtags([item.title, item.description].filter(Boolean).join(" "))) {
         counts.set(tag, (counts.get(tag) ?? 0) + 1);
         const old = latest.get(tag);
         if (!old || item.createdAt > old) latest.set(tag, item.createdAt);
