@@ -157,7 +157,7 @@ export default function AppShell() {
           <header className="cl-app-header">
             <div className="cl-app-header-inner">
               <Link className="cl-app-brand" href="/" aria-label="Código Lírico — entrada">
-                <span className="cl-app-mark">CL<span>.</span></span>
+                <span className="cl-menu-button" aria-hidden="true">☰</span><span className="cl-app-mark">CL<span>.</span></span>
                 <span className="cl-app-wordmark">
                   <strong>CÓDIGO LÍRICO</strong>
                   <small>REDE SOCIAL · CULTURA ANGOLANA</small>
@@ -181,6 +181,8 @@ export default function AppShell() {
               </nav>
 
               <div className="cl-header-tools">
+                <Link className="cl-tool-link cl-search-top-link" href="/explorar" aria-label="Pesquisar artistas e conteúdos"><span aria-hidden="true">⌕</span><small>Pesquisar</small></Link>
+                <Link className="cl-tool-link cl-messages-top-link" href="/mensagens" aria-label="Abrir mensagens"><span aria-hidden="true">✉</span></Link>
                 <div className="cl-header-notifications">
                   <NotificationBell />
                 </div>
