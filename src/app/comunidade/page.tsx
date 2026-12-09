@@ -232,6 +232,17 @@ const visiblePosts=[...posts]
     finally{setBusy(false);}
   }
 
+  async function reportComment(commentId:string){
+    if(!artist){setMessage("Inicia sessão para denunciar um comentário.");return;}
+    setBusy(true);
+    try{
+      const response=await fetch("/api/community/report",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({targetType:"comment",targetId:commentId,reason:"Comentário que merece revisão pela equipa."})});
+      const data=await response.json();if(!response.ok)throw new Error(data.error??"Não foi possível enviar a denúncia.");
+      setMessage("Denúncia do comentário enviada à equipa de moderação.");
+    }catch(error){setMessage(error instanceof Error?error.message:"Não foi possível denunciar o comentário.");}
+    finally{setBusy(false);}
+  }
+
   async function sharePost(post:Post){
     const url=window.location.origin+"/comunidade#"+post.id;
     try{
@@ -376,7 +387,7 @@ const visiblePosts=[...posts]
               {artist&&!post.isMine&&<button className="social-report-action" type="button" onClick={()=>report(post.id)} disabled={busy}>Denunciar</button>}
             </div>}
             {expanded[post.id]&&<div className="community-comments">
-              {(comments[post.id]??[]).length===0?<p className="community-no-comments">Ainda não há comentários.</p>:(comments[post.id]??[]).map(comment=><div className="community-comment" id={"comment-"+comment.id} key={comment.id}><strong>{comment.author}</strong><p><HashtagText text={comment.body}/></p><small>{dateLabel(comment.createdAt)}</small></div>)}
+              {(comments[post.id]??[]).length===0?<p className="community-no-comments">Ainda não há comentários.</p>:(comments[post.id]??[]).map(comment=><div className="community-comment" id={"comment-"+comment.id} key={comment.id}><strong>{comment.author}</strong><p><HashtagText text={comment.body}/></p><small>{dateLabel(comment.createdAt)}</small>{artist&&comment.authorId!==artist.applicationId&&<button className="community-comment-report" type="button" onClick={()=>void reportComment(comment.id)} disabled={busy}>Denunciar comentário</button>}</div>)}
               {(artist||adminViewer)&&<form className="community-comment-form" onSubmit={e=>submitComment(e,post.id)}><input value={commentDrafts[post.id]??""} onChange={e=>setCommentDrafts(current=>({...current,[post.id]:e.target.value}))} maxLength={2000} placeholder="Escreve um comentário…" required/><button type="submit" disabled={busy}>Enviar</button></form>}
             </div>}
           </article>)}
