@@ -67,6 +67,7 @@ export default function CommunityPage(){
   const [expanded,setExpanded]=useState<Record<string,boolean>>({});
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
+  const [reactionPickerFor,setReactionPickerFor]=useState<string|null>(null);
 
   const refresh=useCallback(async()=>{
     const response=await fetch("/api/community/feed",{credentials:"same-origin",cache:"no-store"});
@@ -201,6 +202,17 @@ const updatePostViews=useCallback((id:string,total:number)=>{
     finally{setBusy(false);}
   }
 
+  async function sharePost(post:Post){
+    const url=window.location.origin+"/comunidade#"+post.id;
+    try{
+      if(navigator.share) await navigator.share({title:post.title||"Código Lírico",text:post.body||("Publicação de "+post.author),url});
+      else if(navigator.clipboard){await navigator.clipboard.writeText(url);setMessage("Ligação da publicação copiada.");}
+      else setMessage("Este navegador não permite partilhar automaticamente.");
+    }catch(error){
+      if(error instanceof Error&&error.name!=="AbortError")setMessage("Não foi possível partilhar esta publicação.");
+    }
+  }
+
   async function report(postId:string){
     if(!artist){setMessage("Inicia sessão para denunciar uma publicação.");return;}
     setBusy(true);
@@ -217,10 +229,10 @@ const updatePostViews=useCallback((id:string,total:number)=>{
       <aside className="social-sidebar" aria-label="Navegação da comunidade">
         <Link className="social-sidebar-brand" href="/comunidade"><span className="social-brand-mark">CL<span>.</span></span><span><strong>CÓDIGO LÍRICO</strong><small>REDE CULTURAL ANGOLANA</small></span></Link>
         <nav className="social-sidebar-nav">
-          <Link className="is-current" href="/comunidade"><span className="social-nav-icon tone-blue">⌂</span><span>Feed</span></Link>
+          <Link className="is-current" href="/comunidade"><span className="social-nav-icon tone-blue">⌂</span><span>Início</span></Link>
           <Link href="/explorar"><span className="social-nav-icon tone-purple">✦</span><span>Descobrir</span></Link>
           <Link href="/mensagens"><span className="social-nav-icon tone-green">✉</span><span>Mensagens</span></Link>
-          <Link href="/notificacoes"><span className="social-nav-icon tone-amber">♢</span><span>Notificações</span></Link>
+          <Link href="/menu"><span className="social-nav-icon tone-amber">☰</span><span>Menu</span></Link>
           <Link href="/downloads"><span className="social-nav-icon tone-pink">♫</span><span>Biblioteca</span></Link>
           <Link href="/artista"><span className="social-nav-icon tone-red">＋</span><span>Estúdio</span></Link>
         </nav>
@@ -229,7 +241,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
 
       <section className="social-main-column">
         <header className="social-feed-header">
-          <div><span className="social-eyebrow">COMUNIDADE · LUNDA SUL</span><h1>Feed</h1><p>Descobre o que artistas e criadores estão a partilhar.</p></div>
+          <div><span className="social-eyebrow">COMUNIDADE · LUNDA SUL</span><h1>Início</h1><p>O ponto de encontro da comunidade: artistas, novidades e publicações.</p></div>
           <Link className="social-discover-link" href="/explorar">Explorar artistas <span>↗</span></Link>
         </header>
 
@@ -261,7 +273,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
 
         <section className="community-feed social-feed">
           <div className="community-feed-heading social-feed-heading"><div><span className="social-eyebrow">ACTIVIDADE RECENTE</span><h2>Publicações</h2></div><span>O que se passa na comunidade</span></div>
-          {!loaded?<p className="latest-empty social-empty">A carregar publicações…</p>:posts.length===0?<div className="social-empty-state"><span>✦</span><strong>O feed ainda está tranquilo.</strong><p>As primeiras partilhas dos criadores vão aparecer aqui.</p></div>:posts.map(post=><article className="community-post social-post" key={post.id}>
+          {!loaded?<p className="latest-empty social-empty">A carregar publicações…</p>:posts.length===0?<div className="social-empty-state"><span>✦</span><strong>O feed ainda está tranquilo.</strong><p>As primeiras partilhas dos criadores vão aparecer aqui.</p></div>:posts.map(post=><article className="community-post social-post" id={post.id} key={post.id}>
             <PostViewTracker postId={post.id} onViewed={updatePostViews}/>
             <div className="community-post-head social-post-head">
               <div className="community-avatar">{post.author.slice(0,2).toUpperCase()}</div>
@@ -280,12 +292,18 @@ const updatePostViews=useCallback((id:string,total:number)=>{
             {post.ticketUrl&&<a className="community-ticket-link" href={post.ticketUrl} target="_blank" rel="noreferrer">Bilhetes / inscrição ↗</a>}
             {post.mediaUrl&&post.status==="approved"&&<a className="download-link community-download" href={getPublicDownloadUrl(post.mediaUrl)} download>Descarregar anexo ↓</a>}
             {post.status==="approved"&&<div className="community-post-actions social-post-actions">
-              <div className="social-reaction-picker" role="group" aria-label="Escolher uma reacção">
-                {reactionOptions.map(option=><button key={option.value} type="button" className={"reaction-button reaction-"+option.value+(post.myReaction===option.value?" is-active":"")} onClick={()=>react(post.id,option.value)} disabled={busy} aria-pressed={post.myReaction===option.value} aria-label={option.label+" nesta publicação"}><span className="reaction-emoji">{option.emoji}</span><small>{option.label}</small></button>)}
+              <div className="social-reaction-picker" role="group" aria-label="Reagir à publicação">
+                <button className={"reaction-button reaction-primary"+(post.myReaction?" is-active":"")} type="button" onClick={()=>react(post.id,(post.myReaction as ReactionKind)||"like")} disabled={busy} aria-pressed={Boolean(post.myReaction)}>
+                  <span className="reaction-emoji">{reactionOptions.find(option=>option.value===post.myReaction)?.emoji??"👍"}</span>
+                  <span>{reactionOptions.find(option=>option.value===post.myReaction)?.label??"Gostei"}</span>
+                </button>
+                <button className="reaction-more-button" type="button" aria-label="Mais reacções" aria-expanded={reactionPickerFor===post.id} onClick={()=>setReactionPickerFor(current=>current===post.id?null:post.id)}>⌄</button>
+                {reactionPickerFor===post.id&&<div className="reaction-menu" role="group" aria-label="Escolher reacção">{reactionOptions.map(option=><button key={option.value} type="button" title={option.label} aria-label={option.label} onClick={()=>{void react(post.id,option.value);setReactionPickerFor(null);}}>{option.emoji}</button>)}</div>}
                 <span className="reaction-total" aria-label={post.reactionCount+" reacções"}>{post.reactionCount}</span>
               </div>
-              <button className="social-comment-action" type="button" onClick={()=>toggleComments(post.id)}>💬 Comentar · {post.commentCount}</button>
-              <span className="community-post-views">◉ {post.viewCount}</span>
+              <button className="social-comment-action" type="button" onClick={()=>toggleComments(post.id)}>Comentar · {post.commentCount}</button>
+              <button className="social-share-action" type="button" onClick={()=>sharePost(post)}>Partilhar ↗</button>
+              <span className="community-post-views">Visualizações · {post.viewCount}</span>
               {artist&&!post.isMine&&<button className="social-report-action" type="button" onClick={()=>report(post.id)} disabled={busy}>Denunciar</button>}
             </div>}
             {expanded[post.id]&&<div className="community-comments">
@@ -299,7 +317,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
 
       <aside className="social-rightbar" aria-label="Informações e atalhos">
         <section className="social-side-card social-community-card"><span className="social-eyebrow">A NOSSA COMUNIDADE</span><div className="social-community-art">CL<span>.</span></div><h2>A cultura angolana merece uma rede à sua altura.</h2><p>Descobre vozes, acompanha criadores e encontra novas oportunidades na música, poesia e arte.</p><Link href="/explorar">Conhecer a comunidade ↗</Link></section>
-        <section className="social-side-card social-shortcuts"><h3>Os teus atalhos</h3><Link href="/mensagens"><span>✉</span> Mensagens privadas</Link><Link href="/notificacoes"><span>♢</span> Notificações</Link><Link href="/downloads"><span>♫</span> Biblioteca de conteúdos</Link><Link href="/artista"><span>＋</span> Estúdio de criador</Link></section>
+        <section className="social-side-card social-shortcuts"><h3>Os teus atalhos</h3><Link href="/mensagens"><span>✉</span> Mensagens privadas</Link><Link href="/menu"><span>☰</span> Menu principal</Link><Link href="/downloads"><span>♫</span> Biblioteca de conteúdos</Link><Link href="/artista"><span>＋</span> Estúdio de criador</Link></section>
         <p className="social-side-footnote">Código Lírico · Lunda Sul, Angola<br/>Uma plataforma independente para a criatividade.</p>
       </aside>
     </div>
