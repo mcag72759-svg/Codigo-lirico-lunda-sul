@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import NotificationBell from "@/components/notification-bell";
 
 type InstallEvent = Event & {
@@ -13,6 +13,10 @@ type InstallEvent = Event & {
 
 export default function AppShell() {
   const path = usePathname() ?? "/";
+  const router = useRouter();
+  const searchDialogRef = useRef<HTMLDialogElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const [online, setOnline] = useState(true);
   const [toast, setToast] = useState("");
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
@@ -69,6 +73,21 @@ export default function AppShell() {
   function flash(message: string) {
     setToast(message);
     window.setTimeout(() => setToast(""), 2600);
+  }
+
+  function openSearch() {
+    const dialog = searchDialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    // Focus occurs in the same tap handler so Android can open its keyboard immediately.
+    searchInputRef.current?.focus();
+  }
+
+  function submitSearch(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const term = searchQuery.trim();
+    searchDialogRef.current?.close();
+    router.push("/pesquisa" + (term ? "?q=" + encodeURIComponent(term) : ""));
   }
 
   useEffect(() => {
@@ -201,7 +220,7 @@ export default function AppShell() {
               </nav>
 
               <div className="cl-header-tools">
-                <Link className="cl-tool-link cl-search-top-link" href="/pesquisa" aria-label="Pesquisar artistas e conteúdos"><span aria-hidden="true">⌕</span><small>Pesquisar</small></Link>
+                <button className="cl-tool-link cl-search-top-link cl-search-trigger" type="button" onClick={openSearch} aria-label="Abrir pesquisa e teclado"><span aria-hidden="true">⌕</span><small>Pesquisar</small></button>
                 <div className="cl-header-notifications">
                   <NotificationBell />
                 </div>
@@ -209,6 +228,16 @@ export default function AppShell() {
               </div>
             </div>
           </header>
+
+          <dialog className="cl-search-dialog" ref={searchDialogRef} onClose={() => setSearchQuery("")} aria-label="Pesquisar no Código Lírico">
+            <form className="cl-search-dialog-form" onSubmit={submitSearch} role="search">
+              <span aria-hidden="true">⌕</span>
+              <input ref={searchInputRef} type="search" autoComplete="off" enterKeyHint="search" placeholder="Artista, música, publicação…" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} aria-label="Pesquisar artistas e conteúdos" />
+              <button type="submit" disabled={!searchQuery.trim()}>Pesquisar</button>
+              <button type="button" className="cl-search-dialog-close" onClick={() => searchDialogRef.current?.close()}>Fechar</button>
+            </form>
+            <p>Procura pessoas, publicações, música, vídeos, eventos e oportunidades.</p>
+          </dialog>
 
           {!online && (
             <div className="app-banner app-banner-offline" role="status">
