@@ -20,17 +20,17 @@ type Post={
   reactionCount:number;reactionSummary:{reaction:string;count:number}[];commentCount:number;viewCount:number;myReaction:string|null;isMine:boolean;isFollowing:boolean;isSaved:boolean;
 };
 type Comment={id:string;body:string;createdAt:string;authorId:string;author:string;photoUrl:string};
+type ReactionPerson={actorId:string;reaction:string;stageName:string;photoUrl:string};
 type HighlightArtist={id:string;stageName:string;municipality:string;genre:string;photoUrl:string};
 const dateLabel=(raw:string)=>new Intl.DateTimeFormat("pt-AO",{dateStyle:"medium",timeStyle:"short"}).format(new Date(raw));
-const categoryLabels:Record<string,string>={text:"Texto",music:"Música",video:"Vídeo",poetry:"Poesia",event:"Evento",organization:"Organização",partnership:"Parceria",announcement:"Anúncio",article:"Artigo",gallery:"Fotografia / galeria",flyer:"Panfleto / cartaz",opportunity:"Oportunidade",link:"Ligação externa",advertisement:"Anúncio",general:"Partilha"};
+const categoryLabels:Record<string,string>={text:"Texto",music:"Música",video:"Vídeo",poetry:"Poesia",event:"Evento",organization:"Organização",partnership:"Parceria",announcement:"Anúncio",article:"Artigo",gallery:"Foto",flyer:"Panfleto",opportunity:"Oportunidade",link:"Link",advertisement:"Anúncio",general:"Texto"};
 const reactionOptions=[
   {value:"like",label:"Gostei",emoji:"👍"},
   {value:"love",label:"Adoro",emoji:"❤️"},
   {value:"care",label:"Apoio",emoji:"🤗"},
-  {value:"haha",label:"Haha",emoji:"😂"},
+  {value:"haha",label:"Haha",emoji:"😆"},
   {value:"wow",label:"Uau",emoji:"😮"},
   {value:"sad",label:"Triste",emoji:"😢"},
-  {value:"angry",label:"Irritado",emoji:"😡"},
 ] as const;
 type ReactionKind=(typeof reactionOptions)[number]["value"];
 
@@ -79,7 +79,17 @@ export default function CommunityPage(){
   const [message,setMessage]=useState("");
   const [bookmarkBusyId,setBookmarkBusyId]=useState<string|null>(null);
   const [reactionPickerFor,setReactionPickerFor]=useState<string|null>(null);
+  const [reactionPickerPlacement,setReactionPickerPlacement]=useState<"top"|"bottom">("top");
+  const [reactionListFor,setReactionListFor]=useState<string|null>(null);
+  const [reactionPeople,setReactionPeople]=useState<ReactionPerson[]>([]);
+  const [reactionListLoading,setReactionListLoading]=useState(false);
+  const [captionExpanded,setCaptionExpanded]=useState<Record<string,boolean>>({});
   const [postMenuFor,setPostMenuFor]=useState<string|null>(null);
+  const [editingPost,setEditingPost]=useState<Post|null>(null);
+  const [editTitle,setEditTitle]=useState("");
+  const [editBody,setEditBody]=useState("");
+  const reactionPressTimer=useRef<number|null>(null);
+  const longPressHandled=useRef(false);
   const composerHashtags=extractHashtags(postTitle+" "+body);
   const [feedOrder,setFeedOrder]=useState<"recent"|"popular"|"following">("recent");
 
@@ -176,6 +186,138 @@ const visiblePosts=[...posts]
     finally{setBusy(false);}
   }
 
+  function clearReactionPress(){
+    if(reactionPressTimer.current!==null){
+      window.clearTimeout(reactionPressTimer.current);
+      reactionPressTimer.current=null;
+    }
+  }
+
+  function startReactionPress(postId:string,buttonTop:number){
+    clearReactionPress();
+    longPressHandled.current=false;
+    setReactionPickerPlacement(buttonTop<118?"bottom":"top");
+    reactionPressTimer.current=window.setTimeout(()=>{
+      longPressHandled.current=true;
+      setReactionPickerFor(postId);
+    },420);
+  }
+
+  useEffect(()=>()=>clearReactionPress(),[]);
+
+  async function openReactionList(postId:string){
+    setReactionListFor(postId);
+    setReactionListLoading(true);
+    try{
+      const response=await fetch("/api/community/react?postId="+encodeURIComponent(postId),{credentials:"same-origin",cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error??"Não foi possível carregar as reacções.");
+      setReactionPeople((data.people??[]) as ReactionPerson[]);
+    }catch(error){
+      setReactionPeople([]);
+      setMessage(error instanceof Error?error.message:"Não foi possível carregar as reacções.");
+    }finally{setReactionListLoading(false);}
+  }
+
+  async function copyPostLink(post:Post){
+    const url=window.location.origin+"/comunidade#"+post.id;
+    try{
+      if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(url);
+      else{
+        const field=document.createElement("textarea");
+        field.value=url;field.style.position="fixed";field.style.opacity="0";
+        document.body.appendChild(field);field.select();document.execCommand("copy");field.remove();
+      }
+      setMessage("Ligação copiada.");
+    }catch{setMessage("Não foi possível copiar a ligação.");}
+    setPostMenuFor(null);
+  }
+
+  function hidePost(postId:string){
+    setPosts(items=>items.filter(post=>post.id!==postId));
+    setPostMenuFor(null);
+    setMessage("Publicação ocultada neste feed.");
+  }
+
+  function beginEditPost(post:Post){
+    setEditingPost(post);setEditTitle(post.title);setEditBody(post.body);setPostMenuFor(null);
+  }
+
+  async function saveEditedPost(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!editingPost||!editTitle.trim())return;
+    setBusy(true);
+    try{
+      const response=await fetch("/api/community/posts",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:editingPost.id,title:editTitle.trim(),body:editBody.trim()})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error??"Não foi possível editar a publicação.");
+      setPosts(items=>items.map(post=>post.id===editingPost.id?{...post,title:editTitle.trim(),body:editBody.trim()}:post));
+      setEditingPost(null);setMessage("Publicação actualizada.");
+    }catch(error){setMessage(error instanceof Error?error.message:"A edição falhou.");}
+    finally{setBusy(false);}
+  }
+
+  async function deleteOwnPost(post:Post){
+    if(!window.confirm("Apagar esta publicação?"))return;
+    setPostMenuFor(null);setBusy(true);
+    try{
+      const response=await fetch("/api/community/posts",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:post.id})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error??"Não foi possível apagar a publicação.");
+      setPosts(items=>items.filter(item=>item.id!==post.id));setMessage("Publicação apagada.");
+    }catch(error){setMessage(error instanceof Error?error.message:"Não foi possível apagar a publicação.");}
+    finally{setBusy(false);}
+  }
+
+  async function changePostVisibility(post:Post){
+    const visibility=post.visibility==="public"?"followers":"public";
+    setPostMenuFor(null);setBusy(true);
+    try{
+      const response=await fetch("/api/community/posts",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:post.id,action:"visibility",visibility})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error??"Não foi possível alterar a visibilidade.");
+      setPosts(items=>items.map(item=>item.id===post.id?{...item,visibility}:item));
+      setMessage(visibility==="public"?"Publicação agora visível para todos.":"Publicação visível apenas para seguidores.");
+    }catch(error){setMessage(error instanceof Error?error.message:"Não foi possível alterar a visibilidade.");}
+    finally{setBusy(false);}
+  }
+
+  async function adminWarnAuthor(post:Post){
+    setPostMenuFor(null);setBusy(true);
+    try{
+      const response=await fetch("/api/admin/community-moderation",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:"warning",id:post.authorId,reason:"A tua publicação foi sinalizada pela equipa de moderação do Código Lírico. Revê as regras da comunidade."})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error??"Não foi possível avisar o autor.");
+      setMessage("Aviso enviado ao autor.");
+    }catch(error){setMessage(error instanceof Error?error.message:"Não foi possível avisar o autor.");}
+    finally{setBusy(false);}
+  }
+
+  async function adminSuspendAuthor(post:Post){
+    if(!window.confirm("Suspender a conta de "+post.author+"? A conta deixará de publicar enquanto estiver suspensa."))return;
+    setPostMenuFor(null);setBusy(true);
+    try{
+      const response=await fetch("/api/admin/artist-applications",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:post.authorId,status:"suspended"})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error??"Não foi possível suspender o autor.");
+      setPosts(items=>items.filter(item=>item.authorId!==post.authorId));
+      setMessage("Conta do autor suspensa.");
+    }catch(error){setMessage(error instanceof Error?error.message:"Não foi possível suspender o autor.");}
+    finally{setBusy(false);}
+  }
+
+  async function adminRemovePost(post:Post){
+    if(!window.confirm("Remover definitivamente esta publicação?"))return;
+    setPostMenuFor(null);setBusy(true);
+    try{
+      const response=await fetch("/api/admin/community-moderation",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:post.id,type:"post"})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error??"Não foi possível remover a publicação.");
+      setPosts(items=>items.filter(item=>item.id!==post.id));setMessage("Publicação removida pela administração.");
+    }catch(error){setMessage(error instanceof Error?error.message:"Não foi possível remover a publicação.");}
+    finally{setBusy(false);}
+  }
+
   async function react(postId:string,kind:ReactionKind){
     if(!artist&&!adminViewer){setMessage("Inicia sessão para reagir a publicações.");return;}
     const current=posts.find(post=>post.id===postId);
@@ -183,6 +325,7 @@ const visiblePosts=[...posts]
     const nextReaction=current.myReaction===kind?null:kind;
     const delta=current.myReaction===null&&nextReaction!==null?1:current.myReaction!==null&&nextReaction===null?-1:0;
     setPosts(items=>items.map(post=>post.id===postId?{...post,myReaction:nextReaction,reactionCount:Math.max(0,post.reactionCount+delta)}:post));
+    if(typeof navigator!=="undefined"&&"vibrate" in navigator)navigator.vibrate(10);
     try{
       const response=await fetch("/api/community/react",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({postId,reaction:kind})});
       const data=await response.json();
@@ -291,18 +434,6 @@ const visiblePosts=[...posts]
 
   return <main className="community-page social-network-page">
     <div className="social-network-layout">
-      <aside className="social-sidebar" aria-label="Navegação da comunidade">
-        <Link className="social-sidebar-brand" href="/comunidade"><span className="social-brand-mark">CL<span>.</span></span><span><strong>CÓDIGO LÍRICO</strong><small>REDE CULTURAL ANGOLANA</small></span></Link>
-        <nav className="social-sidebar-nav">
-          <Link className="is-current" href="/comunidade"><span className="social-nav-icon tone-blue">⌂</span><span>Início</span></Link>
-          <Link href="/explorar"><span className="social-nav-icon tone-purple">✦</span><span>Descobrir</span></Link>
-          <Link href="/mensagens"><span className="social-nav-icon tone-green">✉</span><span>Mensagens</span></Link>
-          <Link href="/menu"><span className="social-nav-icon tone-amber">☰</span><span>Menu</span></Link>
-          <Link href="/downloads"><span className="social-nav-icon tone-pink">♫</span><span>Biblioteca</span></Link>
-        </nav>
-        <div className="social-sidebar-foot"><span className="social-live-dot"></span><span>Da Lunda Sul para o mundo.</span></div>
-      </aside>
-
       <section className="social-main-column">
         <header className="social-feed-header">
           <h1>Início</h1>
@@ -380,38 +511,79 @@ const visiblePosts=[...posts]
             <PostViewTracker postId={post.id} onViewed={updatePostViews}/>
             <div className="community-post-head social-post-head">
               <div className="community-avatar">{post.photoUrl ? <Image src={post.photoUrl} alt="" width={42} height={42} unoptimized/> : post.author.slice(0,2).toUpperCase()}</div>
-              <div className="community-author"><strong><Link className="social-author-profile-link" href={"/perfil/"+post.authorId}>{post.author}</Link></strong><span>{post.profileType === "member" ? "Membro da comunidade" : post.profileType === "professional" ? "Profissional cultural" : post.profileType === "organization" ? "Organização / estúdio" : [post.genre, post.municipality].filter(Boolean).join(" · ")}</span><small>{dateLabel(post.createdAt)} · {post.visibility==="followers"?"Seguidores":"Público"}</small></div>
-              {post.status!=="approved"?<span className="community-status">{post.status==="pending"?"A aguardar revisão":post.scheduledAt?"Agendado":"Não aprovado"}</span>:<div className="social-post-menu-wrap"><button className="social-post-menu-trigger" type="button" aria-label={"Mais opções para a publicação de "+post.author} aria-haspopup="menu" aria-expanded={postMenuFor===post.id} onClick={()=>setPostMenuFor(current=>current===post.id?null:post.id)}>⋯</button>{postMenuFor===post.id&&<div className="social-post-menu" role="menu"><button type="button" role="menuitem" onClick={()=>{void sharePost(post);setPostMenuFor(null);}}>Partilhar publicação</button><Link role="menuitem" href={"/mensagens?to="+encodeURIComponent(post.authorId)} onClick={()=>setPostMenuFor(null)}>Enviar mensagem</Link>{!post.isMine&&<button type="button" role="menuitem" onClick={()=>{void follow(post.authorId);setPostMenuFor(null);}}>{post.isFollowing?"Deixar de seguir":"Seguir"} {post.author}</button>}{artist&&!post.isMine&&<button type="button" role="menuitem" className="is-danger" onClick={()=>{void report(post.id);setPostMenuFor(null);}}>Denunciar publicação</button>}</div>}</div>}
+              <div className="community-author">
+                <strong><Link className="social-author-profile-link" href={"/perfil/"+post.authorId}>{post.author}</Link></strong>
+                <span>{post.profileType === "member" ? "Membro da comunidade" : post.profileType === "professional" ? "Profissional cultural" : post.profileType === "organization" ? "Organização / estúdio" : [post.genre, post.municipality].filter(Boolean).join(" · ")}</span>
+                <small>{dateLabel(post.createdAt)} · {post.visibility==="followers"?"Seguidores":"Público"}</small>
+              </div>
+              {post.status!=="approved"?<span className="community-status">{post.status==="pending"?"A aguardar revisão":post.scheduledAt?"Agendado":"Não aprovado"}</span>:<div className="social-post-menu-wrap">
+                <button className="social-post-menu-trigger" type="button" aria-label={"Mais opções para a publicação de "+post.author} aria-haspopup="menu" aria-expanded={postMenuFor===post.id} onClick={()=>setPostMenuFor(current=>current===post.id?null:post.id)}>⋯</button>
+                {postMenuFor===post.id&&<>
+                  <button className="social-post-menu-backdrop" type="button" aria-label="Fechar menu da publicação" onClick={()=>setPostMenuFor(null)}/>
+                  <div className="social-post-menu" role="menu" aria-label="Acções da publicação">
+                    <button type="button" role="menuitem" onClick={()=>{void toggleBookmark(post);setPostMenuFor(null);}}><span aria-hidden="true">▣</span>{post.isSaved?"Remover dos guardados":"Guardar"}</button>
+                    <button type="button" role="menuitem" onClick={()=>{void sharePost(post);setPostMenuFor(null);}}><span aria-hidden="true">↗</span>Partilhar</button>
+                    <button type="button" role="menuitem" onClick={()=>void copyPostLink(post)}><span aria-hidden="true">⧉</span>Copiar ligação</button>
+                    {post.mediaUrl&&<a role="menuitem" href={getPublicDownloadUrl(post.mediaUrl)} download onClick={()=>setPostMenuFor(null)}><span aria-hidden="true">↓</span>Descarregar anexo</a>}
+                    {artist&&!post.isMine&&<button type="button" role="menuitem" onClick={()=>{void report(post.id);setPostMenuFor(null);}}><span aria-hidden="true">⚑</span>Denunciar</button>}
+                    <button type="button" role="menuitem" onClick={()=>hidePost(post.id)}><span aria-hidden="true">◉</span>Ocultar</button>
+                    {post.isMine&&<>
+                      <div className="social-post-menu-separator" role="separator"/>
+                      <button type="button" role="menuitem" onClick={()=>beginEditPost(post)}><span aria-hidden="true">✎</span>Editar publicação</button>
+                      <button type="button" role="menuitem" onClick={()=>void changePostVisibility(post)}><span aria-hidden="true">◉</span>Visibilidade: {post.visibility==="public"?"Público":"Seguidores"}</button>
+                      <button type="button" role="menuitem" className="is-danger" onClick={()=>void deleteOwnPost(post)}><span aria-hidden="true">⌫</span>Apagar publicação</button>
+                    </>}
+                    {adminViewer&&<>
+                      <div className="social-post-menu-separator" role="separator"/>
+                      <button type="button" role="menuitem" onClick={()=>void adminWarnAuthor(post)}><span aria-hidden="true">!</span>Avisar autor</button>
+                      <button type="button" role="menuitem" className="is-danger" onClick={()=>void adminSuspendAuthor(post)}><span aria-hidden="true">⊘</span>Suspender autor</button>
+                      <button type="button" role="menuitem" className="is-danger" onClick={()=>void adminRemovePost(post)}><span aria-hidden="true">⌫</span>Remover publicação</button>
+                    </>}
+                  </div>
+                </>}
+              </div>}
             </div>
             <div className="community-content-label">{categoryLabels[post.contentType]??post.contentType}</div>
-            {post.title&&<h3 className="community-post-title"><HashtagText text={post.title}/></h3>}
-            {post.body&&<p className="community-post-body"><HashtagText text={post.body}/></p>}
-            {post.externalUrl&&<a className="community-ticket-link" href={post.externalUrl} target="_blank" rel="noreferrer">Abrir ligação externa ↗</a>}
-            {post.location&&<p className="community-event-meta">{post.eventStartsAt?dateLabel(post.eventStartsAt)+" · ":""}{post.location}{post.organizer?" · "+post.organizer:""}</p>}
             {post.mediaUrl&&post.mediaType.startsWith("image/")&&<Image className="community-post-image" src={post.mediaUrl} alt={"Imagem partilhada por "+post.author} width={1200} height={900} unoptimized/>}
             {post.mediaUrl&&post.mediaType.startsWith("video/")&&<video className="community-post-video" src={post.mediaUrl} controls playsInline preload="metadata"/>}
             {post.mediaUrl&&post.mediaType.startsWith("audio/")&&<audio className="community-post-audio" src={post.mediaUrl} controls preload="metadata"/>}
-            {post.ticketPrice&&<p className="community-ticket-price">Bilhete: {post.ticketPrice}</p>}
-            {post.ticketUrl&&<a className="community-ticket-link" href={post.ticketUrl} target="_blank" rel="noreferrer">Bilhetes / inscrição ↗</a>}
-            {post.mediaUrl&&post.status==="approved"&&<a className="download-link community-download" href={getPublicDownloadUrl(post.mediaUrl)} download>Descarregar anexo ↓</a>}
-            {post.status==="approved"&&(post.reactionCount>0||post.commentCount>0)&&<div className="social-engagement-summary"><span className="social-engagement-emojis">{(post.reactionSummary??[]).slice(0,3).map(item=><span key={item.reaction} title={reactionOptions.find(option=>option.value===item.reaction)?.label??item.reaction}>{reactionOptions.find(option=>option.value===item.reaction)?.emoji??"👍"}</span>)}</span><span>{post.reactionCount} {post.reactionCount===1?"reacção":"reacções"}</span><button type="button" onClick={()=>toggleComments(post.id)}>{post.commentCount} {post.commentCount===1?"comentário":"comentários"}</button></div>}
+            {post.title&&<h3 className="community-post-title"><HashtagText text={post.title}/></h3>}
+            {post.body&&<div className="community-post-caption"><p className={captionExpanded[post.id]?"":"is-clamped"}><HashtagText text={post.body}/></p>{post.body.length>150&&<button type="button" className="community-caption-toggle" onClick={()=>setCaptionExpanded(current=>({...current,[post.id]:!current[post.id]}))}>{captionExpanded[post.id]?"Ver menos":"Ver mais"}</button>}</div>}
+            {post.externalUrl&&<a className="community-ticket-link" href={post.externalUrl} target="_blank" rel="noreferrer">Abrir ligação externa ↗</a>}
+            {post.location&&<p className="community-event-meta">{post.eventStartsAt?dateLabel(post.eventStartsAt)+" · ":""}{post.location}{post.organizer?" · "+post.organizer:""}</p>}
+            {(post.ticketPrice||post.ticketUrl)&&<div className="community-event-meta">{post.ticketPrice&&<span>Bilhete: {post.ticketPrice}</span>}{post.ticketUrl&&<a className="community-ticket-link" href={post.ticketUrl} target="_blank" rel="noreferrer">Bilhetes / inscrição ↗</a>}</div>}
+            {post.status==="approved"&&(post.reactionCount>0||post.commentCount>0)&&<div className="social-engagement-summary">
+              <button type="button" className="social-reaction-count" aria-label="Ver quem reagiu" onClick={()=>void openReactionList(post.id)}>
+                <span className="social-engagement-emojis">{(post.reactionSummary??[]).slice(0,3).map(item=><span key={item.reaction} title={reactionOptions.find(option=>option.value===item.reaction)?.label??item.reaction}>{reactionOptions.find(option=>option.value===item.reaction)?.emoji??"👍"}</span>)}</span>
+                <span>{post.reactionCount}</span>
+              </button>
+              <button type="button" className="social-comment-count" onClick={()=>toggleComments(post.id)} aria-label={"Ver "+post.commentCount+" comentários"}>{post.commentCount} {post.commentCount===1?"comentário":"comentários"}</button>
+            </div>}
+            {reactionListFor===post.id&&<div className="social-reaction-list-layer">
+              <button className="social-modal-backdrop" type="button" aria-label="Fechar lista de reacções" onClick={()=>setReactionListFor(null)}/>
+              <section className="social-reaction-list" role="dialog" aria-modal="true" aria-labelledby={"reaction-list-title-"+post.id}>
+                <header><h3 id={"reaction-list-title-"+post.id}>Quem reagiu</h3><button type="button" aria-label="Fechar" onClick={()=>setReactionListFor(null)}>×</button></header>
+                {reactionListLoading?<p role="status">A carregar…</p>:reactionPeople.length===0?<p>Ainda não há reacções.</p>:<div className="social-reaction-people">{reactionPeople.map(person=><div key={person.actorId} className="social-reaction-person">
+                  <span className="social-reaction-person-avatar">{person.photoUrl?<Image src={person.photoUrl} alt="" width={36} height={36} unoptimized/>:person.stageName.slice(0,2).toUpperCase()}</span>
+                  <strong>{person.stageName}</strong>
+                  <span>{reactionOptions.find(option=>option.value===person.reaction)?.emoji??"👍"}</span>
+                </div>)}</div>}
+              </section>
+            </div>}
             {post.status==="approved"&&<div className="community-post-actions social-post-actions">
               <div className="social-reaction-picker" role="group" aria-label="Reagir à publicação">
-                <button className={"reaction-button reaction-primary"+(post.myReaction?" is-active":"")} type="button" onClick={()=>void react(post.id,(post.myReaction as ReactionKind)||"like")} onContextMenu={event=>event.preventDefault()} disabled={busy} aria-pressed={Boolean(post.myReaction)}>
-                  <span className="reaction-emoji">{reactionOptions.find(option=>option.value===post.myReaction)?.emoji??"👍"}</span>
-                  <span>{reactionOptions.find(option=>option.value===post.myReaction)?.label??"Gostei"}</span>
+                <button className={"reaction-button reaction-primary"+(post.myReaction?" is-active":"")} type="button" aria-label={post.myReaction?reactionOptions.find(option=>option.value===post.myReaction)?.label??"Reagiste":"Gostei"} aria-pressed={Boolean(post.myReaction)}
+                  onPointerDown={event=>startReactionPress(post.id,event.currentTarget.getBoundingClientRect().top)}
+                  onPointerUp={clearReactionPress} onPointerLeave={clearReactionPress} onPointerCancel={clearReactionPress}
+                  onClick={()=>{if(longPressHandled.current){longPressHandled.current=false;return;}void react(post.id,"like");}}
+                  onContextMenu={event=>event.preventDefault()} disabled={busy}>
+                  <span className="reaction-emoji" aria-hidden="true">{reactionOptions.find(option=>option.value===post.myReaction)?.emoji??"👍"}</span>
                 </button>
-                <button className="reaction-more-button" type="button" aria-label="Mais reacções" aria-expanded={reactionPickerFor===post.id} onClick={()=>setReactionPickerFor(current=>current===post.id?null:post.id)} onContextMenu={event=>event.preventDefault()}>⌄</button>
-                {reactionPickerFor===post.id&&<div className="reaction-menu" role="group" aria-label="Escolher reacção">{reactionOptions.map(option=><button key={option.value} type="button" title={option.label} aria-label={option.label} onClick={()=>{void react(post.id,option.value);setReactionPickerFor(null);}} onContextMenu={event=>event.preventDefault()}>{option.emoji}</button>)}</div>}
-                <span className="reaction-total" aria-label={post.reactionCount+" reacções"}>{post.reactionCount}</span>
+                {reactionPickerFor===post.id&&<div className={"reaction-menu"+(reactionPickerPlacement==="bottom"?" is-below":"")} role="group" aria-label="Escolher reacção">{reactionOptions.map(option=><button key={option.value} type="button" title={option.label} aria-label={option.label} onClick={()=>{void react(post.id,option.value);setReactionPickerFor(null);if(typeof navigator!=="undefined"&&"vibrate" in navigator)navigator.vibrate(10);}}>{option.emoji}</button>)}</div>}
               </div>
-              <button className="social-comment-action" type="button" onClick={()=>toggleComments(post.id)}>Comentar</button>
-              <button className="social-share-action" type="button" onClick={()=>sharePost(post)}>Partilhar ↗</button>
-              <button className={"social-save-action"+(post.isSaved?" is-saved":"")} type="button" onClick={()=>void toggleBookmark(post)} onContextMenu={event=>event.preventDefault()} disabled={bookmarkBusyId===post.id} aria-pressed={Boolean(post.isSaved)} aria-label={post.isSaved?"Remover dos guardados":"Guardar publicação"}>
-                <span aria-hidden="true">{post.isSaved?"▣":"▢"}</span> {post.isSaved?"Guardado":"Guardar"}
-              </button>
-              <span className="community-post-views">Visualizações · {post.viewCount}</span>
-              {artist&&!post.isMine&&<button className="social-report-action" type="button" onClick={()=>report(post.id)} disabled={busy}>Denunciar</button>}
+              <button className="social-comment-action" type="button" onClick={()=>toggleComments(post.id)} aria-label="Comentar" aria-expanded={Boolean(expanded[post.id])}><span aria-hidden="true">▢</span></button>
+              <button className="social-share-action" type="button" onClick={()=>void sharePost(post)} aria-label="Partilhar"><span aria-hidden="true">↗</span></button>
+              <button className={"social-save-action"+(post.isSaved?" is-saved":"")} type="button" onClick={()=>void toggleBookmark(post)} disabled={bookmarkBusyId===post.id} aria-pressed={Boolean(post.isSaved)} aria-label={post.isSaved?"Remover dos guardados":"Guardar publicação"}><span aria-hidden="true">{post.isSaved?"▣":"▢"}</span></button>
             </div>}
             {expanded[post.id]&&<div className="community-comments">
               {(comments[post.id]??[]).length===0?<p className="community-no-comments">Ainda não há comentários.</p>:(comments[post.id]??[]).map(comment=><div className="community-comment" id={"comment-"+comment.id} key={comment.id}><strong>{comment.author}</strong><p><HashtagText text={comment.body}/></p><small>{dateLabel(comment.createdAt)}</small>{artist&&comment.authorId!==artist.applicationId&&<button className="community-comment-report" type="button" onClick={()=>void reportComment(comment.id)} disabled={busy}>Denunciar comentário</button>}</div>)}
@@ -419,6 +591,15 @@ const visiblePosts=[...posts]
             </div>}
           </article>)}
         </section>
+        {editingPost&&<div className="social-edit-layer">
+          <button className="social-modal-backdrop" type="button" aria-label="Fechar edição" onClick={()=>setEditingPost(null)}/>
+          <form className="social-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="social-edit-title" onSubmit={saveEditedPost}>
+            <header><h2 id="social-edit-title">Editar publicação</h2><button type="button" aria-label="Fechar" onClick={()=>setEditingPost(null)}>×</button></header>
+            <label>Título<input value={editTitle} onChange={event=>setEditTitle(event.target.value)} maxLength={160} required/></label>
+            <label>Legenda<textarea value={editBody} onChange={event=>setEditBody(event.target.value)} maxLength={5000} rows={5}/></label>
+            <div><button type="button" className="social-edit-cancel" onClick={()=>setEditingPost(null)}>Cancelar</button><button type="submit" disabled={busy||!editTitle.trim()}>Guardar alterações</button></div>
+          </form>
+        </div>}
         {message&&<p className="community-message" role="status">{message}</p>}
       </section>
 
