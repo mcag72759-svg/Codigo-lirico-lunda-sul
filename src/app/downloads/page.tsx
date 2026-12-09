@@ -39,6 +39,7 @@ export default function DownloadsPage(){
   const [reactionMenuFor,setReactionMenuFor]=useState<string|null>(null);
   const [notice,setNotice]=useState("");
   useEffect(()=>{const controller=new AbortController();fetch("/api/content",{signal:controller.signal}).then(r=>{if(!r.ok)throw new Error("Não foi possível carregar os ficheiros.");return r.json() as Promise<Item[]>}).then(setItems).catch(()=>setItems([])).finally(()=>setLoaded(true));return()=>controller.abort()},[]);
+  useEffect(()=>{if(!loaded||items.length===0)return;const itemId=new URLSearchParams(window.location.search).get("ficheiro");if(!itemId)return;document.getElementById("download-"+itemId)?.scrollIntoView({behavior:"smooth",block:"start"});},[loaded,items]);
   const files=useMemo(()=>items.filter(i=>i.audioUrl||i.imageUrl).filter(i=>filter==="all"||displayType(i)===filter).filter(i=>!query.trim()||[i.title,i.artist,i.genre].join(" ").toLocaleLowerCase("pt-AO").includes(query.trim().toLocaleLowerCase("pt-AO"))),[items,filter,query]);
   function updateItem(id:string,patch:Partial<Item>){
     setItems(current=>current.map(item=>item.id===id?{...item,...patch}:item));
