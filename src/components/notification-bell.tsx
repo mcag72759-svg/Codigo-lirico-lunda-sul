@@ -16,7 +16,7 @@ export default function NotificationBell() {
 
   useEffect(() => {
     void Promise.resolve().then(refresh);
-    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, 90000);
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void refresh(); }, 30000);
     window.addEventListener("focus", refresh);
     return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, [refresh]);
