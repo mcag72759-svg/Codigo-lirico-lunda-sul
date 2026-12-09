@@ -53,6 +53,7 @@ export default function CommunityPage(){
   const [artist,setArtist]=useState<Artist|null>(null);
   const [adminViewer,setAdminViewer]=useState<AdminViewer|null>(null);
   const [posts,setPosts]=useState<Post[]>([]);
+  const [totalPosts,setTotalPosts]=useState(0);
   const [loaded,setLoaded]=useState(false);
   const [phone,setPhone]=useState("");
   const [password,setPassword]=useState("");
@@ -73,7 +74,7 @@ export default function CommunityPage(){
     const response=await fetch("/api/community/feed",{credentials:"same-origin",cache:"no-store"});
     const data=await response.json();
     if(!response.ok)throw new Error(data.error??"Não foi possível carregar a comunidade.");
-    setArtist(data.artist??null);setAdminViewer(data.admin??null);setPosts(data.posts??[]);
+    setArtist(data.artist??null);setAdminViewer(data.admin??null);setPosts(data.posts??[]);setTotalPosts(Number(data.totalPosts??0));
   },[]);
 
 const updatePostViews=useCallback((id:string,total:number)=>{
@@ -87,7 +88,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
       .then(({response,data})=>{
         if(!active)return;
         if(!response.ok)throw new Error(data.error??"Não foi possível carregar a comunidade.");
-        setArtist(data.artist??null);setAdminViewer(data.admin??null);setPosts(data.posts??[]);
+        setArtist(data.artist??null);setAdminViewer(data.admin??null);setPosts(data.posts??[]);setTotalPosts(Number(data.totalPosts??0));
       })
       .catch(error=>{if(active)setMessage(error instanceof Error?error.message:"Erro ao carregar a comunidade.");})
       .finally(()=>{if(active)setLoaded(true);});
@@ -272,7 +273,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
         </div>:<div className="social-admin-shortcut"><span>Conta de administração</span><Link href="/admin/publicar">Abrir centro de publicações ↗</Link></div>}
 
         <section className="community-feed social-feed">
-          <div className="community-feed-heading social-feed-heading"><div><span className="social-eyebrow">ACTIVIDADE RECENTE</span><h2>Publicações</h2></div><span>O que se passa na comunidade</span></div>
+          <div className="community-feed-heading social-feed-heading"><div><span className="social-eyebrow">ACTIVIDADE RECENTE</span><h2>Publicações</h2><small className="social-post-total">{totalPosts} publicações públicas</small></div><span>O que se passa na comunidade</span></div>
           {!loaded?<p className="latest-empty social-empty">A carregar publicações…</p>:posts.length===0?<div className="social-empty-state"><span>✦</span><strong>O feed ainda está tranquilo.</strong><p>As primeiras partilhas dos criadores vão aparecer aqui.</p></div>:posts.map(post=><article className="community-post social-post" id={post.id} key={post.id}>
             <PostViewTracker postId={post.id} onViewed={updatePostViews}/>
             <div className="community-post-head social-post-head">
