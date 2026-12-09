@@ -70,10 +70,37 @@ export async function POST(request: Request) {
   ) {
     return NextResponse.json({ error: "Escolhe pelo menos um tipo de perfil válido." }, { status: 400 });
   }
-  const accountTypes = selectedAccountTypes.filter((value) => value !== "membro");
-  const accountType = (accountTypes.length ? accountTypes : ["membro"]).join(",");
-  const hasCreativeProfile = accountTypes.length > 0;
-  const stageName = field(body, "stageName", 100) || (hasCreativeProfile ? "Criador " : "Membro ") + digits.slice(-4);
+  const organizationRoles = new Set(["estudio", "produtora", "organizacao", "selo-musical"]);
+  const professionalRoles = new Set(["jornalista", "produtor-cultural", "organizador-eventos"]);
+  const artistRoles = new Set(["musico", "cantor", "rapper", "beatmaker", "produtor-musical", "dj", "compositor", "banda", "poeta", "escritor", "dancarino", "ator", "fotografo", "videomaker", "designer", "ilustrador", "criador-digital", "outro"]);
+  const roleTypes = selectedAccountTypes.filter((value) => value !== "membro");
+  const requestedProfileType = field(body, "profileType", 24);
+  const inferredProfileType = selectedAccountTypes.includes("membro")
+    ? "member"
+    : roleTypes.some((value) => organizationRoles.has(value))
+      ? "organization"
+      : roleTypes.some((value) => professionalRoles.has(value))
+        ? "professional"
+        : "artist";
+  const profileType = ["member", "artist", "professional", "organization"].includes(requestedProfileType)
+    ? requestedProfileType
+    : inferredProfileType;
+  const roleSet = profileType === "organization" ? organizationRoles
+    : profileType === "professional" ? professionalRoles
+      : artistRoles;
+  if (profileType !== "member" && (roleTypes.length > 1 || roleTypes.some((value) => !roleSet.has(value)))) {
+    return NextResponse.json({ error: "Escolhe uma área compatível com o tipo de perfil." }, { status: 400 });
+  }
+  const defaultRole = profileType === "organization" ? "organizacao"
+    : profileType === "professional" ? "produtor-cultural"
+      : "musico";
+  const accountType = profileType === "member" ? "membro" : (roleTypes[0] || defaultRole);
+  const hasCreativeProfile = profileType !== "member";
+  const defaultName = profileType === "member" ? "Membro"
+    : profileType === "organization" ? "Organização"
+      : profileType === "professional" ? "Profissional"
+        : "Criador";
+  const stageName = field(body, "stageName", 100) || defaultName + " " + digits.slice(-4);
   const fullName = field(body, "fullName", 140);
   const municipality = field(body, "municipality", 100);
   const genre = field(body, "genre", 80);
@@ -125,7 +152,7 @@ export async function POST(request: Request) {
   if (existing.length) {
     const status = existing[0].status;
     const message = status === "approved"
-      ? "Já existe uma conta com este número. Entra no estúdio com o teu telefone e a palavra-passe."
+      ? "Já existe uma conta com este número. Entra com o teu telefone e a palavra-passe."
       : status === "suspended"
         ? "Esta conta está suspensa. Contacta a administração para recuperar o acesso."
         : status === "rejected"
@@ -161,6 +188,8 @@ export async function POST(request: Request) {
         stageName,
         fullName,
         accountType,
+        profileType,
+        socialLinks: {},
         municipality,
         genre,
         email,
@@ -168,6 +197,7 @@ export async function POST(request: Request) {
         bio,
         link,
         photoUrl: "",
+        coverPhotoUrl: "",
         status: "approved",
         createdAt: now,
         reviewedAt: now,
@@ -207,7 +237,9 @@ export async function POST(request: Request) {
   const response = NextResponse.json({
     ok: true,
     phone,
-    message: "Conta criada e sessão iniciada. Já podes publicar imediatamente; a equipa acompanha as publicações depois de estarem visíveis.",
+    profileId: applicationId,
+    profileType,
+    message: "Conta criada. A comunidade está pronta para receber a tua primeira publicação.",
   }, { status: 201 });
   response.cookies.set({
     name: ARTIST_SESSION_COOKIE,
