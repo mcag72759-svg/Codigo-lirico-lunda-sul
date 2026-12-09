@@ -1640,3 +1640,64 @@ body:has(.social-network-page) .cl-main-nav{display:none}
 }
 
 .artist-profile-post-edit .artist-profile-delete-post{margin-right:auto;border-color:rgba(220,104,112,.34);background:rgba(130,25,34,.16);color:#edb0b5}
+
+
+/* Profile identity — presentation stays separate from the publication history. */
+.artist-profile-type-badge{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:5px 9px;border:1px solid rgba(198,207,214,.22);border-radius:999px;background:rgba(255,255,255,.045);color:#c8d0d6;font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.artist-profile-role-tags{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0}
+.artist-profile-role-tags span{padding:5px 8px;border:1px solid rgba(204,214,222,.15);border-radius:999px;background:#20262c;color:#d1d8dd;font-size:9px}
+.artist-profile-social-links{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.artist-profile-social-links a{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border:1px solid rgba(205,214,221,.18);border-radius:7px;background:rgba(255,255,255,.035);color:#d8e0e5;font-size:10px;font-weight:700;text-decoration:none}
+.artist-profile-social-links a:hover{border-color:rgba(205,214,221,.45);background:rgba(255,255,255,.075)}
+.artist-profile-featured{margin:16px 0 18px;padding:17px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:linear-gradient(145deg,#1b2025,#121619)}
+.artist-profile-featured-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+.artist-profile-featured-heading h2{margin:4px 0 0;color:#f0f2f3;font-size:17px;letter-spacing:-.025em}
+.artist-profile-featured-heading>span{color:#aab4ba;font-size:10px;font-weight:750}
+.artist-profile-featured-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.artist-profile-featured-card{min-width:0;overflow:hidden;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:#0e1215}
+.artist-profile-featured-media{display:grid;place-items:center;aspect-ratio:1.65;background:linear-gradient(135deg,#333a41,#171b20);color:#dce2e6;text-decoration:none}
+.artist-profile-featured-media img,.artist-profile-featured-media video{width:100%;height:100%;object-fit:cover}
+.artist-profile-featured-media>span{font-size:28px}
+.artist-profile-featured-copy{display:grid;gap:6px;padding:11px}
+.artist-profile-featured-copy>span{color:#9daab2;font-size:8px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.artist-profile-featured-copy strong{color:#eef1f3;font-size:11px;line-height:1.4}
+.artist-profile-featured-copy p{display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical;margin:0;color:#aab4bb;font-size:9px;line-height:1.55}
+.artist-profile-featured-copy button{justify-self:start;margin-top:3px;padding:0;border:0;background:none;color:#d8b1b3;font-size:9px;font-weight:750}
+.artist-profile-post-owner-actions{display:flex;gap:6px;margin-left:auto}
+.artist-profile-post-owner-actions button{padding:5px 8px;border:1px solid rgba(255,255,255,.13);border-radius:6px;background:#22282d;color:#d9e0e4;font-size:9px;font-weight:700}
+.artist-profile-post-owner-actions button:disabled{opacity:.5}
+.artist-profile-social-editor{display:grid;gap:9px;margin-top:16px;padding:14px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:rgba(255,255,255,.025)}
+.artist-profile-social-editor>small{color:#909ca4;font-size:9px}
+.cl-profile-link{display:inline-flex;align-items:center;gap:7px;padding:3px 8px;border:1px solid rgba(255,255,255,.1);border-radius:999px;color:#dce3e8;text-decoration:none}
+.cl-profile-link>span{display:grid;place-items:center;width:32px;height:32px;overflow:hidden;border:2px solid rgba(212,221,228,.32);border-radius:50%;background:#2b3238;color:#f2f4f5;font-size:10px;font-weight:800}
+.cl-profile-link img{width:100%;height:100%;object-fit:cover}
+.cl-profile-link small{font-size:9px;font-weight:750}
+.signup-layout-compact{align-items:start}
+.signup-intro-compact{position:sticky;top:22px}
+.signup-profile-picker{min-width:0;margin:0;padding:0;border:0}
+.signup-profile-picker legend{margin-bottom:10px;color:#e8ecef;font-size:12px;font-weight:800}
+.signup-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.signup-profile-option{display:grid;gap:4px;min-width:0;padding:12px;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:#14191d;color:#eef1f3;text-align:left;cursor:pointer}
+.signup-profile-option.is-selected{border-color:#b8c3cb;background:linear-gradient(145deg,#252c32,#171c20);box-shadow:inset 0 0 0 1px rgba(220,228,234,.1)}
+.signup-profile-option strong{font-size:11px}
+.signup-profile-option span{color:#d2d9de;font-size:9px;font-weight:700}
+.signup-profile-option small{color:#89959d;font-size:9px;line-height:1.4}
+.signup-core-fields{display:grid;gap:11px}
+.signup-page-compact .signup-form-card{max-width:620px}
+.signup-page-compact .signup-form-heading p{max-width:440px}
+.signup-page-compact .signup-optional{margin-top:3px}
+@media(max-width:760px){
+  .signup-layout-compact{display:block}
+  .signup-intro-compact{position:static;padding-bottom:8px}
+  .signup-intro-compact .signup-benefits{display:none}
+  .signup-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .artist-profile-featured-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .artist-profile-post-owner-actions{flex-wrap:wrap}
+  .cl-profile-link{padding:2px}
+  .cl-profile-link small{display:none}
+}
+@media(max-width:420px){
+  .signup-profile-grid{grid-template-columns:1fr}
+  .artist-profile-featured-grid{grid-template-columns:1fr}
+  .artist-profile-featured-media{aspect-ratio:1.9}
+}
