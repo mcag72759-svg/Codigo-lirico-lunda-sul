@@ -110,7 +110,7 @@ export default async function PublicArtistProfilePage({ params }: PageProps) {
 
   const allPosts = [...posts, ...featuredRows.filter(item => !posts.some(post => post.id === item.id))];
   const postIds = allPosts.map(post => post.id);
-  const [reactionRows, commentRows] = postIds.length ? await Promise.all([
+  const [reactionRows, commentRows, myReactionRows] = postIds.length ? await Promise.all([
     db.select({ postId: communityReactions.contentId, total: count() })
       .from(communityReactions)
       .where(inArray(communityReactions.contentId, postIds))
@@ -119,15 +119,22 @@ export default async function PublicArtistProfilePage({ params }: PageProps) {
       .from(communityComments)
       .where(inArray(communityComments.postId, postIds))
       .groupBy(communityComments.postId),
-  ]) : [[], []];
+    actorId
+      ? db.select({ postId: communityReactions.contentId, reaction: communityReactions.reaction })
+          .from(communityReactions)
+          .where(and(eq(communityReactions.actorId, actorId), inArray(communityReactions.contentId, postIds)))
+      : Promise.resolve([]),
+  ]) : [[], [], []];
 
   const reactionMap = new Map(reactionRows.map(row => [row.postId, Number(row.total)]));
   const commentMap = new Map(commentRows.map(row => [row.postId, Number(row.total)]));
+  const myReactionMap = new Map(myReactionRows.map(row => [row.postId, row.reaction]));
   const serializePost = (post: typeof allPosts[number]) => ({
     ...post,
     createdAt: post.createdAt.toISOString(),
     reactionCount: reactionMap.get(post.id) ?? 0,
     commentCount: commentMap.get(post.id) ?? 0,
+    myReaction: myReactionMap.get(post.id) ?? null,
   });
 
   return <ArtistProfileView
