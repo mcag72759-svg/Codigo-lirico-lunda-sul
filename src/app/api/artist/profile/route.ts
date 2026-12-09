@@ -58,8 +58,8 @@ export async function PATCH(request: Request) {
     if (safe) socialLinks[key] = safe;
   }
 
-  if (!stageName || !municipality || !genre) {
-    return NextResponse.json({ error: "Preenche o nome artístico, município e género." }, { status: 400 });
+  if (!stageName) {
+    return NextResponse.json({ error: "Indica o nome que deve aparecer no perfil." }, { status: 400 });
   }
   if (link === null) return NextResponse.json({ error: "A ligação do perfil deve começar por HTTPS." }, { status: 400 });
   if (photoUrl === null || coverPhotoUrl === null) {
@@ -75,6 +75,7 @@ export async function PATCH(request: Request) {
       link,
       photoUrl,
       coverPhotoUrl,
+      socialLinks,
       updatedAt: new Date(),
     })
     .where(and(
@@ -90,6 +91,7 @@ export async function PATCH(request: Request) {
       link: artistApplications.link,
       photoUrl: artistApplications.photoUrl,
       coverPhotoUrl: artistApplications.coverPhotoUrl,
+      socialLinks: artistApplications.socialLinks,
     });
 
   if (!updated) return NextResponse.json({ error: "O perfil já não está disponível para edição." }, { status: 404 });

@@ -8,6 +8,7 @@ import type { FormEvent } from "react";
 
 type ArtistProfile = {
   applicationId: string;
+  profileType: string;
   stageName: string;
   municipality: string;
   genre: string;
@@ -15,6 +16,7 @@ type ArtistProfile = {
   link: string;
   photoUrl: string;
   coverPhotoUrl: string;
+  socialLinks: Record<string, string>;
 };
 
 type Props = {
@@ -31,6 +33,7 @@ export default function ArtistProfileEditor({ artist, onSaved }: Props) {
   const [genre, setGenre] = useState(artist.genre);
   const [bio, setBio] = useState(artist.bio);
   const [link, setLink] = useState(artist.link);
+  const [socialLinks, setSocialLinks] = useState<Record<string, string>>(artist.socialLinks ?? {});
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState("");
@@ -46,6 +49,7 @@ export default function ArtistProfileEditor({ artist, onSaved }: Props) {
     setGenre(artist.genre);
     setBio(artist.bio);
     setLink(artist.link);
+    setSocialLinks(artist.socialLinks ?? {});
   }, [artist]);
 
   useEffect(() => {
@@ -79,8 +83,8 @@ export default function ArtistProfileEditor({ artist, onSaved }: Props) {
       setNotice(avatarError || coverError);
       return;
     }
-    if (!stageName.trim() || !municipality.trim() || !genre.trim()) {
-      setNotice("Preenche o nome artístico, município e género.");
+    if (!stageName.trim()) {
+      setNotice("Indica o nome que deve aparecer no perfil.");
       return;
     }
     if (link.trim() && !/^https:\/\//i.test(link.trim())) {
@@ -123,6 +127,7 @@ export default function ArtistProfileEditor({ artist, onSaved }: Props) {
           link: link.trim(),
           photoUrl,
           coverPhotoUrl,
+          socialLinks,
         }),
       });
       const data = await response.json();
@@ -177,11 +182,22 @@ export default function ArtistProfileEditor({ artist, onSaved }: Props) {
         {artist.coverPhotoUrl && <button type="button" className="artist-profile-remove-image artist-profile-remove-cover" onClick={()=>{setCoverFile(null);setRemoveCover(true);}}>Remover capa actual</button>}
 
         <div className="artist-profile-editor-grid">
-          <label>Nome artístico<input value={stageName} onChange={e=>setStageName(e.target.value)} maxLength={80} required/></label>
-          <label>Município<input value={municipality} onChange={e=>setMunicipality(e.target.value)} maxLength={100} required/></label>
-          <label>Estilo / género<input value={genre} onChange={e=>setGenre(e.target.value)} maxLength={80} required/></label>
+          <label>Nome do perfil<input value={stageName} onChange={e=>setStageName(e.target.value)} maxLength={80} required/></label>
+          <label>Município<input value={municipality} onChange={e=>setMunicipality(e.target.value)} maxLength={100} placeholder="Ex.: Saurimo"/></label>
+          <label>{artist.profileType === "artist" ? "Estilo / género" : "Área de actividade"}<input value={genre} onChange={e=>setGenre(e.target.value)} maxLength={80} placeholder="Opcional"/></label>
           <label>Website ou portefólio<input type="url" value={link} onChange={e=>setLink(e.target.value)} maxLength={2048} placeholder="https://…"/></label>
         </div>
+        <section className="artist-profile-social-editor">
+          <span className="artist-profile-section-kicker">REDES SOCIAIS</span>
+          <div className="artist-profile-editor-grid">
+            <label>Instagram<input type="url" value={socialLinks.instagram ?? ""} onChange={e=>setSocialLinks(current=>({...current,instagram:e.target.value}))} placeholder="https://instagram.com/…"/></label>
+            <label>Facebook<input type="url" value={socialLinks.facebook ?? ""} onChange={e=>setSocialLinks(current=>({...current,facebook:e.target.value}))} placeholder="https://facebook.com/…"/></label>
+            <label>TikTok<input type="url" value={socialLinks.tiktok ?? ""} onChange={e=>setSocialLinks(current=>({...current,tiktok:e.target.value}))} placeholder="https://tiktok.com/@…"/></label>
+            <label>YouTube<input type="url" value={socialLinks.youtube ?? ""} onChange={e=>setSocialLinks(current=>({...current,youtube:e.target.value}))} placeholder="https://youtube.com/@…"/></label>
+            <label>X<input type="url" value={socialLinks.x ?? ""} onChange={e=>setSocialLinks(current=>({...current,x:e.target.value}))} placeholder="https://x.com/…"/></label>
+          </div>
+          <small>Adiciona apenas os perfis que queres mostrar publicamente.</small>
+        </section>
         <label className="artist-profile-bio-label">Biografia<textarea value={bio} onChange={e=>setBio(e.target.value)} maxLength={1200} rows={6} placeholder="Conta às pessoas quem és, o que crias e o que gostarias de partilhar…"/></label>
         <div className="artist-profile-editor-footer">
           <small>{bio.length}/1200 caracteres. As alterações ficam ligadas à tua conta e aparecem no perfil público.</small>

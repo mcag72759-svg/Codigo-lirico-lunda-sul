@@ -6,7 +6,7 @@ import ArtistProfileEditor from "./profile-editor";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
-type Artist={applicationId:string;stageName:string;phone:string;email:string;municipality:string;genre:string;bio:string;photoUrl:string;coverPhotoUrl:string;link:string};
+type Artist={applicationId:string;profileType:string;accountType:string;stageName:string;phone:string;email:string;municipality:string;genre:string;bio:string;photoUrl:string;coverPhotoUrl:string;link:string;socialLinks:Record<string,string>};
 type MetricPost={
   id:string;title:string;contentType:string;status:string;createdAt:string;scheduledAt:string|null;
   likes:number;comments:number;views:number;
