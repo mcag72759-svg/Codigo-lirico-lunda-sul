@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import HashtagText from "@/components/hashtag-text";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
@@ -328,7 +329,7 @@ export default function ArtistProfileView({
         <div><button type="button" className="artist-profile-delete-post" onClick={() => void removePost(post.id)} disabled={busy}>Remover publicação</button><button type="button" onClick={() => setEditingPost(null)} disabled={busy}>Cancelar</button><button type="button" onClick={() => void savePost(post.id)} disabled={busy}>{busy ? "A guardar…" : "Guardar"}</button></div>
       </div> : <>
         {post.title && <h3>{post.title}</h3>}
-        {post.body && <p className="artist-profile-post-body">{post.body}</p>}
+        {post.body && <p className="artist-profile-post-body"><HashtagText text={post.body}/></p>}
         {post.mediaUrl && post.mediaType.startsWith("image/") && <Image className="artist-profile-post-image" src={post.mediaUrl} alt={"Imagem partilhada por " + artist.stageName} width={1200} height={900} unoptimized/>}
         {post.mediaUrl && post.mediaType.startsWith("video/") && <video className="artist-profile-post-video" src={post.mediaUrl} controls playsInline preload="metadata"/>}
         {post.mediaUrl && post.mediaType.startsWith("audio/") && <audio className="artist-profile-post-audio" src={post.mediaUrl} controls preload="metadata"/>}
@@ -344,8 +345,8 @@ export default function ArtistProfileView({
       {expandedComments[post.id] && <section className="artist-profile-comments" aria-label="Comentários da publicação">
         {(comments[post.id] ?? []).length === 0
           ? <p className="community-no-comments">Ainda não há comentários.</p>
-          : (comments[post.id] ?? []).map(comment => <article className="community-comment" key={comment.id}>
-              <strong>{comment.author}</strong><p>{comment.body}</p>
+          : (comments[post.id] ?? []).map(comment => <article className="community-comment" id={"comment-"+comment.id} key={comment.id}>
+              <strong>{comment.author}</strong><p><HashtagText text={comment.body}/></p>
               <small>{dateLabel(comment.createdAt)}</small>
             </article>)}
         {isAuthenticated
