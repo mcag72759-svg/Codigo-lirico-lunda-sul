@@ -225,12 +225,12 @@ export default function AppShell() {
 
           <nav className="cl-mobile-nav" aria-label="Navegação rápida">
             {mobileNavigation.map((item) => {
-              const active = item.label === "Criar"
+              const active = item.label === "Publicar"
                 ? false
                 : item.href === "/artista"
                   ? path.startsWith("/artista")
                   : path.startsWith(item.href);
-              const create = item.label === "Criar";
+              const create = item.label === "Publicar";
               return (
                 <Link
                   key={item.label}

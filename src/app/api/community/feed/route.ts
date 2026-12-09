@@ -47,6 +47,7 @@ export async function GET() {
     visibility: communityPosts.visibility, status: communityPosts.status, createdAt: communityPosts.createdAt,
     author: artistApplications.stageName, municipality: artistApplications.municipality,
     genre: artistApplications.genre, photoUrl: artistApplications.photoUrl,
+        accountType: artistApplications.accountType, profileType: artistApplications.profileType,
     accountType: artistApplications.accountType, profileType: artistApplications.profileType,
   }).from(communityPosts)
     .innerJoin(artistApplications, eq(communityPosts.authorId, artistApplications.id))
@@ -79,6 +80,7 @@ export async function GET() {
         visibility: communityPosts.visibility, status: communityPosts.status, createdAt: communityPosts.createdAt,
         author: artistApplications.stageName, municipality: artistApplications.municipality,
         genre: artistApplications.genre, photoUrl: artistApplications.photoUrl,
+        accountType: artistApplications.accountType, profileType: artistApplications.profileType,
       }).from(communityPosts)
         .innerJoin(artistApplications, eq(communityPosts.authorId, artistApplications.id))
         .where(and(
@@ -93,7 +95,7 @@ export async function GET() {
   const base = {
     authenticated: Boolean(actorId),
     totalPosts: Number(totalPublicRow?.total ?? 0),
-    artist: artist ? { stageName: artist.stageName, applicationId: artist.applicationId, photoUrl: artist.photoUrl, profileType: artist.profileType } : null,
+    artist: artist ? { stageName: artist.stageName, applicationId: artist.applicationId, photoUrl: artist.photoUrl, profileType: resolveProfileType(artist.profileType, artist.accountType) } : null,
     admin: !artist && admin ? { displayName: admin.displayName, id: admin.id, role: admin.role } : null,
   };
   if (!ids.length) return NextResponse.json({ ...base, posts: [] }, { headers: { "Cache-Control": cacheControl, "Vary": "Cookie" } });
