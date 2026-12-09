@@ -5,11 +5,13 @@ const groups = [
     ["Início", "/comunidade", "Publicações e novidades da comunidade"],
     ["Descobrir artistas", "/explorar", "Encontrar criadores e iniciar conversas"],
     ["Mensagens", "/mensagens", "Conversas privadas e caixa de entrada"],
+    ["Publicações guardadas", "/guardados", "A tua colecção privada, sincronizada entre dispositivos"],
     ["Notificações", "/notificacoes", "Avisos e actividade da tua conta"],
   ]},
   { title: "Cultura e criação", items: [
     ["Estúdio / perfil", "/artista", "Gerir o teu perfil e conteúdos"],
     ["Biblioteca", "/downloads", "Música e ficheiros disponíveis"],
+    ["Temas e hashtags", "/hashtags", "Descoberta global por assunto"],
     ["Eventos", "/eventos", "Agenda e iniciativas culturais"],
     ["Oportunidades", "/oportunidades", "Chamadas, formação e parcerias"],
   ]},
