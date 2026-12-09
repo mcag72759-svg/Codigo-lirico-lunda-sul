@@ -47,7 +47,6 @@ export async function GET() {
     visibility: communityPosts.visibility, status: communityPosts.status, createdAt: communityPosts.createdAt,
     author: artistApplications.stageName, municipality: artistApplications.municipality,
     genre: artistApplications.genre, photoUrl: artistApplications.photoUrl,
-        accountType: artistApplications.accountType, profileType: artistApplications.profileType,
     accountType: artistApplications.accountType, profileType: artistApplications.profileType,
   }).from(communityPosts)
     .innerJoin(artistApplications, eq(communityPosts.authorId, artistApplications.id))
