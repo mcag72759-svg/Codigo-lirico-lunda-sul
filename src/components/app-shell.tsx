@@ -187,7 +187,6 @@ export default function AppShell() {
                 <div className="cl-header-notifications">
                   <NotificationBell />
                 </div>
-                <Link className="cl-profile-link" href="/artista">Estúdio</Link>
                 <Link className="cl-create-link" href="/artista">Criar <span aria-hidden="true">＋</span></Link>
               </div>
             </div>

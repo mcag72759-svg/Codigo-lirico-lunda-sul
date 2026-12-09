@@ -13,8 +13,6 @@ export default function MessagesPage(){
   const [authenticated,setAuthenticated]=useState<boolean|null>(null);
   const [conversations,setConversations]=useState<Conversation[]>([]);
   const [conversationSearch,setConversationSearch]=useState("");
-  const [totalMessages,setTotalMessages]=useState(0);
-  const [unreadMessages,setUnreadMessages]=useState(0);
   const [activeThread,setActiveThread]=useState<Person|null>(null);
   const [directMessages,setDirectMessages]=useState<DirectMessage[]>([]);
   const [directDraft,setDirectDraft]=useState("");
@@ -27,8 +25,6 @@ export default function MessagesPage(){
     const data=await response.json();
     if(!response.ok)throw new Error(data.error??"Não foi possível carregar as conversas.");
     setConversations(data.conversations??[]);
-    setTotalMessages(Number(data.totalMessages??0));
-    setUnreadMessages(Number(data.unreadMessages??0));
   },[]);
 
   const openThread=useCallback(async(artistId:string)=>{
