@@ -45,7 +45,21 @@ export async function GET() {
       .where(eq(communityReports.status, "pending")).orderBy(desc(communityReports.createdAt)).limit(100),
     db.select({ id: artistWarnings.id, artistId: artistWarnings.artistId, reason: artistWarnings.reason, createdAt: artistWarnings.createdAt, artist: artistApplications.stageName, adminId: artistWarnings.adminId }).from(artistWarnings).innerJoin(artistApplications, eq(artistWarnings.artistId, artistApplications.id)).orderBy(desc(artistWarnings.createdAt)).limit(100),
   ]);
-  return NextResponse.json({ posts, recentPosts, reports, warnings });
+  const commentReportIds = reports.filter(report => report.targetType === "comment").map(report => report.targetId);
+  const commentDetails = commentReportIds.length
+    ? await db.select({ id: communityComments.id, body: communityComments.body, postId: communityComments.postId })
+        .from(communityComments).where(inArray(communityComments.id, commentReportIds))
+    : [];
+  const commentById = new Map(commentDetails.map(comment => [comment.id, comment]));
+  return NextResponse.json({
+    posts, recentPosts,
+    reports: reports.map(report => ({
+      ...report,
+      targetBody: report.targetType === "comment" ? commentById.get(report.targetId)?.body ?? "Comentário já removido." : "",
+      parentPostId: report.targetType === "comment" ? commentById.get(report.targetId)?.postId ?? "" : "",
+    })),
+    warnings,
+  });
 }
 
 export async function PATCH(request: Request) {
@@ -113,9 +127,32 @@ export async function DELETE(request: Request) {
   }
   let input: unknown;
   try { input = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
-  const id = input && typeof input === "object" && typeof (input as Record<string, unknown>).id === "string"
-    ? String((input as Record<string, unknown>).id).trim().slice(0, 80) : "";
-  if (!id) return NextResponse.json({ error: "Identificador de publicação inválido." }, { status: 400 });
+  const inputBody = input && typeof input === "object" ? input as Record<string, unknown> : {};
+  const id = typeof inputBody.id === "string" ? inputBody.id.trim().slice(0, 80) : "";
+  const targetType = inputBody.type === "comment" ? "comment" : "post";
+  if (!id) return NextResponse.json({ error: "Identificador inválido." }, { status: 400 });
+
+  if (targetType === "comment") {
+    const removedComment = await db.transaction(async (tx) => {
+      const [existing] = await tx.select({ id: communityComments.id, postId: communityComments.postId })
+        .from(communityComments).where(eq(communityComments.id, id)).limit(1);
+      if (!existing) return null;
+      await tx.delete(communityReports).where(and(
+        eq(communityReports.targetType, "comment"),
+        eq(communityReports.targetId, id),
+      ));
+      await tx.delete(communityComments).where(eq(communityComments.id, id));
+      return existing;
+    });
+    if (!removedComment) return NextResponse.json({ error: "Comentário não encontrado." }, { status: 404 });
+    await db.insert(platformAuditLog).values({
+      actorAdminId: admin.id, action: "community.comment.delete", entityType: "community_comments",
+      entityId: id, details: { postId: removedComment.postId }, createdAt: new Date(),
+    });
+    revalidatePath("/comunidade");
+    return NextResponse.json({ ok: true });
+  }
+
   const removed = await db.transaction(async (tx) => {
     const [existing] = await tx.select({ id: communityPosts.id, title: communityPosts.title })
       .from(communityPosts).where(eq(communityPosts.id, id)).limit(1);
