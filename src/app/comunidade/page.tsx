@@ -246,20 +246,18 @@ const updatePostViews=useCallback((id:string,total:number)=>{
           <Link href="/mensagens"><span className="social-nav-icon tone-green">✉</span><span>Mensagens</span></Link>
           <Link href="/menu"><span className="social-nav-icon tone-amber">☰</span><span>Menu</span></Link>
           <Link href="/downloads"><span className="social-nav-icon tone-pink">♫</span><span>Biblioteca</span></Link>
-          <Link href="/artista"><span className="social-nav-icon tone-red">＋</span><span>Estúdio</span></Link>
         </nav>
         <div className="social-sidebar-foot"><span className="social-live-dot"></span><span>Da Lunda Sul para o mundo.</span></div>
       </aside>
 
       <section className="social-main-column">
         <header className="social-feed-header">
-          <div><span className="social-eyebrow">COMUNIDADE · LUNDA SUL</span><h1>Início</h1><p>O ponto de encontro da comunidade: artistas, novidades e publicações.</p></div>
-          <Link className="social-discover-link" href="/explorar">Explorar artistas <span>↗</span></Link>
+          <h1>Início</h1>
         </header>
 
         {(artist||adminViewer)?<div className="community-account-bar social-account-bar">
           <span>Ligado como <strong>{artist?.stageName??adminViewer?.displayName}</strong>{adminViewer?" · Administração":""}</span>
-          <div><Link href="/mensagens">Mensagens privadas ↗</Link><button type="button" onClick={logout} disabled={busy}>Terminar sessão</button></div>
+          <div><button type="button" onClick={logout} disabled={busy}>Terminar sessão</button></div>
         </div>:null}
 
         {artist ? <section className="social-composer-shell">
@@ -316,7 +314,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
         </section>}
 
         <section className="community-feed social-feed">
-          <div className="community-feed-heading social-feed-heading"><div><span className="social-eyebrow">ACTIVIDADE RECENTE</span><h2>Publicações</h2><small className="social-post-total">{totalPosts} publicações públicas</small></div><span>O que se passa na comunidade</span></div>
+          <div className="community-feed-heading social-feed-heading"><h2>Publicações</h2></div>
           {!loaded?<p className="latest-empty social-empty">A carregar publicações…</p>:posts.length===0?<div className="social-empty-state"><span>✦</span><strong>O início ainda está tranquilo.</strong><p>As primeiras partilhas dos criadores vão aparecer aqui.</p></div>:posts.map(post=><article className="community-post social-post" id={post.id} key={post.id}>
             <PostViewTracker postId={post.id} onViewed={updatePostViews}/>
             <div className="community-post-head social-post-head">
@@ -359,11 +357,6 @@ const updatePostViews=useCallback((id:string,total:number)=>{
         {message&&<p className="community-message" role="status">{message}</p>}
       </section>
 
-      <aside className="social-rightbar" aria-label="Informações e atalhos">
-        <section className="social-side-card social-community-card"><span className="social-eyebrow">A NOSSA COMUNIDADE</span><div className="social-community-art">CL<span>.</span></div><h2>A cultura angolana merece uma rede à sua altura.</h2><p>Descobre vozes, acompanha criadores e encontra novas oportunidades na música, poesia e arte.</p><Link href="/explorar">Conhecer a comunidade ↗</Link></section>
-        <section className="social-side-card social-shortcuts"><h3>Os teus atalhos</h3><Link href="/mensagens"><span>✉</span> Mensagens privadas</Link><Link href="/menu"><span>☰</span> Menu principal</Link><Link href="/downloads"><span>♫</span> Biblioteca de conteúdos</Link><Link href="/artista"><span>＋</span> Estúdio de criador</Link></section>
-        <p className="social-side-footnote">Código Lírico · Lunda Sul, Angola<br/>Uma plataforma independente para a criatividade.</p>
-      </aside>
     </div>
     <FounderSocialLinks />
     <footer className="social-footer"><Link href="/termos">Termos</Link><Link href="/privacidade">Privacidade</Link><span>© {new Date().getFullYear()} Código Lírico</span></footer>

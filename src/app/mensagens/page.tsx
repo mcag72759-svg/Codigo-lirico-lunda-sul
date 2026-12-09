@@ -11,8 +11,8 @@ const dateLabel=(raw:string)=>new Intl.DateTimeFormat("pt-AO",{dateStyle:"medium
 
 export default function MessagesPage(){
   const [authenticated,setAuthenticated]=useState<boolean|null>(null);
-  const [viewer,setViewer]=useState("");
   const [conversations,setConversations]=useState<Conversation[]>([]);
+  const [conversationSearch,setConversationSearch]=useState("");
   const [totalMessages,setTotalMessages]=useState(0);
   const [unreadMessages,setUnreadMessages]=useState(0);
   const [activeThread,setActiveThread]=useState<Person|null>(null);
@@ -56,7 +56,7 @@ export default function MessagesPage(){
         if(!authResponse.ok)throw new Error(authData.error??"Não foi possível verificar a sessão.");
         const name=authData.artist?.stageName??authData.admin?.displayName??"";
         if(!name){if(active)setAuthenticated(false);return;}
-        if(active){setAuthenticated(true);setViewer(name);}
+        if(active)setAuthenticated(true);
         await refreshInbox();
         const target=new URLSearchParams(window.location.search).get("to")?.trim()??"";
         if(target)await openThread(target);
@@ -89,16 +89,18 @@ export default function MessagesPage(){
     }
   }
 
+  const filteredConversations=conversations.filter(item=>item.artist.stageName.toLowerCase().includes(conversationSearch.trim().toLowerCase()));
+
   return <main className="messages-page">
     <header className="messages-page-header">
-      <div><span className="social-eyebrow">ESPAÇO PRIVADO</span><h1>Mensagens</h1><p>Conversas directas entre os membros da comunidade.</p><small className="messages-total-indicator">{totalMessages} mensagens · {unreadMessages} por ler · {conversations.length} conversas</small></div>
-      <Link className="messages-new-button" href="/explorar">＋ Enviar mensagem a alguém</Link>
-      <Link className="messages-back-feed" href="/comunidade">← Voltar ao início</Link>
+      <h1>Mensagens</h1>
+      <Link className="messages-new-button" href="/explorar">＋ Nova conversa</Link>
     </header>
     {loading?<div className="messages-loading">A carregar a tua caixa de entrada…</div>:authenticated===false?<section className="messages-login-gate"><span className="messages-gate-icon">✉</span><h2>As tuas conversas ficam aqui.</h2><p>Inicia sessão para consultar mensagens privadas, responder e continuar conversas com artistas.</p><Link href="/">Entrar na plataforma ↗</Link></section>:<section className={"messages-layout"+(activeThread?" has-active-thread":"")}>
       <aside className="messages-inbox-list">
-        <div className="messages-inbox-title"><div><strong>Caixa de entrada</strong><small>{conversations.length} {conversations.length===1?"conversa":"conversas"}</small></div><span>●</span></div>
-        {conversations.length===0?<div className="messages-list-empty"><span>✉</span><strong>Ainda não há conversas</strong><p>Usa «Enviar mensagem a alguém» para descobrir artistas, escolher o destinatário e iniciar uma conversa privada.</p><Link href="/explorar">Descobrir artistas ↗</Link></div>:conversations.map(conversation=><button type="button" key={conversation.id} className={"messages-conversation"+(activeThread?.id===conversation.artist.id?" active":"")} onClick={()=>openThread(conversation.artist.id)} disabled={busy}>
+        <div className="messages-inbox-title"><div><strong>Caixa de entrada</strong><small>{conversations.length} {conversations.length===1?"conversa":"conversas"}</small></div></div>
+        <div className="messages-inbox-search"><input value={conversationSearch} onChange={e=>setConversationSearch(e.target.value)} placeholder="Pesquisar conversas" aria-label="Pesquisar conversas"/></div>
+        {conversations.length===0?<div className="messages-list-empty"><span>✉</span><strong>Ainda não há conversas</strong><p>Descobre artistas para começar uma conversa.</p><Link href="/explorar">Descobrir artistas ↗</Link></div>:filteredConversations.length===0?<div className="messages-list-empty"><strong>Nenhuma conversa encontrada</strong><p>Experimenta outro nome.</p></div>:filteredConversations.map(conversation=><button type="button" key={conversation.id} className={"messages-conversation"+(activeThread?.id===conversation.artist.id?" active":"")} onClick={()=>openThread(conversation.artist.id)} disabled={busy}>
           <span className="messages-avatar">{conversation.artist.stageName.slice(0,2).toUpperCase()}</span>
           <span className="messages-conversation-copy"><strong>{conversation.artist.stageName}</strong><small>{conversation.latestMessage?.isMine?"Tu: ":""}{conversation.latestMessage?.body??"Nova conversa"}</small><time>{conversation.latestMessage?dateLabel(conversation.latestMessage.createdAt):"Agora"}</time></span>
           {conversation.unreadCount>0&&<span className="messages-unread-count">{conversation.unreadCount}</span>}
@@ -119,6 +121,5 @@ export default function MessagesPage(){
       </section>
     </section>}
     {notice&&<p className="messages-notice" role="status">{notice}</p>}
-    {authenticated&&<p className="messages-session-note">Sessão activa: <strong>{viewer}</strong> · As conversas são privadas.</p>}
   </main>;
 }

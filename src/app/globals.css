@@ -1410,3 +1410,29 @@ body:has(.social-network-page) .cl-main-nav{display:none}
 @media(prefers-reduced-motion:reduce){
   .community-highlight-card,.social-composer-quick-actions button{transition:none!important;animation:none!important}
 }
+
+
+/* Revisão de navegação: um único ponto de entrada por função */
+.cl-menu-button,
+.cl-messages-top-link{display:none!important}
+.social-rightbar{display:none!important}
+.social-network-layout{grid-template-columns:205px minmax(0,760px);gap:20px;max-width:985px;margin:0 auto}
+.social-feed-header{align-items:center;padding:4px 2px 15px}
+.social-feed-header h1{margin:0;font-size:32px}
+.social-feed-heading{padding:14px 0 10px}
+.social-feed-heading>h2{margin:0;font-size:21px;letter-spacing:-.045em}
+.messages-page-header{align-items:center;padding:4px 2px 16px}
+.messages-page-header h1{margin:0}
+.messages-page-header p,
+.messages-page-header .social-eyebrow,
+.messages-total-indicator,
+.messages-back-feed{display:none!important}
+.messages-inbox-search{padding:0 12px 12px}
+.messages-inbox-search input{width:100%;min-width:0;padding:10px 12px;border:1px solid rgba(255,255,255,.1);border-radius:9px;background:#0f1317;color:#edf1f4;font:inherit;font-size:10px;outline:none}
+.messages-inbox-search input:focus{border-color:rgba(116,174,235,.65);box-shadow:0 0 0 3px rgba(83,146,213,.1)}
+@media(max-width:860px){
+  .social-network-layout{display:block;max-width:720px;margin:0 auto}
+  .social-sidebar,.social-rightbar{display:none!important}
+  .social-network-page{width:calc(100% - 22px);margin:15px auto 0}
+  .cl-app-header-inner{grid-template-columns:minmax(0,1fr) auto}
+}

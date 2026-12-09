@@ -157,7 +157,6 @@ export default function AppShell() {
           <header className="cl-app-header">
             <div className="cl-app-header-inner">
               <div className="cl-brand-wrap">
-              <Link className="cl-menu-button" href="/menu" aria-label="Abrir menu principal">☰</Link>
               <Link className="cl-app-brand" href="/" aria-label="Código Lírico — entrada">
                 <span className="cl-app-mark">CL<span>.</span></span>
                 <span className="cl-app-wordmark">
@@ -185,7 +184,6 @@ export default function AppShell() {
 
               <div className="cl-header-tools">
                 <Link className="cl-tool-link cl-search-top-link" href="/explorar" aria-label="Pesquisar artistas e conteúdos"><span aria-hidden="true">⌕</span><small>Pesquisar</small></Link>
-                <Link className="cl-tool-link cl-messages-top-link" href="/mensagens" aria-label="Abrir mensagens"><span aria-hidden="true">✉</span></Link>
                 <div className="cl-header-notifications">
                   <NotificationBell />
                 </div>
