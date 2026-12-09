@@ -140,6 +140,15 @@ export async function PATCH(request: Request) {
   }
   const body = input && typeof input === "object" ? input as Record<string, unknown> : {};
   const id = typeof body.id === "string" ? body.id.trim().slice(0, 80) : "";
+  if(body.action==="visibility"){
+    const visibility=body.visibility==="followers"?"followers":body.visibility==="public"?"public":null;
+    if(!id||!visibility)return NextResponse.json({error:"Selecciona uma visibilidade válida."},{status:400});
+    const [updated]=await db.update(communityPosts).set({visibility,updatedAt:new Date()})
+      .where(and(eq(communityPosts.id,id),eq(communityPosts.authorId,artist.applicationId),inArray(communityPosts.status,["approved","pending"])))
+      .returning({id:communityPosts.id,visibility:communityPosts.visibility});
+    if(!updated)return NextResponse.json({error:"Não encontrámos uma publicação tua disponível para alteração."},{status:404});
+    return NextResponse.json({ok:true,post:updated});
+  }
   const title = typeof body.title === "string" ? body.title.trim().slice(0, 160) : "";
   const text = typeof body.body === "string" ? body.body.trim().slice(0, MAX_BODY) : "";
 
