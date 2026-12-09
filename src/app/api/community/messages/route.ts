@@ -124,7 +124,7 @@ export async function GET(request: Request) {
   const ids = [...new Set(memberships.map(row => row.conversationId))];
   if (!ids.length) return NextResponse.json({ conversations: [], totalMessages: 0, unreadMessages: 0 });
 
-  const [conversations, members, messages] = await Promise.all([
+  const [conversations, members, messages, totalMessagesRows] = await Promise.all([
     db.select().from(communityConversations).where(inArray(communityConversations.id, ids))
       .orderBy(desc(communityConversations.lastMessageAt)),
     db.select({
