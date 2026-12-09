@@ -1706,3 +1706,67 @@ body:has(.social-network-page) .cl-main-nav{display:none}
 .cl-header-login-link:hover{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.055)}
 
 .artist-profile-headline-about{margin:8px 0 15px;color:#cad3d9;font-size:13px;font-weight:650;line-height:1.55}
+
+
+/* Pesquisa social: função própria, teclado no campo principal e resultados por categoria. */
+.cl-search-page{width:min(100% - 32px,1040px);margin:42px auto 100px;color:var(--text,#edf0f2)}
+.cl-search-heading{max-width:720px;margin:0 auto 26px}
+.cl-search-back{display:inline-flex;margin-bottom:28px;color:#aeb7bd;font-size:13px;text-decoration:none}
+.cl-search-eyebrow{display:block;color:#bd7980;font-size:10px;font-weight:850;letter-spacing:.18em}
+.cl-search-heading h1{margin:12px 0;font-size:clamp(32px,6vw,54px);line-height:1.02;letter-spacing:-.06em}
+.cl-search-heading h1 em{color:#aeb6bc;font-style:normal}
+.cl-search-heading p{max-width:580px;color:#9ca6ad;line-height:1.7}
+.cl-search-form{display:flex;align-items:center;gap:12px;width:min(100%,760px);min-height:58px;margin:0 auto 18px;padding:0 17px;border:1px solid #454d52;border-radius:14px;background:#191d21}
+.cl-search-form:focus-within{border-color:#c0c7cc;box-shadow:0 0 0 3px rgba(192,199,204,.11)}
+.cl-search-form>span{color:#aab5bd;font-size:25px}
+.cl-search-form input{width:100%;min-width:0;min-height:56px;border:0;outline:0;background:transparent;color:#f4f6f7;font-size:15px}
+.cl-search-form input::placeholder{color:#76818a}
+.cl-search-form button{width:34px;height:34px;border:0;border-radius:50%;background:#2a3035;color:#edf0f2;font-size:22px}
+.cl-search-tabs{display:flex;gap:8px;width:min(100%,760px);margin:0 auto 26px;overflow-x:auto;padding:4px 0 9px;scrollbar-width:thin}
+.cl-search-tabs button,.cl-search-suggestions button{flex:0 0 auto;padding:9px 13px;border:1px solid #3d454a;border-radius:999px;background:#191d21;color:#bac3c9;font-size:12px}
+.cl-search-tabs button.active{border-color:#aeb8bf;background:#2a3035;color:#fff}
+.cl-search-status,.cl-search-empty,.cl-search-suggestions{width:min(100%,760px);margin:0 auto;padding:18px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:#171b1e;color:#aeb7bd;line-height:1.65}
+.cl-search-suggestions strong{color:#edf0f2}
+.cl-search-suggestions p{margin:8px 0 15px}
+.cl-search-suggestions>div{display:flex;gap:8px;flex-wrap:wrap}
+.cl-search-suggestions button{cursor:pointer}
+.cl-search-results{display:grid;gap:24px;width:min(100%,760px);margin:0 auto}
+.cl-search-results section h2{display:flex;align-items:center;gap:9px;margin:0 0 10px;font-size:18px}
+.cl-search-results section h2 small{color:#8e989f;font-size:11px;font-weight:500}
+.cl-search-people,.cl-search-content{display:grid;gap:8px}
+.cl-search-person,.cl-search-result{display:flex;align-items:center;gap:13px;min-width:0;padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:#171b1e;color:#dce1e4;text-decoration:none}
+.cl-search-person:hover,.cl-search-result:hover{border-color:#727d84;background:#1e2428}
+.cl-search-avatar{flex:0 0 48px;width:48px;height:48px;overflow:hidden;display:grid;place-items:center;border-radius:50%;background:#30373c;color:#e9edef;font-size:13px;font-weight:800}
+.cl-search-avatar img{width:100%;height:100%;object-fit:cover}
+.cl-search-person>span:nth-child(2),.cl-search-result>span{display:grid;gap:4px;min-width:0;flex:1}
+.cl-search-person strong,.cl-search-result strong{overflow-wrap:anywhere;font-size:13px}
+.cl-search-person small,.cl-search-result small{color:#9ba6ad;font-size:10px}
+.cl-search-person b,.cl-search-result>b{margin-left:auto;color:#939ea5}
+.cl-search-result>img{flex:0 0 76px;width:76px;height:64px;border-radius:7px;object-fit:cover}
+.cl-search-result>span>span{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:#aeb7bd;font-size:11px;line-height:1.4}
+.cl-search-result>span>small{letter-spacing:.07em}
+.cl-search-result> a{flex:0 0 auto;color:#e0e5e8;font-size:11px}
+.cl-search-count{width:min(100%,760px);margin:20px auto;color:#859098;font-size:11px;text-align:right}
+@media(max-width:600px){.cl-search-page{width:calc(100% - 22px);margin:24px auto 95px}.cl-search-heading{margin-bottom:20px}.cl-search-back{margin-bottom:20px}.cl-search-form{min-height:54px}.cl-search-form input{min-height:52px;font-size:14px}.cl-search-tabs{margin-bottom:18px}.cl-search-result{gap:9px;padding:10px}.cl-search-result>img{flex-basis:58px;width:58px;height:56px}.cl-search-result strong{font-size:12px}.cl-search-result>span>span{font-size:10px}}
+
+/* Controlos de reacção: alvos de toque sem selecção de texto nem pressão prolongada no telemóvel. */
+.reaction-button,.reaction-more-button,.reaction-menu button,
+.latest-reaction-control button,.latest-social-actions button,
+.artist-profile-post-footer button{
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;
+}
+.latest-reaction-control{position:relative;display:inline-flex;align-items:center;gap:3px;min-height:40px}
+.latest-reaction-control .latest-like-button{display:inline-flex;align-items:center;gap:6px}
+.latest-reaction-control button[aria-pressed="true"]{border-color:#c3cbd0;background:#292e32;color:#f3f5f6}
+.latest-reaction-control .latest-reaction-more{min-width:32px;padding:7px 9px}
+.latest-reaction-menu{position:absolute;z-index:20;left:0;bottom:calc(100% + 8px);display:flex;gap:4px;padding:7px;border:1px solid #505a60;border-radius:12px;background:#20262a;box-shadow:0 12px 28px #0009}
+.latest-reaction-menu button{width:34px;height:34px;padding:4px;border:0!important;border-radius:8px;background:transparent!important;font-size:19px}
+.latest-reaction-menu button:hover{background:#384047!important}
+.latest-reaction-control button:focus-visible,.artist-profile-post-footer button:focus-visible{outline:2px solid #c4cbd0;outline-offset:3px}
+.artist-profile-post-footer button{min-height:34px;padding:7px 10px;border:1px solid transparent;border-radius:7px;background:transparent;color:#aeb8bf;font-size:11px;font-weight:650}
+.artist-profile-post-footer button:hover{background:#242a2e;color:#f1f4f5}
+.artist-profile-post-footer button.artist-profile-post-liked{color:#dce5eb;border-color:#5a646a;background:#252c31}
+.artist-profile-comments{display:grid;gap:9px;margin-top:12px;padding:12px;border-top:1px solid rgba(255,255,255,.09);border-radius:0 0 10px 10px;background:rgba(0,0,0,.12)}
+.artist-profile-comments .community-comment{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.artist-profile-comments .community-comment:last-of-type{border-bottom:0}
+@media(max-width:560px){.artist-profile-post-footer{display:flex;flex-wrap:wrap;gap:6px}.artist-profile-post-footer button,.artist-profile-post-footer a{flex:1 1 auto}.latest-reaction-menu{max-width:calc(100vw - 48px)}}
