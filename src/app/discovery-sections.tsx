@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 
 type DiscoveryData = {
-  artists: { id:string; stageName:string; municipality:string; genre:string; bio:string; link:string; photoUrl:string; accountType:string; profileType:string }[];
+  artists: { id:string; stageName:string; headline:string; municipality:string; genre:string; bio:string; link:string; photoUrl:string; accountType:string; profileType:string }[];
   events: { id:string; title:string; category:string; municipality:string; venue:string; startsAt:string|null; endsAt:string|null; organizer:string; description:string; registrationUrl:string; sourceUrl:string }[];
   opportunities: { id:string; title:string; category:string; location:string; deadline:string|null; eligibility:string; description:string; applicationUrl:string; sourceUrl:string }[];
 };
@@ -29,7 +29,7 @@ export default function DiscoverySections(){
     <section className="discovery-section section-wrap" id="artistas">
       <div className="section-heading"><div><div className="section-kicker">05 / PERFIS PÚBLICOS</div><h2>Quem cria.<br/><em>Quem inspira.</em></h2></div><p>Perfis públicos da comunidade<br/>do Código Lírico.</p></div>
       {data.artists.length===0?<p className="latest-empty">Ainda não há perfis públicos nesta secção.</p>:<div className="discovery-grid">{data.artists.map(a=><article className="discovery-card artist-discovery-card" key={a.id}>
-        <Link href={"/perfil/"+a.id} className="artist-avatar-link"><div className="artist-avatar">{a.photoUrl?<Image src={a.photoUrl} alt={"Fotografia de "+a.stageName} width={100} height={100} unoptimized/>:a.stageName.slice(0,2).toUpperCase()}</div></Link><span className="latest-category">{typeLabel(a)}{a.municipality?" · "+a.municipality:""}</span><h3><Link href={"/perfil/"+a.id}>{a.stageName}</Link></h3><p>{a.bio}</p><Link className="download-link" href={"/perfil/"+a.id}>Ver perfil ↗</Link>{safeLink(a.link)&&<a className="download-link" href={safeLink(a.link)} target="_blank" rel="noreferrer">Portefólio ↗</a>}
+        <Link href={"/perfil/"+a.id} className="artist-avatar-link"><div className="artist-avatar">{a.photoUrl?<Image src={a.photoUrl} alt={"Fotografia de "+a.stageName} width={100} height={100} unoptimized/>:a.stageName.slice(0,2).toUpperCase()}</div></Link><span className="latest-category">{typeLabel(a)}{a.municipality?" · "+a.municipality:""}</span><h3><Link href={"/perfil/"+a.id}>{a.stageName}</Link></h3><p>{a.headline || a.bio}</p><Link className="download-link" href={"/perfil/"+a.id}>Ver perfil ↗</Link>{safeLink(a.link)&&<a className="download-link" href={safeLink(a.link)} target="_blank" rel="noreferrer">Portefólio ↗</a>}
       </article>)}</div>}
       <p className="discovery-footnote">Queres participar na comunidade? <Link href="/artista/cadastro">Criar conta gratuita ↗</Link></p>
     </section>
