@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {
@@ -122,7 +122,7 @@ export async function GET(request: Request) {
   }).from(communityConversationMembers)
     .where(eq(communityConversationMembers.memberId, actor.id));
   const ids = [...new Set(memberships.map(row => row.conversationId))];
-  if (!ids.length) return NextResponse.json({ conversations: [] });
+  if (!ids.length) return NextResponse.json({ conversations: [], totalMessages: 0, unreadMessages: 0 });
 
   const [conversations, members, messages] = await Promise.all([
     db.select().from(communityConversations).where(inArray(communityConversations.id, ids))
@@ -141,6 +141,8 @@ export async function GET(request: Request) {
     }).from(communityMessages)
       .where(inArray(communityMessages.conversationId, ids))
       .orderBy(desc(communityMessages.createdAt)).limit(1000),
+    db.select({ total: count() }).from(communityMessages)
+      .where(inArray(communityMessages.conversationId, ids)),
   ]);
 
   const otherIds = [...new Set(members.filter(row => row.memberId !== actor.id).map(row => row.memberId))];
@@ -166,7 +168,10 @@ export async function GET(request: Request) {
   const memberMap = new Map<string, string>();
   for (const member of members) if (member.memberId !== actor.id) memberMap.set(member.conversationId, member.memberId);
 
+  const unreadMessages = [...unreadMap.values()].reduce((sum, value) => sum + value, 0);
   return NextResponse.json({
+    totalMessages: Number(totalMessagesRows[0]?.total ?? 0),
+    unreadMessages,
     conversations: conversations.map(conversation => {
       const otherId = memberMap.get(conversation.id) ?? "";
       const latest = latestMap.get(conversation.id);
