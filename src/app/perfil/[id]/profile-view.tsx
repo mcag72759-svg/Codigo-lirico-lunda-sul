@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import { PROFILE_ROLE_LABELS, profileTypeLabel, type ProfileType } from "@/lib/profile-types";
 
 type ArtistProfile = {
@@ -30,6 +31,10 @@ type ProfilePost = {
   createdAt: string;
   reactionCount: number;
   commentCount: number;
+  myReaction: string | null;
+};
+type ProfileComment = {
+  id: string; body: string; createdAt: string; authorId: string; author: string; photoUrl: string;
 };
 type Stats = { posts: number; followers: number; following: number };
 type Props = {
@@ -72,6 +77,9 @@ export default function ArtistProfileView({
   const [editingPost, setEditingPost] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState("");
   const [draftBody, setDraftBody] = useState("");
+  const [expandedComments, setExpandedComments] = useState<Record<string, boolean>>({});
+  const [comments, setComments] = useState<Record<string, ProfileComment[]>>({});
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
 
   const typeLabel = profileTypeLabel(artist.profileType);
   const roleTags = artist.accountType.split(",").map(role => role.trim())
@@ -93,6 +101,93 @@ export default function ArtistProfileView({
     if (activeTab === "music") return posts.filter(post => post.mediaType.startsWith("audio/") || post.contentType === "music");
     return posts;
   }, [activeTab, posts, artist.profileType]);
+
+  function updatePost(postId: string, patch: Partial<ProfilePost>) {
+    const apply = (items: ProfilePost[]) => items.map(post => post.id === postId ? { ...post, ...patch } : post);
+    setPosts(apply);
+    setFeatured(apply);
+  }
+
+  async function reactToPost(post: ProfilePost) {
+    if (!isAuthenticated) {
+      setNotice("Entra na tua conta para reagir a esta publicação.");
+      return;
+    }
+    setBusy(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/community/react", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ postId: post.id, reaction: "like" }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Não foi possível gostar desta publicação.");
+      const delta = data.active ? (post.myReaction ? 0 : 1) : (post.myReaction ? -1 : 0);
+      updatePost(post.id, {
+        myReaction: data.active ? data.reaction : null,
+        reactionCount: Math.max(0, post.reactionCount + delta),
+      });
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Não foi possível registar a reacção.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function togglePostComments(postId: string) {
+    const next = !expandedComments[postId];
+    setExpandedComments(current => ({ ...current, [postId]: next }));
+    if (!next || comments[postId]) return;
+    try {
+      const response = await fetch("/api/community/comments?postId=" + encodeURIComponent(postId), {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Não foi possível carregar os comentários.");
+      setComments(current => ({ ...current, [postId]: data.comments ?? [] }));
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Não foi possível carregar os comentários.");
+    }
+  }
+
+  async function submitPostComment(event: FormEvent<HTMLFormElement>, postId: string) {
+    event.preventDefault();
+    const body = commentDrafts[postId]?.trim() ?? "";
+    if (!body) return;
+    if (!isAuthenticated) {
+      setNotice("Entra na tua conta para comentar.");
+      return;
+    }
+    setBusy(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/community/comments", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ postId, body }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Não foi possível publicar o comentário.");
+      const latestResponse = await fetch("/api/community/comments?postId=" + encodeURIComponent(postId), {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const latest = await latestResponse.json();
+      if (!latestResponse.ok) throw new Error(latest.error ?? "O comentário foi enviado, mas a lista não actualizou.");
+      setComments(current => ({ ...current, [postId]: latest.comments ?? [] }));
+      setCommentDrafts(current => ({ ...current, [postId]: "" }));
+      const currentPost = posts.find(item => item.id === postId);
+      if (currentPost) updatePost(postId, { commentCount: currentPost.commentCount + 1 });
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Não foi possível enviar o comentário.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function toggleFollow() {
     if (!isAuthenticated) {
@@ -240,10 +335,26 @@ export default function ArtistProfileView({
         {post.externalUrl && <a className="artist-profile-external-link" href={post.externalUrl} target="_blank" rel="noreferrer">Abrir ligação ↗</a>}
       </>}
       <footer className="artist-profile-post-footer">
-        <span>♡ {post.reactionCount} reacções</span>
-        <span>◌ {post.commentCount} comentários</span>
+        <button type="button" className={post.myReaction ? "artist-profile-post-liked" : ""} onClick={() => void reactToPost(post)} onContextMenu={event => event.preventDefault()} disabled={busy} aria-pressed={Boolean(post.myReaction)}>
+          {post.myReaction ? "♥ Gostei" : "♡ Gostei"} · {post.reactionCount}
+        </button>
+        <button type="button" onClick={() => void togglePostComments(post.id)}>Comentar · {post.commentCount}</button>
         <Link href={"/comunidade#" + post.id}>Ver no feed ↗</Link>
       </footer>
+      {expandedComments[post.id] && <section className="artist-profile-comments" aria-label="Comentários da publicação">
+        {(comments[post.id] ?? []).length === 0
+          ? <p className="community-no-comments">Ainda não há comentários.</p>
+          : (comments[post.id] ?? []).map(comment => <article className="community-comment" key={comment.id}>
+              <strong>{comment.author}</strong><p>{comment.body}</p>
+              <small>{dateLabel(comment.createdAt)}</small>
+            </article>)}
+        {isAuthenticated
+          ? <form className="community-comment-form" onSubmit={event => void submitPostComment(event, post.id)}>
+              <input value={commentDrafts[post.id] ?? ""} onChange={event => setCommentDrafts(current => ({ ...current, [post.id]: event.target.value }))} maxLength={2000} placeholder="Escreve um comentário…" required />
+              <button type="submit" disabled={busy}>Enviar</button>
+            </form>
+          : <p className="latest-social-login">Entra na comunidade para comentar. <Link href="/artista">Entrar ↗</Link></p>}
+      </section>}
     </article>;
   }
 
