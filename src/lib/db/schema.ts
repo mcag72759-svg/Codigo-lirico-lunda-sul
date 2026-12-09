@@ -161,6 +161,16 @@ export const communityFollows = pgTable("community_follows", {
   followedIdx: index("idx_community_follows_followed").on(table.followedId),
 }));
 
+export const communityBookmarks = pgTable("community_bookmarks", {
+  actorId: text("actor_id").notNull(),
+  postId: text("post_id").notNull(),
+  createdAt: timestamptz("created_at").notNull(),
+}, (table) => ({
+  pairPrimary: primaryKey({ columns: [table.actorId, table.postId], name: "community_bookmarks_pkey" }),
+  actorCreatedIdx: index("community_bookmarks_actor_created_idx").on(table.actorId, table.createdAt.desc()),
+  postIdx: index("community_bookmarks_post_idx").on(table.postId),
+}));
+
 export const communityMessages = pgTable("community_messages", {
   id: bigserial("id", { mode: "number" }).primaryKey(),
   conversationId: text("conversation_id").notNull(),
