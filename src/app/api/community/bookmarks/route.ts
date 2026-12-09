@@ -113,7 +113,11 @@ export async function POST(request: Request) {
   if (!postId) return NextResponse.json({ error: "Publicação inválida." }, { status: 400 });
 
   const post = await canReadCommunityPost(postId, actorId);
-  if (!post) return NextResponse.json({ error: "Esta publicação não está disponível para guardar." }, { status: 403 });
+  const [communityPost] = await db.select({ id: communityPosts.id }).from(communityPosts)
+    .where(eq(communityPosts.id, postId)).limit(1);
+  if (!post || !communityPost) {
+    return NextResponse.json({ error: "Só podes guardar publicações da comunidade que estejam disponíveis." }, { status: 403 });
+  }
 
   await db.insert(communityBookmarks).values({
     actorId,
