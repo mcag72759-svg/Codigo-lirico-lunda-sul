@@ -1779,3 +1779,16 @@ body:has(.social-network-page) .cl-main-nav{display:none}
 .downloads-social-actions>button[aria-pressed="true"]{border-color:#aeb8bf;background:#292f34;color:#f4f6f7}
 .downloads-notice{width:min(100% - 28px,1000px);margin:12px auto;padding:10px 12px;border:1px solid #525d64;border-radius:8px;color:#dbe1e5;font-size:12px}
 @media(max-width:600px){.downloads-social-actions{gap:6px}.downloads-social-actions>button,.downloads-social-actions>a{flex:1 1 auto;min-height:42px;padding:9px 8px;font-size:10px}.downloads-social-actions .latest-reaction-control{flex:1 1 auto}.downloads-social-actions .latest-reaction-control .latest-like-button{flex:1 1 auto}}
+
+.cl-search-trigger{font:inherit;cursor:pointer}
+.cl-search-dialog{width:min(620px,calc(100vw - 24px));max-width:620px;margin:12vh auto auto;padding:20px;border:1px solid #59636a;border-radius:16px;background:#171b1f;color:#eef1f3;box-shadow:0 22px 70px #000b}
+.cl-search-dialog::backdrop{background:rgba(0,0,0,.76);backdrop-filter:blur(4px)}
+.cl-search-dialog-form{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.cl-search-dialog-form>span{color:#abb6bd;font-size:25px}
+.cl-search-dialog-form input{flex:1 1 180px;min-width:0;min-height:48px;padding:0 9px;border:0;border-bottom:1px solid #586168;outline:0;background:transparent;color:#f4f6f7;font-size:15px}
+.cl-search-dialog-form input:focus{border-color:#d1d7db}
+.cl-search-dialog-form button{min-height:40px;padding:8px 12px;border:1px solid #6a747b;border-radius:8px;background:#292f34;color:#f3f5f6;font-size:12px;font-weight:700}
+.cl-search-dialog-form button[type="submit"]{border-color:#900000;background:#900000}
+.cl-search-dialog-form button:disabled{opacity:.4}
+.cl-search-dialog p{margin:13px 0 0;color:#98a3aa;font-size:12px;line-height:1.5}
+@media(max-width:520px){.cl-search-dialog{margin:16vh auto auto;padding:15px}.cl-search-dialog-form{gap:7px}.cl-search-dialog-form input{flex-basis:100%;order:0}.cl-search-dialog-form>span{order:-1}.cl-search-dialog-form button{flex:1 1 40%}}
