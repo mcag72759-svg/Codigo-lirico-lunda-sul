@@ -11,15 +11,21 @@ export const runtime = "nodejs";
 export async function GET() {
   const artist = await getArtistSession();
   if (!artist) return NextResponse.json({ authenticated: false });
-  return NextResponse.json({ authenticated: true, artist: {
-    stageName: artist.stageName,
-    email: artist.email,
-    phone: artist.phone,
-    municipality: artist.municipality,
-    genre: artist.genre,
-    bio: artist.bio,
-    photoUrl: artist.photoUrl,
-  }});
+  return NextResponse.json({
+    authenticated: true,
+    artist: {
+      applicationId: artist.applicationId,
+      stageName: artist.stageName,
+      email: artist.email,
+      phone: artist.phone,
+      municipality: artist.municipality,
+      genre: artist.genre,
+      bio: artist.bio,
+      link: artist.link,
+      photoUrl: artist.photoUrl,
+      coverPhotoUrl: artist.coverPhotoUrl,
+    },
+  });
 }
 
 export async function DELETE() {

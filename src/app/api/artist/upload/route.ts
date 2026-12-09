@@ -5,8 +5,16 @@ import { getArtistSession } from "@/lib/security/artist-session";
 
 export const runtime = "nodejs";
 
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MEDIA_TYPES = [...IMAGE_TYPES, "audio/mpeg", "audio/mp4", "audio/wav", "audio/x-wav", "audio/ogg", "video/mp4", "video/webm"];
+const PROFILE_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
+const MEDIA_MAX_BYTES = 200 * 1024 * 1024;
+
 export async function POST(request: Request) {
-  if (await isSiteMaintenanceEnabled()) return NextResponse.json({ error: "O Código Lírico está em manutenção." }, { status: 503 });
+  if (await isSiteMaintenanceEnabled()) {
+    return NextResponse.json({ error: "O Código Lírico está em manutenção." }, { status: 503 });
+  }
+
   const artist = await getArtistSession();
   if (!artist) return NextResponse.json({ error: "Inicia sessão como artista para enviar ficheiros." }, { status: 401 });
 
@@ -21,12 +29,25 @@ export async function POST(request: Request) {
     const jsonResponse = await handleUpload({
       body,
       request,
-      onBeforeGenerateToken: async () => ({
-        allowedContentTypes: ["image/jpeg", "image/png", "image/webp", "audio/mpeg", "audio/mp4", "audio/wav", "audio/x-wav", "audio/ogg", "video/mp4", "video/webm"],
-        maximumSizeInBytes: 200 * 1024 * 1024,
-        addRandomSuffix: true,
-        tokenPayload: JSON.stringify({ applicationId: artist.applicationId }),
-      }),
+      onBeforeGenerateToken: async (_pathname, clientPayload) => {
+        let purpose = "media";
+        if (typeof clientPayload === "string") {
+          try {
+            const parsed = JSON.parse(clientPayload) as { purpose?: unknown };
+            if (parsed.purpose === "avatar" || parsed.purpose === "cover") purpose = parsed.purpose;
+          } catch {
+            return { allowedContentTypes: [], maximumSizeInBytes: 0 };
+          }
+        }
+
+        const isProfileImage = purpose === "avatar" || purpose === "cover";
+        return {
+          allowedContentTypes: isProfileImage ? IMAGE_TYPES : MEDIA_TYPES,
+          maximumSizeInBytes: isProfileImage ? PROFILE_IMAGE_MAX_BYTES : MEDIA_MAX_BYTES,
+          addRandomSuffix: true,
+          tokenPayload: JSON.stringify({ applicationId: artist.applicationId, purpose }),
+        };
+      },
       onUploadCompleted: async () => {},
     });
     return NextResponse.json(jsonResponse);

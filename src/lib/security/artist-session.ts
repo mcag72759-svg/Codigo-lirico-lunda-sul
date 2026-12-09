@@ -25,6 +25,8 @@ export async function getArtistSession() {
       genre: artistApplications.genre,
       bio: artistApplications.bio,
       photoUrl: artistApplications.photoUrl,
+      coverPhotoUrl: artistApplications.coverPhotoUrl,
+      link: artistApplications.link,
     })
     .from(artistSessions)
     .innerJoin(artistAccounts, eq(artistSessions.accountId, artistAccounts.id))

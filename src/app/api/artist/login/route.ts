@@ -66,6 +66,8 @@ export async function POST(request: Request) {
       genre: artistApplications.genre,
       bio: artistApplications.bio,
       photoUrl: artistApplications.photoUrl,
+      coverPhotoUrl: artistApplications.coverPhotoUrl,
+      link: artistApplications.link,
       passwordSalt: artistAccounts.passwordSalt,
       passwordHash: artistAccounts.passwordHash,
     })
@@ -102,6 +104,7 @@ export async function POST(request: Request) {
   const response = NextResponse.json({
     ok: true,
     artist: {
+      applicationId: record.applicationId,
       stageName: record.stageName,
       phone: record.phone,
       email: record.email,

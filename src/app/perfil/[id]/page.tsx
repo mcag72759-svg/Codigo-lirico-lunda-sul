@@ -1,0 +1,117 @@
+import { and, count, desc, eq, inArray, isNull, lte, or } from "drizzle-orm";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import {
+  artistApplications, communityComments, communityFollows, communityPosts, communityReactions,
+} from "@/lib/db/schema";
+import { getArtistSession } from "@/lib/security/artist-session";
+import { getAdminSession } from "@/lib/security/admin-session";
+import ArtistProfileView from "./profile-view";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+type PageProps = { params: Promise<{ id: string }> };
+
+export default async function PublicArtistProfilePage({ params }: PageProps) {
+  const { id } = await params;
+  if (!id || id.length > 100) notFound();
+
+  const [artistRows, viewerArtist, viewerAdmin] = await Promise.all([
+    db.select({
+      id: artistApplications.id,
+      stageName: artistApplications.stageName,
+      municipality: artistApplications.municipality,
+      genre: artistApplications.genre,
+      bio: artistApplications.bio,
+      link: artistApplications.link,
+      photoUrl: artistApplications.photoUrl,
+      coverPhotoUrl: artistApplications.coverPhotoUrl,
+    }).from(artistApplications)
+      .where(and(eq(artistApplications.id, id), eq(artistApplications.status, "approved")))
+      .limit(1),
+    getArtistSession(),
+    getAdminSession(),
+  ]);
+
+  const artist = artistRows[0];
+  if (!artist) notFound();
+
+  const actorId = viewerArtist?.applicationId ?? viewerAdmin?.id ?? null;
+  const isOwner = viewerArtist?.applicationId === artist.id;
+  const now = new Date();
+
+  const [followRow, followerCountRows, followingCountRows] = await Promise.all([
+    actorId && actorId !== artist.id
+      ? db.select({ id: communityFollows.id }).from(communityFollows)
+          .where(and(eq(communityFollows.followerId, actorId), eq(communityFollows.followedId, artist.id)))
+          .limit(1)
+      : Promise.resolve([]),
+    db.select({ total: count() }).from(communityFollows)
+      .where(eq(communityFollows.followedId, artist.id)),
+    db.select({ total: count() }).from(communityFollows)
+      .where(eq(communityFollows.followerId, artist.id)),
+  ]);
+
+  const following = Boolean(followRow[0]);
+  const visibility = isOwner || following
+    ? or(eq(communityPosts.visibility, "public"), eq(communityPosts.visibility, "followers"))
+    : eq(communityPosts.visibility, "public");
+
+  const baseFilter = and(
+    eq(communityPosts.authorId, artist.id),
+    eq(communityPosts.status, "approved"),
+    visibility,
+    or(isNull(communityPosts.scheduledAt), lte(communityPosts.scheduledAt, now)),
+  );
+
+  const [posts, totalPostsRows] = await Promise.all([
+    db.select({
+      id: communityPosts.id,
+      title: communityPosts.title,
+      contentType: communityPosts.contentType,
+      body: communityPosts.body,
+      mediaUrl: communityPosts.mediaUrl,
+      mediaType: communityPosts.mediaType,
+      externalUrl: communityPosts.externalUrl,
+      createdAt: communityPosts.createdAt,
+    }).from(communityPosts)
+      .where(baseFilter)
+      .orderBy(desc(communityPosts.createdAt))
+      .limit(40),
+    db.select({ total: count() }).from(communityPosts).where(baseFilter),
+  ]);
+
+  const postIds = posts.map(post => post.id);
+  const [reactionRows, commentRows] = postIds.length ? await Promise.all([
+    db.select({ postId: communityReactions.contentId, total: count() })
+      .from(communityReactions)
+      .where(inArray(communityReactions.contentId, postIds))
+      .groupBy(communityReactions.contentId),
+    db.select({ postId: communityComments.postId, total: count() })
+      .from(communityComments)
+      .where(inArray(communityComments.postId, postIds))
+      .groupBy(communityComments.postId),
+  ]) : [[], []];
+
+  const reactionMap = new Map(reactionRows.map(row => [row.postId, Number(row.total)]));
+  const commentMap = new Map(commentRows.map(row => [row.postId, Number(row.total)]));
+
+  return <ArtistProfileView
+    artist={artist}
+    posts={posts.map(post => ({
+      ...post,
+      createdAt: post.createdAt.toISOString(),
+      reactionCount: reactionMap.get(post.id) ?? 0,
+      commentCount: commentMap.get(post.id) ?? 0,
+    }))}
+    stats={{
+      posts: Number(totalPostsRows[0]?.total ?? 0),
+      followers: Number(followerCountRows[0]?.total ?? 0),
+      following: Number(followingCountRows[0]?.total ?? 0),
+    }}
+    isOwner={isOwner}
+    isAuthenticated={Boolean(actorId)}
+    isFollowing={following}
+  />;
+}

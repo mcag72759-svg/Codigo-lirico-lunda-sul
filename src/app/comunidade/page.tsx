@@ -311,7 +311,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
           <div className="community-highlights-heading"><div><span className="social-eyebrow">VOZES DA COMUNIDADE</span><h2>Artistas em destaque</h2></div><Link href="/explorar#artistas">Ver todos ↗</Link></div>
           <div className="community-highlights-list">
             <Link className="community-highlight-card community-highlight-discover" href="/explorar#artistas"><span className="community-highlight-photo"><span>＋</span></span><strong>Descobrir</strong><small>Mais artistas</small></Link>
-            {featuredArtists.map(person=><Link className="community-highlight-card" href="/explorar#artistas" key={person.id}>
+            {featuredArtists.map(person=><Link className="community-highlight-card" href={"/perfil/"+person.id} key={person.id}>
               <span className="community-highlight-photo">{person.photoUrl ? <Image src={person.photoUrl} alt="" width={76} height={88} unoptimized/> : person.stageName.slice(0,2).toUpperCase()}</span>
               <strong>{person.stageName}</strong>
               <small>{person.municipality}</small>
@@ -325,7 +325,7 @@ const updatePostViews=useCallback((id:string,total:number)=>{
             <PostViewTracker postId={post.id} onViewed={updatePostViews}/>
             <div className="community-post-head social-post-head">
               <div className="community-avatar">{post.photoUrl ? <Image src={post.photoUrl} alt="" width={42} height={42} unoptimized/> : post.author.slice(0,2).toUpperCase()}</div>
-              <div className="community-author"><strong>{post.author}</strong><span>{post.municipality} · {post.genre}</span><small>{dateLabel(post.createdAt)} · {post.visibility==="followers"?"Seguidores":"Público"}</small></div>
+              <div className="community-author"><strong><Link className="social-author-profile-link" href={"/perfil/"+post.authorId}>{post.author}</Link></strong><span>{post.municipality} · {post.genre}</span><small>{dateLabel(post.createdAt)} · {post.visibility==="followers"?"Seguidores":"Público"}</small></div>
               {post.status!=="approved"?<span className="community-status">{post.status==="pending"?"A aguardar revisão":post.scheduledAt?"Agendado":"Não aprovado"}</span>:<div className="social-post-menu-wrap"><button className="social-post-menu-trigger" type="button" aria-label={"Mais opções para a publicação de "+post.author} aria-haspopup="menu" aria-expanded={postMenuFor===post.id} onClick={()=>setPostMenuFor(current=>current===post.id?null:post.id)}>⋯</button>{postMenuFor===post.id&&<div className="social-post-menu" role="menu"><button type="button" role="menuitem" onClick={()=>{void sharePost(post);setPostMenuFor(null);}}>Partilhar publicação</button><Link role="menuitem" href={"/mensagens?to="+encodeURIComponent(post.authorId)} onClick={()=>setPostMenuFor(null)}>Enviar mensagem</Link>{!post.isMine&&<button type="button" role="menuitem" onClick={()=>{void follow(post.authorId);setPostMenuFor(null);}}>{post.isFollowing?"Deixar de seguir":"Seguir"} {post.author}</button>}{artist&&!post.isMine&&<button type="button" role="menuitem" className="is-danger" onClick={()=>{void report(post.id);setPostMenuFor(null);}}>Denunciar publicação</button>}</div>}</div>}
             </div>
             <div className="community-content-label">{categoryLabels[post.contentType]??post.contentType}</div>

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { upload } from "@vercel/blob/client";
+import ArtistProfileEditor from "./profile-editor";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
-type Artist={stageName:string;phone:string;email:string;municipality:string;genre:string;bio:string;photoUrl:string};
+type Artist={applicationId:string;stageName:string;phone:string;email:string;municipality:string;genre:string;bio:string;photoUrl:string;coverPhotoUrl:string;link:string};
 type MetricPost={
   id:string;title:string;contentType:string;status:string;createdAt:string;scheduledAt:string|null;
   likes:number;comments:number;views:number;
@@ -14,7 +15,7 @@ type Analytics={
   totals:{posts:number;likes:number;comments:number;views:number;followers:number};
   posts:MetricPost[];
 };
-type Tab="overview"|"publish"|"analytics";
+type Tab="overview"|"publish"|"analytics"|"profile";
 
 const categories=[
   ["music","Música"],["video","Vídeo"],["poetry","Poesia"],["event","Evento"],
@@ -58,6 +59,11 @@ export default function ArtistStudioPage(){
     const data=await response.json();
     if(!response.ok)throw new Error(data.error??"Não foi possível carregar as estatísticas.");
     setAnalytics(data);
+  },[]);
+
+  useEffect(()=>{
+    const requested=new URLSearchParams(window.location.search).get("tab");
+    if(requested==="profile"||requested==="overview"||requested==="publish"||requested==="analytics")setTab(requested);
   },[]);
 
   useEffect(()=>{
@@ -147,7 +153,7 @@ export default function ArtistStudioPage(){
           <h1>Olá, <em>{artist.stageName}.</em></h1>
           <p>O teu espaço de criação, publicação e acompanhamento de audiência.</p>
         </div>
-        <div className="artist-console-hero-actions"><span className="artist-console-account">CONTA DE ARTISTA APROVADA</span><button type="button" onClick={logout} disabled={busy}>Terminar sessão</button></div>
+        <div className="artist-console-hero-actions"><span className="artist-console-account">CONTA DE ARTISTA APROVADA</span><Link href={"/perfil/"+artist.applicationId}>Ver perfil público ↗</Link><button type="button" onClick={logout} disabled={busy}>Terminar sessão</button></div>
       </header>
 
       <section className="artist-console-stats" aria-label="Estatísticas do artista">
@@ -161,6 +167,7 @@ export default function ArtistStudioPage(){
         <button type="button" className={tab==="overview"?"active":""} onClick={()=>setTab("overview")}>Visão geral</button>
         <button type="button" className={tab==="publish"?"active":""} onClick={()=>setTab("publish")}>Criar publicação</button>
         <button type="button" className={tab==="analytics"?"active":""} onClick={()=>setTab("analytics")}>Desempenho</button>
+        <button type="button" className={tab==="profile"?"active":""} onClick={()=>setTab("profile")}>Editar perfil</button>
       </div>
 
       {tab==="overview"&&<section className="artist-console-overview">
@@ -230,6 +237,7 @@ export default function ArtistStudioPage(){
         </article>)}
         {analytics?.posts.length===0&&<p className="admin-security-note">Ainda não existem publicações para analisar.</p>}
       </section>}
+      {tab==="profile"&&<ArtistProfileEditor artist={artist} onSaved={updated=>setArtist(current=>current?{...current,...updated}:current)}/>} 
     </>}
 
     {message&&<p className="artist-console-message" role="status">{message}</p>}

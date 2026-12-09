@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { and, eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { isSiteMaintenanceEnabled } from "@/lib/site-state";
 import { db } from "@/lib/db";
@@ -120,4 +121,66 @@ export async function POST(request: Request) {
     scheduledAt,
     message: scheduledAt ? "Publicação agendada. Será exibida automaticamente na data escolhida." : "Publicação publicada imediatamente. A equipa acompanha o conteúdo e pode agir em caso de violação das regras.",
   }, { status: 201 });
+}
+
+
+export async function PATCH(request: Request) {
+  if (await isSiteMaintenanceEnabled()) {
+    return NextResponse.json({ error: "O Código Lírico está em manutenção." }, { status: 503 });
+  }
+  if (!requestOriginIsSame(request)) {
+    return NextResponse.json({ error: "Origem não permitida." }, { status: 403 });
+  }
+  const artist = await getArtistSession();
+  if (!artist) return NextResponse.json({ error: "Inicia sessão como artista para editar publicações." }, { status: 401 });
+
+  let input: unknown;
+  try { input = await request.json(); } catch {
+    return NextResponse.json({ error: "Pedido inválido." }, { status: 400 });
+  }
+  const body = input && typeof input === "object" ? input as Record<string, unknown> : {};
+  const id = typeof body.id === "string" ? body.id.trim().slice(0, 80) : "";
+  const title = typeof body.title === "string" ? body.title.trim().slice(0, 160) : "";
+  const text = typeof body.body === "string" ? body.body.trim().slice(0, MAX_BODY) : "";
+
+  if (!id || !title) {
+    return NextResponse.json({ error: "Confirma a publicação e o título." }, { status: 400 });
+  }
+
+  const [existing] = await db.select({
+    id: communityPosts.id,
+    mediaUrl: communityPosts.mediaUrl,
+    externalUrl: communityPosts.externalUrl,
+    status: communityPosts.status,
+  }).from(communityPosts)
+    .where(and(
+      eq(communityPosts.id, id),
+      eq(communityPosts.authorId, artist.applicationId),
+      inArray(communityPosts.status, ["approved", "pending"]),
+    ))
+    .limit(1);
+
+  if (!existing) {
+    return NextResponse.json({ error: "Não encontrámos uma publicação tua disponível para edição." }, { status: 404 });
+  }
+  if (!text && !existing.mediaUrl && !existing.externalUrl) {
+    return NextResponse.json({ error: "A publicação precisa de texto ou de um ficheiro." }, { status: 400 });
+  }
+
+  const [updated] = await db.update(communityPosts)
+    .set({ title, body: text, updatedAt: new Date() })
+    .where(and(
+      eq(communityPosts.id, id),
+      eq(communityPosts.authorId, artist.applicationId),
+      inArray(communityPosts.status, ["approved", "pending"]),
+    ))
+    .returning({
+      id: communityPosts.id,
+      title: communityPosts.title,
+      body: communityPosts.body,
+      updatedAt: communityPosts.updatedAt,
+    });
+
+  if (!updated) return NextResponse.json({ error: "A publicação já não está disponível." }, { status: 404 });
+  return NextResponse.json({ ok: true, post: { ...updated, updatedAt: updated.updatedAt.toISOString() } });
 }

@@ -30,6 +30,7 @@ export const artistApplications = pgTable("artist_applications", {
   bio: text("bio").notNull(),
   link: text("link").notNull(),
   photoUrl: text("photo_url").notNull(),
+  coverPhotoUrl: text("cover_photo_url").notNull().default(""),
   status: text("status").notNull(),
   createdAt: timestamptz("created_at").notNull(),
   reviewedAt: timestamptz("reviewed_at"),
