@@ -16,6 +16,7 @@ export async function GET() {
     artist: {
       applicationId: artist.applicationId,
       stageName: artist.stageName,
+      headline: artist.headline,
       accountType: artist.accountType,
       profileType: artist.profileType,
       socialLinks: artist.socialLinks,

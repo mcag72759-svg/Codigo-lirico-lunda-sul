@@ -60,6 +60,7 @@ export async function POST(request: Request) {
       accountId: artistAccounts.id,
       applicationId: artistApplications.id,
       stageName: artistApplications.stageName,
+      headline: artistApplications.headline,
       accountType: artistApplications.accountType,
       profileType: artistApplications.profileType,
       socialLinks: artistApplications.socialLinks,
@@ -109,6 +110,7 @@ export async function POST(request: Request) {
     artist: {
       applicationId: record.applicationId,
       stageName: record.stageName,
+      headline: record.headline,
       accountType: record.accountType,
       profileType: record.profileType,
       socialLinks: record.socialLinks,
