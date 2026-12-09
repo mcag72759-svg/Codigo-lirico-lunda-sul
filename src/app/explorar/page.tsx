@@ -17,6 +17,7 @@ export default function ExplorePage() {
           </div>
           <div className="explore-hero-actions">
             <Link href="/downloads" className="explore-primary-link">Abrir biblioteca de música e vídeo ↗</Link>
+            <Link href="/hashtags" className="explore-secondary-link">Explorar temas e hashtags #</Link>
             <Link href="/comunidade" className="explore-secondary-link">Voltar ao feed</Link>
           </div>
         </div>
