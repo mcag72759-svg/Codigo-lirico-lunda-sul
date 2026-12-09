@@ -26,7 +26,7 @@ type SearchItem = {
 function isMedia(item: Pick<SearchItem, "type" | "audioUrl" | "imageUrl">) {
   const type = item.type.toLowerCase();
   const url = (item.audioUrl || item.imageUrl).split(/[?#]/, 1)[0].toLowerCase();
-  return ["music", "video", "podcast", "gallery", "image"].includes(type) ||
+  return ["audio", "music", "video", "podcast", "gallery", "image"].includes(type) ||
     /\.(mp3|m4a|wav|ogg|oga|aac|flac|mp4|webm|mov|ogv|jpg|jpeg|png|webp)$/.test(url);
 }
 
