@@ -26,6 +26,8 @@ type SearchResults = {
   events: EventItem[]; opportunities: OpportunityItem[];
 };
 type Kind = "all" | "people" | "posts" | "media" | "events" | "opportunities";
+type TrendingTag = { tag: string; count: number; href: string };
+type HashtagData = { tag: string; total: number; items: { id: string; kind: string; title: string; author: string; description: string; imageUrl: string; createdAt: string | null; href: string }[] };
 
 const emptyResults: SearchResults = {
   artists: [], posts: [], media: [], events: [], opportunities: [],
@@ -52,6 +54,8 @@ export default function SearchExperience({ initialQuery }: { initialQuery: strin
   const [query, setQuery] = useState(initialQuery);
   const [kind, setKind] = useState<Kind>("all");
   const [results, setResults] = useState<SearchResults>(emptyResults);
+  const [tagResults, setTagResults] = useState<HashtagData | null>(null);
+  const [trendingTags, setTrendingTags] = useState<TrendingTag[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -60,34 +64,56 @@ export default function SearchExperience({ initialQuery }: { initialQuery: strin
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/hashtags", { cache: "force-cache", signal: controller.signal })
+      .then(response => response.ok ? response.json() as Promise<{ trending?: TrendingTag[] }> : Promise.resolve({}))
+      .then(data => { if (!controller.signal.aborted) setTrendingTags(data.trending ?? []); })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
     const term = query.trim();
     if (term.length < 2) {
       setResults(emptyResults);
+      setTagResults(null);
       setLoaded(true);
       setFailed(false);
       return;
     }
 
+    const hashtag = term.startsWith("#") ? term.slice(1).split(/\s+/, 1)[0] : "";
     const controller = new AbortController();
     setLoaded(false);
     setFailed(false);
     const timer = window.setTimeout(async () => {
       try {
-        const response = await fetch("/api/search?q=" + encodeURIComponent(term), {
+        const endpoint = hashtag
+          ? "/api/hashtags?tag=" + encodeURIComponent(hashtag)
+          : "/api/search?q=" + encodeURIComponent(term);
+        const response = await fetch(endpoint, {
           credentials: "same-origin",
           cache: "no-store",
           signal: controller.signal,
         });
         if (!response.ok) throw new Error("Não foi possível pesquisar neste momento.");
-        const data = await response.json() as SearchResults;
-        if (controller.signal.aborted) return;
-        setResults({
-          artists: data.artists ?? [],
-          posts: data.posts ?? [],
-          media: data.media ?? [],
-          events: data.events ?? [],
-          opportunities: data.opportunities ?? [],
-        });
+        if (hashtag) {
+          const data = await response.json() as HashtagData;
+          if (controller.signal.aborted) return;
+          setTagResults(data);
+          setResults(emptyResults);
+        } else {
+          const data = await response.json() as SearchResults;
+          if (controller.signal.aborted) return;
+          setTagResults(null);
+          setResults({
+            artists: data.artists ?? [],
+            posts: data.posts ?? [],
+            media: data.media ?? [],
+            events: data.events ?? [],
+            opportunities: data.opportunities ?? [],
+          });
+        }
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       } finally {
@@ -101,6 +127,7 @@ export default function SearchExperience({ initialQuery }: { initialQuery: strin
     };
   }, [query]);
 
+  const hashtagQuery = query.trim().startsWith("#");
   const count = results.artists.length + results.posts.length + results.media.length +
     results.events.length + results.opportunities.length;
   const shown = kind === "people" ? results.artists.length
@@ -145,16 +172,28 @@ export default function SearchExperience({ initialQuery }: { initialQuery: strin
       {tabs.map(tab => <button key={tab.id} type="button" className={kind === tab.id ? "active" : ""} aria-pressed={kind === tab.id} onClick={() => setKind(tab.id)}>{tab.label}</button>)}
     </nav>
     {!query.trim()
-      ? <section className="cl-search-suggestions"><strong>Começa por pesquisar</strong><p>Escreve um nome, género musical, publicação ou local para encontrares resultados.</p><div>{["MC AG EIGI", "Rap", "Saurimo", "Música"].map(suggestion => <button key={suggestion} type="button" onClick={() => { setQuery(suggestion); inputRef.current?.focus(); }}>{suggestion}</button>)}</div></section>
+      ? <section className="cl-search-suggestions"><strong>Começa por pesquisar</strong><p>Escreve um nome, género musical, publicação ou local para encontrares resultados.</p><div>{["MC AG EIGI", "Rap", "Saurimo", "Música"].map(suggestion => <button key={suggestion} type="button" onClick={() => { setQuery(suggestion); inputRef.current?.focus(); }}>{suggestion}</button>)}</div>
+          {trendingTags.length > 0 && <div className="cl-search-trending"><strong>Temas em destaque</strong>{trendingTags.slice(0,8).map(item => <Link key={item.tag} href={item.href}>#{item.tag}</Link>)}</div>}
+        </section>
       : query.trim().length < 2
         ? <p className="cl-search-status">Escreve pelo menos 2 caracteres para pesquisar.</p>
         : !loaded
           ? <p className="cl-search-status" role="status">A procurar na comunidade…</p>
           : failed
             ? <p className="cl-search-empty" role="alert">Não foi possível carregar a pesquisa. Verifica a ligação e tenta novamente.</p>
-            : shown === 0
-              ? <p className="cl-search-empty">Não encontrámos resultados para “{query}”. Experimenta outro termo.</p>
-              : <div className="cl-search-results">
+            : hashtagQuery
+              ? !tagResults || tagResults.total === 0
+                ? <p className="cl-search-empty">Ainda não encontrámos conteúdo público com {query}. Confirma a escrita ou publica esse tema com a hashtag.</p>
+                : <section className="cl-search-hashtag-results">
+                    <div className="cl-search-hashtag-heading"><div><span>HASHTAG GLOBAL</span><h2>#{tagResults.tag}</h2><small>{tagResults.total} resultados públicos</small></div><Link href={"/hashtags/" + encodeURIComponent(tagResults.tag)}>Abrir página do tema ↗</Link></div>
+                    <div className="cl-search-content">{tagResults.items.slice(0,40).map(item => <Link className="cl-search-result" key={item.kind + ":" + item.id} href={item.href}>
+                      {item.imageUrl && <Image src={item.imageUrl} alt="" width={76} height={64} unoptimized/>}
+                      <span><small>{item.kind.toUpperCase()}{item.createdAt ? " · " + dateLabel(item.createdAt) : ""}</small><strong>{item.title}</strong><span>{item.author}{item.description ? " · " + item.description.slice(0,100) : ""}</span></span><b>↗</b>
+                    </Link>)}</div>
+                  </section>
+              : shown === 0
+                ? <p className="cl-search-empty">Não encontrámos resultados para “{query}”. Experimenta outro termo.</p>
+                : <div className="cl-search-results">
                 {show.artists && results.artists.length > 0 && <section><h2>Pessoas <small>{results.artists.length}</small></h2><div className="cl-search-people">{results.artists.map(person => <Link className="cl-search-person" key={person.id} href={"/perfil/" + person.id}>
                   <span className="cl-search-avatar">{person.photoUrl ? <Image src={person.photoUrl} alt="" width={56} height={56} unoptimized/> : person.stageName.slice(0,2).toUpperCase()}</span>
                   <span><strong>{person.stageName}</strong><small>{[person.genre, person.municipality].filter(Boolean).join(" · ") || person.headline || "Perfil da comunidade"}</small></span><b>↗</b>
@@ -170,6 +209,6 @@ export default function SearchExperience({ initialQuery }: { initialQuery: strin
                 {show.events && results.events.length > 0 && <section><h2>Eventos <small>{results.events.length}</small></h2><div className="cl-search-content">{results.events.map(item => <article className="cl-search-result" key={item.id}><span><small>{item.category} · {item.municipality}</small><strong>{item.title}</strong><span>{item.organizer} · {item.venue} {dateLabel(item.startsAt)}</span></span>{item.registrationUrl?.startsWith("https://") && <a href={item.registrationUrl} target="_blank" rel="noreferrer">Inscrição ↗</a>}</article>)}</div></section>}
                 {show.opportunities && results.opportunities.length > 0 && <section><h2>Oportunidades <small>{results.opportunities.length}</small></h2><div className="cl-search-content">{results.opportunities.map(item => <article className="cl-search-result" key={item.id}><span><small>{item.category} · {item.location}</small><strong>{item.title}</strong><span>{item.description.slice(0, 150)}{item.deadline ? " · Prazo: " + dateLabel(item.deadline) : ""}</span></span>{item.applicationUrl?.startsWith("https://") && <a href={item.applicationUrl} target="_blank" rel="noreferrer">Candidatura ↗</a>}</article>)}</div></section>}
               </div>}
-    {loaded && !failed && query.trim().length >= 2 && <p className="cl-search-count" aria-live="polite">{shown} resultado(s) nesta secção · {count} no total</p>}
+    {loaded && !failed && query.trim().length >= 2 && !hashtagQuery && <p className="cl-search-count" aria-live="polite">{shown} resultado(s) nesta secção · {count} no total</p>}
   </main>;
 }
