@@ -80,7 +80,7 @@ export default function CommunityPage(){
   const [bookmarkBusyId,setBookmarkBusyId]=useState<string|null>(null);
   const [reactionPickerFor,setReactionPickerFor]=useState<string|null>(null);
   const [postMenuFor,setPostMenuFor]=useState<string|null>(null);
-  const composerHashtags=extractHashtags(body);
+  const composerHashtags=extractHashtags(postTitle+" "+body);
   const [feedOrder,setFeedOrder]=useState<"recent"|"popular"|"following">("recent");
 
   const refresh=useCallback(async()=>{
