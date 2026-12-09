@@ -33,6 +33,7 @@ type ProfilePost = {
   reactionCount: number;
   commentCount: number;
   myReaction: string | null;
+  isSaved: boolean;
 };
 type ProfileComment = {
   id: string; body: string; createdAt: string; authorId: string; author: string; photoUrl: string;
@@ -132,6 +133,34 @@ export default function ArtistProfileView({
       });
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Não foi possível registar a reacção.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleBookmark(post: ProfilePost) {
+    if (!isAuthenticated) {
+      setNotice("Entra na tua conta para guardar publicações.");
+      return;
+    }
+    setBusy(true);
+    setNotice("");
+    const nextSaved = !post.isSaved;
+    updatePost(post.id, { isSaved: nextSaved });
+    try {
+      const response = await fetch("/api/community/bookmarks", {
+        method: nextSaved ? "POST" : "DELETE",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ postId: post.id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Não foi possível actualizar os guardados.");
+      updatePost(post.id, { isSaved: Boolean(data.saved) });
+      setNotice(data.saved ? "Publicação guardada na tua conta." : "Publicação removida dos guardados.");
+    } catch (error) {
+      updatePost(post.id, { isSaved: !nextSaved });
+      setNotice(error instanceof Error ? error.message : "Não foi possível guardar a publicação.");
     } finally {
       setBusy(false);
     }
@@ -340,6 +369,7 @@ export default function ArtistProfileView({
           {post.myReaction ? "♥ Gostei" : "♡ Gostei"} · {post.reactionCount}
         </button>
         <button type="button" onClick={() => void togglePostComments(post.id)}>Comentar · {post.commentCount}</button>
+        <button type="button" className={post.isSaved ? "artist-profile-post-liked" : ""} onClick={() => void toggleBookmark(post)} onContextMenu={event => event.preventDefault()} disabled={busy} aria-pressed={post.isSaved}>{post.isSaved ? "▣ Guardado" : "▢ Guardar"}</button>
         <Link href={"/comunidade#" + post.id}>Ver no feed ↗</Link>
       </footer>
       {expandedComments[post.id] && <section className="artist-profile-comments" aria-label="Comentários da publicação">
