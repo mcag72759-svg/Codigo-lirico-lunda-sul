@@ -13,6 +13,8 @@ export default function MessagesPage(){
   const [authenticated,setAuthenticated]=useState<boolean|null>(null);
   const [viewer,setViewer]=useState("");
   const [conversations,setConversations]=useState<Conversation[]>([]);
+  const [totalMessages,setTotalMessages]=useState(0);
+  const [unreadMessages,setUnreadMessages]=useState(0);
   const [activeThread,setActiveThread]=useState<Person|null>(null);
   const [directMessages,setDirectMessages]=useState<DirectMessage[]>([]);
   const [directDraft,setDirectDraft]=useState("");
@@ -25,6 +27,8 @@ export default function MessagesPage(){
     const data=await response.json();
     if(!response.ok)throw new Error(data.error??"Não foi possível carregar as conversas.");
     setConversations(data.conversations??[]);
+    setTotalMessages(Number(data.totalMessages??0));
+    setUnreadMessages(Number(data.unreadMessages??0));
   },[]);
 
   const openThread=useCallback(async(artistId:string)=>{
@@ -87,7 +91,7 @@ export default function MessagesPage(){
 
   return <main className="messages-page">
     <header className="messages-page-header">
-      <div><span className="social-eyebrow">ESPAÇO PRIVADO</span><h1>Mensagens</h1><p>Conversas directas entre os membros da comunidade.</p></div>
+      <div><span className="social-eyebrow">ESPAÇO PRIVADO</span><h1>Mensagens</h1><p>Conversas directas entre os membros da comunidade.</p><small className="messages-total-indicator">{totalMessages} mensagens · {unreadMessages} por ler · {conversations.length} conversas</small></div>
       <Link className="messages-new-button" href="/explorar">＋ Enviar mensagem a alguém</Link>
       <Link className="messages-back-feed" href="/comunidade">← Voltar ao início</Link>
     </header>
