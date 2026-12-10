@@ -588,7 +588,7 @@ const visiblePosts=[...posts]
             {post.mediaUrl&&post.mediaType.startsWith("image/")&&<Image className="community-post-image" src={post.mediaUrl} alt={"Imagem partilhada por "+post.author} width={1200} height={900} sizes="(max-width: 760px) 100vw, 760px" unoptimized={!post.mediaUrl.includes("blob.vercel-storage.com")}/>}
             {post.mediaUrl&&post.mediaType.startsWith("video/")&&<video className="community-post-video" src={post.mediaUrl} controls playsInline preload="metadata"/>}
             {post.mediaUrl&&post.mediaType.startsWith("audio/")&&<AudioPostPlayer src={post.mediaUrl} title={post.title} author={post.author}/>}
-            {post.title&&<h3 className="community-post-title"><HashtagText text={post.title}/></h3>}
+            {post.title&&!(post.mediaUrl&&post.mediaType.startsWith("audio/"))&&<h3 className="community-post-title"><HashtagText text={post.title}/></h3>}
             {post.body&&<div className="community-post-caption"><p className={captionExpanded[post.id]?"":"is-clamped"}><HashtagText text={post.body}/></p>{post.body.length>150&&<button type="button" className="community-caption-toggle" onClick={()=>setCaptionExpanded(current=>({...current,[post.id]:!current[post.id]}))}>{captionExpanded[post.id]?"Ver menos":"Ver mais"}</button>}</div>}
             {post.externalUrl&&<a className="community-ticket-link" href={post.externalUrl} target="_blank" rel="noreferrer">Abrir ligação externa ↗</a>}
             {post.location&&<p className="community-event-meta">{post.eventStartsAt?dateLabel(post.eventStartsAt)+" · ":""}{post.location}{post.organizer?" · "+post.organizer:""}</p>}
