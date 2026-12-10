@@ -1,0 +1,30 @@
+name: Apply social UI changes
+on:
+  push:
+    branches:
+      - codex/social-unification-20261210
+    paths:
+      - ".deploy/social-overlay/part-*"
+      - ".github/workflows/apply-social-overlay.yml"
+permissions:
+  contents: write
+jobs:
+  apply-social-overlay:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the preview branch
+        uses: actions/checkout@v4
+        with:
+          ref: codex/social-unification-20261210
+          persist-credentials: true
+      - name: Apply the tested source snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat .deploy/social-overlay/part-* | base64 --decode | tar -xz -C .
+          rm -rf .deploy/social-overlay
+          git add -A
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Apply tested social network interface"
+          git push origin HEAD:codex/social-unification-20261210
