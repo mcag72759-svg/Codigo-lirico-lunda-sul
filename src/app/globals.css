@@ -1859,6 +1859,9 @@ body:has(.social-network-page) .cl-main-nav{display:none}
 .community-feed-sort{display:flex;align-items:center;gap:5px;max-width:100%;overflow-x:auto}
 .community-feed-sort button{min-height:34px;padding:7px 10px;border:1px solid #3e474d;border-radius:7px;background:#171c20;color:#aeb8bf;font-size:10px;font-weight:750;white-space:nowrap}
 .community-feed-sort button.active{border-color:#aab4ba;background:#2a3035;color:#fff}
+.community-recommendation-note{display:inline-flex;align-items:center;gap:6px;margin:7px 0 2px;padding:5px 8px;border:1px solid rgba(192,192,192,.14);border-radius:6px;background:rgba(192,192,192,.055);color:#aebbc4;font-size:9px;line-height:1.35;font-weight:650}
+.community-recommendation-note::first-letter{color:#d5dce0}
+
 .community-comment-report{display:inline-flex;min-height:30px;align-items:center;margin-top:6px;padding:5px 8px;border:1px solid rgba(205,119,127,.2);border-radius:6px;background:transparent;color:#c68b91;font-size:9px;font-weight:750}
 .community-comment-report:hover{border-color:#ba7b81;background:rgba(139,0,0,.1)}
 .admin-reported-comment{padding:10px 12px;border-left:2px solid #8b0000;border-radius:0 7px 7px 0;background:#161b1f;color:#e2e7ea;white-space:pre-wrap;overflow-wrap:anywhere}
