@@ -2029,3 +2029,17 @@ body:has(.social-network-page) .cl-main-nav{display:none}
   .social-post,.social-post-actions button,.reaction-menu button,.social-post-menu,.community-caption-toggle{animation:none!important;transition:none!important}
   .social-post-actions button:active{transform:none!important}
 }
+
+
+/* Leitor musical compacto com capa tipográfica, sem carregar áudio até ao play. */
+.social-audio-cover{position:relative;display:flex;align-items:center;gap:13px;min-height:108px;margin:5px 0 12px;padding:12px;border:1px solid #343434;border-radius:12px;background:linear-gradient(115deg,#202020,#111);color:#f0f0f0;overflow:hidden}
+.social-audio-art{position:relative;display:grid;place-items:center;width:82px;height:82px;flex:0 0 82px;overflow:hidden;border:1px solid #656565;border-radius:9px;background:radial-gradient(circle at 50% 50%,#4a4a4a 0 10%,#252525 11% 27%,#111 28% 48%,#303030 49% 51%,#151515 52%);color:#d6d6d6}
+.social-audio-art>span{position:absolute;top:7px;left:8px;font-size:9px;font-weight:900;letter-spacing:.16em}
+.social-audio-art>i{font-size:27px;font-style:normal}
+.social-audio-copy{display:grid;gap:5px;min-width:0;flex:1}
+.social-audio-copy strong{overflow:hidden;color:#f0f0f0;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.social-audio-copy span{overflow:hidden;color:#b7b7b7;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.social-audio-copy small{color:#858585;font-size:9px}
+.social-audio-play{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border:1px solid #686868;border-radius:50%;background:#292929;color:#f0f0f0;font-size:17px}
+.social-audio-play:focus-visible{outline:2px solid #c0c0c0;outline-offset:3px}
+.social-audio-cover audio{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
