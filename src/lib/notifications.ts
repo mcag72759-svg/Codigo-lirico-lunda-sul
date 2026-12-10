@@ -19,6 +19,7 @@ export async function notifyArtist(recipientId: string, content: NewContentNotic
     id: randomUUID(),
     recipientId,
     contentId: content.contentId,
+    kind: "content",
     title,
     body: content.title.trim().slice(0, 240),
     href: content.href || "/comunidade",
@@ -41,6 +42,7 @@ export async function notifyRegisteredArtists(content: NewContentNotice) {
     id: randomUUID(),
     recipientId: artist.id,
     contentId: content.contentId,
+    kind: "content",
     title,
     body,
     href: content.href || "/downloads",
@@ -48,4 +50,32 @@ export async function notifyRegisteredArtists(content: NewContentNotice) {
     readAt: null,
   }))).onConflictDoNothing();
   return recipients.length;
+}
+
+
+export async function notifyReaction(input: {
+  recipientId: string;
+  actorId: string;
+  actorName: string;
+  contentId: string;
+  contentTitle: string;
+  href: string;
+}) {
+  if (!input.recipientId || !input.actorId || input.recipientId === input.actorId ||
+      input.recipientId.length > 120 || input.actorId.length > 120 || !input.contentId) return false;
+
+  await db.insert(artistNotifications).values({
+    id: randomUUID(),
+    recipientId: input.recipientId,
+    contentId: input.contentId,
+    kind: "reaction",
+    actorId: input.actorId,
+    title: "Nova reacção na tua publicação",
+    body: `${input.actorName.trim().slice(0, 100) || "Um membro"} reagiu à tua publicação: ${input.contentTitle.trim().slice(0, 120)}`.slice(0, 240),
+    href: input.href || "/comunidade",
+    createdAt: new Date(),
+    readAt: null,
+  }).onConflictDoNothing();
+
+  return true;
 }
