@@ -518,7 +518,7 @@ const visiblePosts=[...posts]
               <div className="community-author">
                 <strong><Link className="social-author-profile-link" href={"/perfil/"+post.authorId}>{post.author}</Link></strong>
                 <span>{post.profileType === "member" ? "Membro da comunidade" : post.profileType === "professional" ? "Profissional cultural" : post.profileType === "organization" ? "Organização / estúdio" : [post.genre, post.municipality].filter(Boolean).join(" · ")}</span>
-                <small>{dateLabel(post.createdAt)} · {post.visibility==="followers"?"Seguidores":"Público"}</small>
+                <small>{dateLabel(post.createdAt)} · <span aria-label={post.visibility==="followers"?"Visível para seguidores":"Visível para todos"}>{post.visibility==="followers"?"♧ Seguidores":"◎ Público"}</span></small>
               </div>
               {post.status!=="approved"?<span className="community-status">{post.status==="pending"?"A aguardar revisão":post.scheduledAt?"Agendado":"Não aprovado"}</span>:<div className="social-post-menu-wrap">
                 <button className="social-post-menu-trigger" type="button" aria-label={"Mais opções para a publicação de "+post.author} aria-haspopup="menu" aria-expanded={postMenuFor===post.id} onClick={()=>setPostMenuFor(current=>current===post.id?null:post.id)}>⋯</button>
