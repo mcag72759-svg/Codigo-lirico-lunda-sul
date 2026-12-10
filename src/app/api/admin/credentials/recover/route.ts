@@ -10,6 +10,7 @@ import {
   platformRuntimeSettings,
 } from "@/lib/db/schema";
 import { ADMIN_SESSION_COOKIE, requestOriginIsSame } from "@/lib/security/admin-session";
+import { verifyAdminAccessCode } from "@/lib/security/admin-access-code";
 
 export const runtime = "nodejs";
 
@@ -63,7 +64,6 @@ export async function POST(request: Request) {
   }
 
   const configuredEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase() ?? "";
-  const configuredRecoveryCode = process.env.ADMIN_ACCESS_CODE ?? "";
   const [rootAdmin] = await db.select({
     id: platformAdmins.id,
     email: platformAdmins.email,
@@ -73,9 +73,7 @@ export async function POST(request: Request) {
     email === rootAdmin.email.trim().toLowerCase() &&
     !!configuredEmail &&
     email === configuredEmail;
-  const recoveryValid = !!configuredRecoveryCode &&
-    recoveryCode.length <= 256 &&
-    safeEqualText(recoveryCode, configuredRecoveryCode);
+  const recoveryValid = await verifyAdminAccessCode(recoveryCode);
 
   if (!identityValid || !recoveryValid) {
     await db.insert(platformAdminLoginAttempts).values({ ipHash, attemptedAt: new Date() });
