@@ -41,7 +41,7 @@ export default function NotificationsPage() {
       <Link className="admin-back-link" href="/">← Voltar ao Código Lírico</Link>
       <div className="section-kicker">CENTRO DE AVISOS</div>
       <h1>As tuas notificações.</h1>
-      <p>Recebe aqui avisos sobre novas músicas, vídeos, podcasts, notícias, eventos e oportunidades publicados na plataforma.</p>
+      <p>Recebe avisos sobre novos conteúdos e também quando alguém reage às tuas publicações.</p>
       {error && <p className="latest-social-notice">{error} <Link href="/artista">Entrar no estúdio</Link></p>}
       <div className="notifications-toolbar">
         <span>{items.filter((item) => !item.readAt).length} por ler</span>
