@@ -13,6 +13,7 @@ import {
   getAdminSession,
   requestOriginIsSame,
 } from "@/lib/security/admin-session";
+import { verifyAdminAccessCode } from "@/lib/security/admin-access-code";
 
 export const runtime = "nodejs";
 
@@ -83,8 +84,7 @@ export async function PUT(request: Request) {
   }
 
   if (session.id === "root") {
-    const configuredCode = process.env.ADMIN_ACCESS_CODE ?? "";
-    if (!configuredCode || accessCode.length > 256 || !safeEqualText(accessCode, configuredCode)) {
+    if (!(await verifyAdminAccessCode(accessCode))) {
       return NextResponse.json({ error: "O código privado de acesso está incorrecto." }, { status: 401 });
     }
   }
