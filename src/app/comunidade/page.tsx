@@ -34,6 +34,43 @@ const reactionOptions=[
 ] as const;
 type ReactionKind=(typeof reactionOptions)[number]["value"];
 
+function AudioPostPlayer({src,title,author}:{src:string;title:string;author:string}){
+  const audioRef=useRef<HTMLAudioElement|null>(null);
+  const [playing,setPlaying]=useState(false);
+  useEffect(()=>{
+    const audio=audioRef.current;
+    if(!audio)return;
+    const onPlay=()=>setPlaying(true);
+    const onPause=()=>setPlaying(false);
+    const onEnded=()=>setPlaying(false);
+    audio.addEventListener("play",onPlay);
+    audio.addEventListener("pause",onPause);
+    audio.addEventListener("ended",onEnded);
+    return ()=>{
+      audio.removeEventListener("play",onPlay);
+      audio.removeEventListener("pause",onPause);
+      audio.removeEventListener("ended",onEnded);
+    };
+  },[]);
+  async function togglePlayback(){
+    const audio=audioRef.current;
+    if(!audio)return;
+    if(!audio.paused){audio.pause();return;}
+    document.querySelectorAll<HTMLAudioElement>("audio[data-community-audio]").forEach(item=>{if(item!==audio)item.pause();});
+    try{await audio.play();}catch{setPlaying(false);}
+  }
+  return <div className="social-audio-cover">
+    <div className="social-audio-art" aria-hidden="true"><span>CL</span><i>♫</i></div>
+    <div className="social-audio-copy">
+      <strong>{title||"Faixa musical"}</strong>
+      <span>{author}</span>
+      <small>{playing?"A reproduzir":"Áudio · Código Lírico"}</small>
+    </div>
+    <button type="button" className="social-audio-play" onClick={()=>void togglePlayback()} aria-label={playing?"Pausar música":"Reproduzir música"} aria-pressed={playing}>{playing?"Ⅱ":"▶"}</button>
+    <audio ref={audioRef} data-community-audio src={src} preload="none" aria-hidden="true" tabIndex={-1}/>
+  </div>;
+}
+
 function PostViewTracker({postId,onViewed}:{postId:string;onViewed:(id:string,total:number)=>void}){
   const marker=useRef<HTMLSpanElement|null>(null);
   useEffect(()=>{
@@ -451,7 +488,7 @@ const visiblePosts=[...posts]
         {artist ? <section className="social-composer-shell">
           {!composerExpanded ? <div className="social-composer-collapsed">
             <div className="social-composer-top">
-              <div className="community-avatar social-user-avatar">{artist.photoUrl ? <Image src={artist.photoUrl} alt="" width={42} height={42} unoptimized/> : artist.stageName.slice(0,2).toUpperCase()}</div>
+              <div className="community-avatar social-user-avatar">{artist.photoUrl ? <Image src={artist.photoUrl} alt="" width={42} height={42} sizes="42px" unoptimized={!artist.photoUrl.includes("blob.vercel-storage.com")}/> : artist.stageName.slice(0,2).toUpperCase()}</div>
               <button type="button" className="social-quick-input" onClick={()=>setComposerExpanded(true)}>Em que estás a pensar, {artist.stageName}?</button>
             </div>
             <div className="social-composer-quick-actions">
@@ -462,7 +499,7 @@ const visiblePosts=[...posts]
             </div>
           </div> : <form className="community-composer social-composer" onSubmit={submitPost}>
             <div className="social-composer-top">
-              <div className="community-avatar social-user-avatar">{artist.photoUrl ? <Image src={artist.photoUrl} alt="" width={42} height={42} unoptimized/> : artist.stageName.slice(0,2).toUpperCase()}</div>
+              <div className="community-avatar social-user-avatar">{artist.photoUrl ? <Image src={artist.photoUrl} alt="" width={42} height={42} unoptimized={!artist.photoUrl.includes("blob.vercel-storage.com")}/> : artist.stageName.slice(0,2).toUpperCase()}</div>
               <div><strong>Criar publicação</strong><small>Partilha algo com a comunidade.</small></div>
               <button className="social-composer-close" type="button" onClick={()=>setComposerExpanded(false)} aria-label="Fechar criação">×</button>
             </div>
@@ -498,7 +535,7 @@ const visiblePosts=[...posts]
           <div className="community-highlights-list">
             <Link className="community-highlight-card community-highlight-discover" href="/explorar#artistas"><span className="community-highlight-photo"><span>＋</span></span><strong>Descobrir</strong><small>Mais artistas</small></Link>
             {featuredArtists.map(person=><Link className="community-highlight-card" href={"/perfil/"+person.id} key={person.id}>
-              <span className="community-highlight-photo">{person.photoUrl ? <Image src={person.photoUrl} alt="" width={76} height={88} unoptimized/> : person.stageName.slice(0,2).toUpperCase()}</span>
+              <span className="community-highlight-photo">{person.photoUrl ? <Image src={person.photoUrl} alt="" width={76} height={88} unoptimized={!artist.photoUrl.includes("blob.vercel-storage.com")}/> : person.stageName.slice(0,2).toUpperCase()}</span>
               <strong>{person.stageName}</strong>
               <small>{person.municipality}</small>
             </Link>)}
@@ -514,7 +551,7 @@ const visiblePosts=[...posts]
           {!loaded?<p className="latest-empty social-empty">A carregar publicações…</p>:visiblePosts.length===0?<div className="social-empty-state"><span>✦</span><strong>O início ainda está tranquilo.</strong><p>As primeiras partilhas dos criadores vão aparecer aqui.</p></div>:visiblePosts.map(post=><article className="community-post social-post" id={post.id} key={post.id}>
             <PostViewTracker postId={post.id} onViewed={updatePostViews}/>
             <div className="community-post-head social-post-head">
-              <div className="community-avatar">{post.photoUrl ? <Image src={post.photoUrl} alt="" width={42} height={42} unoptimized/> : post.author.slice(0,2).toUpperCase()}</div>
+              <div className="community-avatar">{post.photoUrl ? <Image src={post.photoUrl} alt="" width={42} height={42} sizes="42px" unoptimized={!post.photoUrl.includes("blob.vercel-storage.com")}/> : post.author.slice(0,2).toUpperCase()}</div>
               <div className="community-author">
                 <strong><Link className="social-author-profile-link" href={"/perfil/"+post.authorId}>{post.author}</Link></strong>
                 <span>{post.profileType === "member" ? "Membro da comunidade" : post.profileType === "professional" ? "Profissional cultural" : post.profileType === "organization" ? "Organização / estúdio" : [post.genre, post.municipality].filter(Boolean).join(" · ")}</span>
@@ -548,9 +585,9 @@ const visiblePosts=[...posts]
               </div>}
             </div>
             <div className="community-content-label">{categoryLabels[post.contentType]??post.contentType}</div>
-            {post.mediaUrl&&post.mediaType.startsWith("image/")&&<Image className="community-post-image" src={post.mediaUrl} alt={"Imagem partilhada por "+post.author} width={1200} height={900} unoptimized/>}
+            {post.mediaUrl&&post.mediaType.startsWith("image/")&&<Image className="community-post-image" src={post.mediaUrl} alt={"Imagem partilhada por "+post.author} width={1200} height={900} unoptimized={!artist.photoUrl.includes("blob.vercel-storage.com")}/>}
             {post.mediaUrl&&post.mediaType.startsWith("video/")&&<video className="community-post-video" src={post.mediaUrl} controls playsInline preload="metadata"/>}
-            {post.mediaUrl&&post.mediaType.startsWith("audio/")&&<audio className="community-post-audio" src={post.mediaUrl} controls preload="metadata"/>}
+            {post.mediaUrl&&post.mediaType.startsWith("audio/")&&<AudioPostPlayer src={post.mediaUrl} title={post.title} author={post.author}/ >}
             {post.title&&<h3 className="community-post-title"><HashtagText text={post.title}/></h3>}
             {post.body&&<div className="community-post-caption"><p className={captionExpanded[post.id]?"":"is-clamped"}><HashtagText text={post.body}/></p>{post.body.length>150&&<button type="button" className="community-caption-toggle" onClick={()=>setCaptionExpanded(current=>({...current,[post.id]:!current[post.id]}))}>{captionExpanded[post.id]?"Ver menos":"Ver mais"}</button>}</div>}
             {post.externalUrl&&<a className="community-ticket-link" href={post.externalUrl} target="_blank" rel="noreferrer">Abrir ligação externa ↗</a>}
@@ -568,7 +605,7 @@ const visiblePosts=[...posts]
               <section className="social-reaction-list" role="dialog" aria-modal="true" aria-labelledby={"reaction-list-title-"+post.id}>
                 <header><h3 id={"reaction-list-title-"+post.id}>Quem reagiu</h3><button type="button" aria-label="Fechar" onClick={()=>setReactionListFor(null)}>×</button></header>
                 {reactionListLoading?<p role="status">A carregar…</p>:reactionPeople.length===0?<p>Ainda não há reacções.</p>:<div className="social-reaction-people">{reactionPeople.map(person=><div key={person.actorId} className="social-reaction-person">
-                  <span className="social-reaction-person-avatar">{person.photoUrl?<Image src={person.photoUrl} alt="" width={36} height={36} unoptimized/>:person.stageName.slice(0,2).toUpperCase()}</span>
+                  <span className="social-reaction-person-avatar">{person.photoUrl?<Image src={person.photoUrl} alt="" width={36} height={36} unoptimized={!artist.photoUrl.includes("blob.vercel-storage.com")}/>:person.stageName.slice(0,2).toUpperCase()}</span>
                   <strong>{person.stageName}</strong>
                   <span>{reactionOptions.find(option=>option.value===person.reaction)?.emoji??"👍"}</span>
                 </div>)}</div>}
