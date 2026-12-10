@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-AO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f0f0f">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>Sem ligação — Código Lírico</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0f0f0f;--panel:#191919;--silver:#c0c0c0;--muted:#a0a0a0;--red:#8b0000}
+    *{box-sizing:border-box}
+    body{min-height:100svh;margin:0;padding:24px;display:grid;place-items:center;background:radial-gradient(ellipse at 18% 18%,rgba(139,0,0,.18),transparent 38%),radial-gradient(ellipse at 88% 80%,rgba(192,192,192,.08),transparent 36%),var(--bg);color:#f0f0f0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{width:min(100%,560px);padding:clamp(25px,6vw,42px);border:1px solid #303030;border-radius:22px;background:linear-gradient(145deg,rgba(30,30,30,.98),rgba(18,18,18,.98));box-shadow:0 30px 90px rgba(0,0,0,.42)}
+    header{display:flex;align-items:center;gap:12px;padding-bottom:24px;border-bottom:1px solid #303030}
+    .mark{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--silver);border-radius:50%;font-size:12px;font-weight:900;letter-spacing:-.1em}
+    .mark span{color:#b84a55}
+    .brand{display:grid;gap:5px}.brand strong{font-size:10px;letter-spacing:.18em}.brand small{font-size:8px;letter-spacing:.15em;color:#888}
+    .signal{width:58px;height:58px;display:grid;place-items:center;margin:34px 0 18px;border:1px solid rgba(192,192,192,.25);border-radius:17px;background:#202020;color:var(--silver)}
+    .signal svg{width:29px;height:29px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    .eyebrow{color:#c87880;font-size:9px;font-weight:800;letter-spacing:.2em}
+    h1{margin:12px 0;font-size:clamp(30px,7vw,44px);line-height:1.04;letter-spacing:-.06em}
+    p{margin:0;color:var(--muted);font-size:14px;line-height:1.8}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+    button,a{min-height:46px;display:inline-flex;align-items:center;justify-content:center;padding:0 17px;border:1px solid #414141;border-radius:10px;font:inherit;font-size:12px;font-weight:700;text-decoration:none;cursor:pointer}
+    button{background:var(--red);border-color:var(--red);color:#fff}
+    a{background:transparent;color:#dedede}
+    .foot{margin-top:26px;padding-top:16px;border-top:1px solid #292929;color:#777;font-size:9px;letter-spacing:.1em}
+    @media(prefers-reduced-motion:no-preference){.signal{animation:signal-pulse 2.4s ease-in-out infinite}@keyframes signal-pulse{50%{transform:translateY(-3px);box-shadow:0 12px 30px rgba(139,0,0,.18)}}}
+    @media(max-width:440px){body{padding:15px}main{border-radius:16px}.actions{display:grid}.actions>*{width:100%}}
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="mark">CL<span>.</span></span>
+      <span class="brand"><strong>CÓDIGO LÍRICO</strong><small>REDE SOCIAL · CULTURA ANGOLANA</small></span>
+    </header>
+    <div class="signal" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0 1 20 0M5 12a10.5 10.5 0 0 1 14 0m-11 3.2a5.6 5.6 0 0 1 8 0M12 19h.01"/></svg>
+    </div>
+    <span class="eyebrow">MODO OFFLINE</span>
+    <h1>Estás sem ligação.</h1>
+    <p>Não foi possível contactar o Código Lírico. Quando a internet voltar, tenta novamente para abrir a versão mais recente. Por segurança, páginas privadas e mensagens não são guardadas neste dispositivo.</p>
+    <div class="actions">
+      <button type="button" onclick="window.location.reload()">Tentar novamente</button>
+      <a href="https://codigo-lirico-lunda-sul.vercel.app/">Abrir página inicial</a>
+    </div>
+    <div class="foot">MC AG EIGI · CORAÇÃO DE PRATA</div>
+  </main>
+</body>
+</html>
