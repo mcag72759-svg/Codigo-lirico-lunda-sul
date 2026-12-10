@@ -9,6 +9,7 @@ import {
   platformRuntimeSettings,
 } from "@/lib/db/schema";
 import { ADMIN_SESSION_COOKIE } from "@/lib/security/admin-session";
+import { verifyAdminAccessCode } from "@/lib/security/admin-access-code";
 
 export const runtime = "nodejs";
 
@@ -67,8 +68,6 @@ export async function POST(request: Request) {
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body.password === "string" ? body.password : "";
   const accessCode = typeof body.accessCode === "string" ? body.accessCode : "";
-  const configuredAccessCode = process.env.ADMIN_ACCESS_CODE ?? "";
-  const validAccessCode = !!configuredAccessCode && accessCode.length <= 256 && safeEqualText(accessCode, configuredAccessCode);
   if (!email || email.length > 254 || password.length < 8 || password.length > 128) {
     return NextResponse.json({ error: "Credenciais inválidas." }, { status: 400 });
   }
@@ -117,7 +116,8 @@ export async function POST(request: Request) {
   } else if (admin) {
     passwordValid = verifyPassword(email, password, admin.passwordSalt, admin.passwordHash);
   }
-  const valid = !!admin && admin.active && (admin.id !== "root" || validAccessCode) && passwordValid;
+  const accessCodeValid = admin?.id !== "root" || await verifyAdminAccessCode(accessCode);
+  const valid = !!admin && admin.active && accessCodeValid && passwordValid;
   if (!valid || !admin) {
     await db.insert(platformAdminLoginAttempts).values({ ipHash, attemptedAt: new Date() });
     return NextResponse.json({ error: "E-mail ou palavra-passe incorrectos." }, { status: 401 });
