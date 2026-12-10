@@ -1,4 +1,4 @@
-import { extractHashtags, normalizeHashtag } from "@/lib/hashtags";
+import { extractHashtags, normalizeHashtag } from "../hashtags";
 
 export type FeedTopicSignal = {
   topic: string;
