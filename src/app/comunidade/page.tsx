@@ -135,18 +135,18 @@ export default function CommunityPage(){
   const [feedOrder,setFeedOrder]=useState<"for-you"|"recent"|"popular"|"following">("for-you");
 
   const refresh=useCallback(async()=>{
-    const response=await fetch("/api/community/feed",{credentials:"same-origin",cache:"no-store"});
+    const response=await fetch("/api/community/feed?mode="+encodeURIComponent(feedOrder),{credentials:"same-origin",cache:"no-store"});
     const data=await response.json();
     if(!response.ok)throw new Error(data.error??"Não foi possível carregar a comunidade.");
     setArtist(data.artist??null);setAdminViewer(data.admin??null);setPosts(data.posts??[]);setTotalPosts(Number(data.totalPosts??0));setFeedPage(0);setFeedHasMore(Boolean(data.hasMore));
-  },[]);
+  },[feedOrder]);
 
   async function loadMorePosts(){
     if(!feedHasMore||loadingMore)return;
     setLoadingMore(true);
     try{
       const nextPage=feedPage+1;
-      const response=await fetch("/api/community/feed?page="+nextPage,{credentials:"same-origin",cache:"no-store"});
+      const response=await fetch("/api/community/feed?page="+nextPage+"&mode="+encodeURIComponent(feedOrder),{credentials:"same-origin",cache:"no-store"});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error??"Não foi possível carregar mais publicações.");
       setPosts(current=>{
@@ -157,6 +157,23 @@ export default function CommunityPage(){
       setFeedHasMore(Boolean(data.hasMore));
     }catch(error){setMessage(error instanceof Error?error.message:"Não foi possível carregar mais publicações.");}
     finally{setLoadingMore(false);}
+  }
+
+  async function changeFeedOrder(nextMode:"for-you"|"recent"|"popular"|"following"){
+    if(nextMode===feedOrder)return;
+    setFeedOrder(nextMode);
+    setLoadingMore(false);
+    try{
+      const response=await fetch("/api/community/feed?mode="+encodeURIComponent(nextMode),{credentials:"same-origin",cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error??"Não foi possível mudar a ordem do feed.");
+      setPosts(data.posts??[]);
+      setFeedPage(0);
+      setFeedHasMore(Boolean(data.hasMore));
+      setTotalPosts(Number(data.totalPosts??0));
+    }catch(error){
+      setMessage(error instanceof Error?error.message:"Não foi possível actualizar o feed.");
+    }
   }
 
 const visiblePosts=[...posts]
@@ -584,10 +601,10 @@ const visiblePosts=[...posts]
 
         <section className="community-feed social-feed">
           <div className="community-feed-heading social-feed-heading"><h2>Publicações</h2><div className="community-feed-sort" aria-label="Ordenar publicações">
-            <button type="button" className={feedOrder==="for-you"?"active":""} aria-pressed={feedOrder==="for-you"} onClick={()=>setFeedOrder("for-you")}>Para ti</button>
-            <button type="button" className={feedOrder==="recent"?"active":""} aria-pressed={feedOrder==="recent"} onClick={()=>setFeedOrder("recent")}>Recentes</button>
-            <button type="button" className={feedOrder==="popular"?"active":""} aria-pressed={feedOrder==="popular"} onClick={()=>setFeedOrder("popular")}>Populares</button>
-            <button type="button" className={feedOrder==="following"?"active":""} aria-pressed={feedOrder==="following"} onClick={()=>setFeedOrder("following")}>A seguir</button>
+            <button type="button" className={feedOrder==="for-you"?"active":""} aria-pressed={feedOrder==="for-you"} onClick={()=>{void changeFeedOrder("for-you");}}>Para ti</button>
+            <button type="button" className={feedOrder==="recent"?"active":""} aria-pressed={feedOrder==="recent"} onClick={()=>{void changeFeedOrder("recent");}}>Recentes</button>
+            <button type="button" className={feedOrder==="popular"?"active":""} aria-pressed={feedOrder==="popular"} onClick={()=>{void changeFeedOrder("popular");}}>Populares</button>
+            <button type="button" className={feedOrder==="following"?"active":""} aria-pressed={feedOrder==="following"} onClick={()=>{void changeFeedOrder("following");}}>A seguir</button>
           </div></div>
           {!loaded?<p className="latest-empty social-empty">A carregar publicações…</p>:visiblePosts.length===0?<div className="social-empty-state"><span>✦</span><strong>O início ainda está tranquilo.</strong><p>As primeiras partilhas dos criadores vão aparecer aqui.</p></div>:visiblePosts.map(post=><article className="community-post social-post" id={post.id} key={post.id}>
             <PostViewTracker postId={post.id} onViewed={updatePostViews}/>
