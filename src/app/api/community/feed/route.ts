@@ -83,7 +83,7 @@ export async function GET(request: Request) {
     eq(artistApplications.status, "approved"),
   );
 
-  const [candidateRows, totalPublicRow] = await Promise.all([
+  const [candidateRows, totalPublicRows] = await Promise.all([
     db.select({
       id: communityPosts.id,
       authorId: communityPosts.authorId,
@@ -119,6 +119,7 @@ export async function GET(request: Request) {
       .innerJoin(artistApplications, eq(communityPosts.authorId, artistApplications.id))
       .where(eligibility),
   ]);
+  const totalPublicRow = totalPublicRows[0];
 
   const ownScheduled = artist && !admin && page === 0
     ? await db.select({
