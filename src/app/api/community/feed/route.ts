@@ -338,7 +338,6 @@ export async function GET(request: Request) {
     ...ownScheduled,
     ...selectedCandidates,
   ];
-  const ids = posts.map((post) => post.id);
   const base = {
     authenticated: Boolean(actorId),
     totalPosts: Number(totalPublicRow?.total ?? 0),
