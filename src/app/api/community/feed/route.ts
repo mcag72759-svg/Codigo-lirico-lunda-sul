@@ -267,6 +267,7 @@ export async function GET(request: Request) {
     for (const row of commentSignals) recordActivity(row.postId, 3.5, row.createdAt);
     for (const row of bookmarkSignals) recordActivity(row.postId, 4.5, row.createdAt);
 
+    const topicWeightMap = new Map<string, number>();
     const signalPostIds = [...activityByPost.keys()].slice(0, 180);
     if (signalPostIds.length) {
       const signalPosts = await db.select({
@@ -292,12 +293,10 @@ export async function GET(request: Request) {
           ...extractHashtags(`${signalPost.title} ${signalPost.body}`),
           ...signalPost.genre.split(/[,/|&;]+/).map((value) => normalizeHashtag(value)),
         ]);
-        for (const topic of topics) addTopicWeight(new MapProxy(topicSignals), topic, weight);
+        for (const topic of topics) addTopicWeight(topicWeightMap, topic, weight);
       }
     }
 
-    const topicWeightMap = new Map<string, number>();
-    for (const signal of topicSignals) addTopicWeight(topicWeightMap, signal.topic, signal.weight);
     for (const profile of followedProfiles) {
       for (const genre of profile.genre.split(/[,/|&;]+/)) addTopicWeight(topicWeightMap, genre, 1.6);
     }
