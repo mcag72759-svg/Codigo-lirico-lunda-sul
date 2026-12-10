@@ -95,6 +95,9 @@ export default function CommunityPage(){
   const [adminViewer,setAdminViewer]=useState<AdminViewer|null>(null);
   const [posts,setPosts]=useState<Post[]>([]);
   const [totalPosts,setTotalPosts]=useState(0);
+  const [feedPage,setFeedPage]=useState(0);
+  const [feedHasMore,setFeedHasMore]=useState(false);
+  const [loadingMore,setLoadingMore]=useState(false);
   const [featuredArtists,setFeaturedArtists]=useState<HighlightArtist[]>([]);
   const [composerExpanded,setComposerExpanded]=useState(false);
   const [loaded,setLoaded]=useState(false);
@@ -134,8 +137,26 @@ export default function CommunityPage(){
     const response=await fetch("/api/community/feed",{credentials:"same-origin",cache:"no-store"});
     const data=await response.json();
     if(!response.ok)throw new Error(data.error??"Não foi possível carregar a comunidade.");
-    setArtist(data.artist??null);setAdminViewer(data.admin??null);setPosts(data.posts??[]);setTotalPosts(Number(data.totalPosts??0));
+    setArtist(data.artist??null);setAdminViewer(data.admin??null);setPosts(data.posts??[]);setTotalPosts(Number(data.totalPosts??0));setFeedPage(0);setFeedHasMore(Boolean(data.hasMore));
   },[]);
+
+  async function loadMorePosts(){
+    if(!feedHasMore||loadingMore)return;
+    setLoadingMore(true);
+    try{
+      const nextPage=feedPage+1;
+      const response=await fetch("/api/community/feed?page="+nextPage,{credentials:"same-origin",cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error??"Não foi possível carregar mais publicações.");
+      setPosts(current=>{
+        const existing=new Set(current.map(post=>post.id));
+        return [...current,...(data.posts??[]).filter((post:Post)=>!existing.has(post.id))];
+      });
+      setFeedPage(Number(data.page??nextPage));
+      setFeedHasMore(Boolean(data.hasMore));
+    }catch(error){setMessage(error instanceof Error?error.message:"Não foi possível carregar mais publicações.");}
+    finally{setLoadingMore(false);}
+  }
 
 const visiblePosts=[...posts]
     .filter(post=>feedOrder!=="following"||post.isFollowing||post.isMine)
@@ -154,7 +175,7 @@ const visiblePosts=[...posts]
       .then(({response,data})=>{
         if(!active)return;
         if(!response.ok)throw new Error(data.error??"Não foi possível carregar a comunidade.");
-        setArtist(data.artist??null);setAdminViewer(data.admin??null);setPosts(data.posts??[]);setTotalPosts(Number(data.totalPosts??0));
+        setArtist(data.artist??null);setAdminViewer(data.admin??null);setPosts(data.posts??[]);setTotalPosts(Number(data.totalPosts??0));setFeedPage(0);setFeedHasMore(Boolean(data.hasMore));
       })
       .catch(error=>{if(active)setMessage(error instanceof Error?error.message:"Erro ao carregar a comunidade.");})
       .finally(()=>{if(active)setLoaded(true);});
@@ -631,6 +652,7 @@ const visiblePosts=[...posts]
               {(artist||adminViewer)&&<form className="community-comment-form" onSubmit={e=>submitComment(e,post.id)}><input value={commentDrafts[post.id]??""} onChange={e=>setCommentDrafts(current=>({...current,[post.id]:e.target.value}))} maxLength={2000} placeholder="Escreve um comentário…" required/><button type="submit" disabled={busy}>Enviar</button></form>}
             </div>}
           </article>)}
+          {feedHasMore&&<div className="social-load-more"><button type="button" onClick={()=>void loadMorePosts()} disabled={loadingMore}>{loadingMore?"A carregar…":"Carregar mais publicações"}</button></div>}
         </section>
         {editingPost&&<div className="social-edit-layer">
           <button className="social-modal-backdrop" type="button" aria-label="Fechar edição" onClick={()=>setEditingPost(null)}/>
