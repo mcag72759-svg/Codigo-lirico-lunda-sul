@@ -7,6 +7,7 @@ import type { PostCardData } from "@/components/social/post-card";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import { Facebook, Instagram, Music2, Twitter, Youtube } from "lucide-react";
 import { PROFILE_ROLE_LABELS, profileTypeLabel, type ProfileType } from "@/lib/profile-types";
 
 type ArtistProfile = {
@@ -441,7 +442,15 @@ export default function ArtistProfileView({
             </div>
             {artist.bio && <p className="artist-profile-bio"><HashtagText text={artist.bio}/></p>}
             {visibleSocialLinks.length > 0 && <nav className="artist-profile-social-links" aria-label="Redes sociais">
-              {visibleSocialLinks.map(([key, label]) => <a key={key} href={artist.socialLinks[key]} target="_blank" rel="noreferrer">{label} ↗</a>)}
+              {visibleSocialLinks.map(([key, label]) => {
+                const Icon = key === "instagram" ? Instagram
+                  : key === "facebook" ? Facebook
+                    : key === "tiktok" ? Music2
+                      : key === "youtube" ? Youtube : Twitter;
+                return <a key={key} href={artist.socialLinks[key]} target="_blank" rel="noreferrer" aria-label={label} title={label}>
+                  <Icon size={19} aria-hidden="true"/>
+                </a>;
+              })}
             </nav>}
             <div className="artist-profile-stats">
               <span><strong>{stats.posts.toLocaleString("pt-AO")}</strong> publicações</span>

@@ -119,3 +119,9 @@ body{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
 @media(max-width:760px){.cl-app-header-inner{min-height:56px}.cl-app-wordmark small{display:none}.cl-search-trigger small{display:none}.cl-post-card{padding:13px;border-radius:13px}.cl-post-card-library{padding:11px}.cl-post-action-tray{justify-content:space-between}.cl-action-button{flex:1}.cl-reaction-picker{gap:2px;padding:5px}.cl-reaction-picker button{width:37px;min-width:34px}.cl-post-menu-panel:not(.is-mobile){position:fixed;left:0;right:0;top:auto;bottom:0;border-radius:18px 18px 0 0}.cl-publication-toolbar span{display:none}}
 @media(prefers-reduced-motion:reduce){.cl-post-card,.cl-action-button,.cl-reaction-picker button{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
+
+/* Compact, labelled artist social links. */
+.artist-profile-social-links{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.artist-profile-social-links a{width:40px;height:40px;display:grid;place-items:center;padding:0;border:1px solid #3a3a3a;border-radius:50%;background:#1a1a1a;color:#c0c0c0;text-decoration:none}
+.artist-profile-social-links a svg{width:19px;height:19px;stroke-width:1.8}
+.artist-profile-social-links a:focus-visible{outline:2px solid #c0c0c0;outline-offset:2px}
