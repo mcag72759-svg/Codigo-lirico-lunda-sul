@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   const page=Number.isSafeInteger(requestedPage)&&requestedPage>0?Math.min(requestedPage,10000):0;
   const pageSize=20;
   const [artist, admin] = await Promise.all([getArtistSession(), getAdminSession()]);
-  const actorId = artist?.applicationId ?? admin?.id;
+  const actorId = admin?.id ?? artist?.applicationId;
   const cacheControl = actorId ? "private, no-store" : "public, s-maxage=15, stale-while-revalidate=45";
   const now = new Date();
   const followedRows = actorId
@@ -98,8 +98,8 @@ export async function GET(request: Request) {
   const base = {
     authenticated: Boolean(actorId),
     totalPosts: Number(totalPublicRow?.total ?? 0),
-    artist: artist ? { stageName: artist.stageName, applicationId: artist.applicationId, photoUrl: artist.photoUrl, profileType: resolveProfileType(artist.profileType, artist.accountType) } : null,
-    admin: !artist && admin ? { displayName: admin.displayName, id: admin.id, role: admin.role } : null,
+    artist: !admin && artist ? { stageName: artist.stageName, applicationId: artist.applicationId, photoUrl: artist.photoUrl, profileType: resolveProfileType(artist.profileType, artist.accountType) } : null,
+    admin: admin ? { displayName: admin.displayName, id: admin.id, role: admin.role } : null,
   };
   if (!ids.length) return NextResponse.json({ ...base, posts: [], page, hasMore:false }, { headers: { "Cache-Control": cacheControl, "Vary": "Cookie" } });
 
