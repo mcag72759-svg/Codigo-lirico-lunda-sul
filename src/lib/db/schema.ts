@@ -377,6 +377,8 @@ export const artistNotifications = pgTable("artist_notifications", {
   id: text("id").primaryKey(),
   recipientId: text("recipient_id").notNull(),
   contentId: text("content_id").notNull(),
+  kind: text("kind").notNull().default("content"),
+  actorId: text("actor_id"),
   title: text("title").notNull(),
   body: text("body").notNull(),
   href: text("href").notNull(),
@@ -384,7 +386,12 @@ export const artistNotifications = pgTable("artist_notifications", {
   readAt: timestamptz("read_at"),
 }, (table) => ({
   recipientCreatedIdx: index("artist_notifications_recipient_created_idx").on(table.recipientId, table.createdAt.desc()),
-  recipientContentUnique: uniqueIndex("artist_notifications_recipient_content_unique").on(table.recipientId, table.contentId),
+  contentNoticeUnique: uniqueIndex("artist_notifications_content_once_unique")
+    .on(table.recipientId, table.contentId)
+    .where(sql`${table.kind} = 'content'`),
+  reactionNoticeUnique: uniqueIndex("artist_notifications_reaction_once_unique")
+    .on(table.recipientId, table.contentId, table.actorId)
+    .where(sql`${table.kind} = 'reaction' AND ${table.actorId} IS NOT NULL`),
 }));
 
 
