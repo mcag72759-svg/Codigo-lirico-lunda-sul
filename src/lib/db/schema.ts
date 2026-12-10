@@ -171,6 +171,17 @@ export const communityBookmarks = pgTable("community_bookmarks", {
   postIdx: index("community_bookmarks_post_idx").on(table.postId),
 }));
 
+export const communityFeedFeedback = pgTable("community_feed_feedback", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  actorId: text("actor_id").notNull(),
+  postId: text("post_id").notNull(),
+  feedback: text("feedback").notNull().default("hide"),
+  createdAt: timestamptz("created_at").notNull(),
+}, (table) => ({
+  actorPostUnique: uniqueIndex("community_feed_feedback_actor_post_unique").on(table.actorId, table.postId),
+  actorCreatedIdx: index("community_feed_feedback_actor_created_idx").on(table.actorId, table.createdAt.desc()),
+}));
+
 export const communityMessages = pgTable("community_messages", {
   id: bigserial("id", { mode: "number" }).primaryKey(),
   conversationId: text("conversation_id").notNull(),
