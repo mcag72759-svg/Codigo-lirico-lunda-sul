@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./experience.css";
+import "./social.css";
 import AppShell from "@/components/app-shell";
 import MaintenanceGate from "@/components/maintenance-gate";
 import BootIndicator from "@/components/boot-indicator";

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import FounderSocialLinks from "@/components/founder-social-links";
+import PostCard from "@/components/social/post-card";
+import type { PostCardData } from "@/components/social/post-card";
 import HashtagText from "@/components/hashtag-text";
 import { extractHashtags } from "@/lib/hashtags";
 import { getPublicDownloadUrl } from "@/lib/downloads";
@@ -606,90 +608,16 @@ const visiblePosts=[...posts]
             <button type="button" className={feedOrder==="popular"?"active":""} aria-pressed={feedOrder==="popular"} onClick={()=>{void changeFeedOrder("popular");}}>Populares</button>
             <button type="button" className={feedOrder==="following"?"active":""} aria-pressed={feedOrder==="following"} onClick={()=>{void changeFeedOrder("following");}}>A seguir</button>
           </div></div>
-          {!loaded?<p className="latest-empty social-empty">A carregar publicações…</p>:visiblePosts.length===0?<div className="social-empty-state"><span>✦</span><strong>O início ainda está tranquilo.</strong><p>As primeiras partilhas dos criadores vão aparecer aqui.</p></div>:visiblePosts.map(post=><article className="community-post social-post" id={post.id} key={post.id}>
+          {!loaded?<p className="latest-empty social-empty">A carregar publicações…</p>:visiblePosts.length===0?<div className="social-empty-state"><span>✦</span><strong>O início ainda está tranquilo.</strong><p>As primeiras partilhas dos criadores vão aparecer aqui.</p></div>:visiblePosts.map(post=><div className="community-post-shell" key={post.id}>
             <PostViewTracker postId={post.id} onViewed={updatePostViews}/>
-            <div className="community-post-head social-post-head">
-              <div className="community-avatar">{post.photoUrl ? <Image src={post.photoUrl} alt="" width={42} height={42} sizes="42px" unoptimized={!post.photoUrl.includes("blob.vercel-storage.com")}/> : post.author.slice(0,2).toUpperCase()}</div>
-              <div className="community-author">
-                <strong><Link className="social-author-profile-link" href={"/perfil/"+post.authorId}>{post.author}</Link></strong>
-                <span>{post.profileType === "member" ? "Membro da comunidade" : post.profileType === "professional" ? "Profissional cultural" : post.profileType === "organization" ? "Organização / estúdio" : [post.genre, post.municipality].filter(Boolean).join(" · ")}</span>
-                <small>{dateLabel(post.createdAt)} · <span aria-label={post.visibility==="followers"?"Visível para seguidores":"Visível para todos"}>{post.visibility==="followers"?"♧ Seguidores":"◎ Público"}</span></small>
-              </div>
-              {post.status!=="approved"?<span className="community-status">{post.status==="pending"?"A aguardar revisão":post.scheduledAt?"Agendado":"Não aprovado"}</span>:<div className="social-post-menu-wrap">
-                <button className="social-post-menu-trigger" type="button" aria-label={"Mais opções para a publicação de "+post.author} aria-haspopup="menu" aria-expanded={postMenuFor===post.id} onClick={()=>setPostMenuFor(current=>current===post.id?null:post.id)}>⋯</button>
-                {postMenuFor===post.id&&<>
-                  <button className="social-post-menu-backdrop" type="button" aria-label="Fechar menu da publicação" onClick={()=>setPostMenuFor(null)}/>
-                  <div className="social-post-menu" role="menu" aria-label="Acções da publicação">
-                    <button type="button" role="menuitem" onClick={()=>{void toggleBookmark(post);setPostMenuFor(null);}}><span aria-hidden="true">▣</span>{post.isSaved?"Remover dos guardados":"Guardar"}</button>
-                    <button type="button" role="menuitem" onClick={()=>{void sharePost(post);setPostMenuFor(null);}}><span aria-hidden="true">↗</span>Partilhar</button>
-                    <button type="button" role="menuitem" onClick={()=>void copyPostLink(post)}><span aria-hidden="true">⧉</span>Copiar ligação</button>
-                    {post.mediaUrl&&<a role="menuitem" href={getPublicDownloadUrl(post.mediaUrl)} download onClick={()=>setPostMenuFor(null)}><span aria-hidden="true">↓</span>Descarregar anexo</a>}
-                    {!post.isMine&&<button type="button" role="menuitem" onClick={()=>{void report(post.id);setPostMenuFor(null);}}><span aria-hidden="true">⚑</span>Denunciar</button>}
-                    <button type="button" role="menuitem" onClick={()=>{void hidePost(post.id);}}><span aria-hidden="true">◉</span>Ocultar</button>
-                    {post.isMine&&<>
-                      <div className="social-post-menu-separator" role="separator"/>
-                      <button type="button" role="menuitem" onClick={()=>beginEditPost(post)}><span aria-hidden="true">✎</span>Editar publicação</button>
-                      <button type="button" role="menuitem" onClick={()=>void changePostVisibility(post)}><span aria-hidden="true">◉</span>Visibilidade: {post.visibility==="public"?"Público":"Seguidores"}</button>
-                      <button type="button" role="menuitem" className="is-danger" onClick={()=>void deleteOwnPost(post)}><span aria-hidden="true">⌫</span>Apagar publicação</button>
-                    </>}
-                    {adminViewer&&<>
-                      <div className="social-post-menu-separator" role="separator"/>
-                      <button type="button" role="menuitem" onClick={()=>void adminWarnAuthor(post)}><span aria-hidden="true">!</span>Avisar autor</button>
-                      <button type="button" role="menuitem" className="is-danger" onClick={()=>void adminSuspendAuthor(post)}><span aria-hidden="true">⊘</span>Suspender autor</button>
-                      <button type="button" role="menuitem" className="is-danger" onClick={()=>void adminRemovePost(post)}><span aria-hidden="true">⌫</span>Remover publicação</button>
-                    </>}
-                  </div>
-                </>}
-              </div>}
-            </div>
-            <div className="community-content-label">{categoryLabels[post.contentType]??post.contentType}</div>
-            {feedOrder==="for-you"&&post.recommendationReason&&<div className="community-recommendation-note" title="Sugestão ordenada por interesses, seguimentos, actualidade e variedade">✦ {post.recommendationReason}</div>}
-            {post.mediaUrl&&post.mediaType.startsWith("image/")&&<Image className="community-post-image" src={post.mediaUrl} alt={"Imagem partilhada por "+post.author} width={1200} height={900} sizes="(max-width: 760px) 100vw, 760px" unoptimized={!post.mediaUrl.includes("blob.vercel-storage.com")}/>}
-            {post.mediaUrl&&post.mediaType.startsWith("video/")&&<video className="community-post-video" src={post.mediaUrl} controls playsInline preload="metadata"/>}
-            {post.mediaUrl&&post.mediaType.startsWith("audio/")&&<AudioPostPlayer src={post.mediaUrl} title={post.title} author={post.author}/>}
-            {post.title&&!(post.mediaUrl&&post.mediaType.startsWith("audio/"))&&<h3 className="community-post-title"><HashtagText text={post.title}/></h3>}
-            {post.body&&<div className="community-post-caption"><p className={captionExpanded[post.id]?"":"is-clamped"}><HashtagText text={post.body}/></p>{post.body.length>150&&<button type="button" className="community-caption-toggle" onClick={()=>setCaptionExpanded(current=>({...current,[post.id]:!current[post.id]}))}>{captionExpanded[post.id]?"Ver menos":"Ver mais"}</button>}</div>}
-            {post.externalUrl&&<a className="community-ticket-link" href={post.externalUrl} target="_blank" rel="noreferrer">Abrir ligação externa ↗</a>}
-            {post.location&&<p className="community-event-meta">{post.eventStartsAt?dateLabel(post.eventStartsAt)+" · ":""}{post.location}{post.organizer?" · "+post.organizer:""}</p>}
-            {(post.ticketPrice||post.ticketUrl)&&<div className="community-event-meta">{post.ticketPrice&&<span>Bilhete: {post.ticketPrice}</span>}{post.ticketUrl&&<a className="community-ticket-link" href={post.ticketUrl} target="_blank" rel="noreferrer">Bilhetes / inscrição ↗</a>}</div>}
-            {post.status==="approved"&&(post.reactionCount>0||post.commentCount>0)&&<div className="social-engagement-summary">
-              <button type="button" className="social-reaction-count" aria-label="Ver quem reagiu" onClick={()=>void openReactionList(post.id)}>
-                <span className="social-engagement-emojis">{(post.reactionSummary??[]).slice(0,3).map(item=><span key={item.reaction} title={reactionOptions.find(option=>option.value===item.reaction)?.label??item.reaction}>{reactionOptions.find(option=>option.value===item.reaction)?.emoji??"👍"}</span>)}</span>
-                <span>{post.reactionCount}</span>
-              </button>
-              <button type="button" className="social-comment-count" onClick={()=>toggleComments(post.id)} aria-label={"Ver "+post.commentCount+" comentários"}>{post.commentCount} {post.commentCount===1?"comentário":"comentários"}</button>
-            </div>}
-            {reactionListFor===post.id&&<div className="social-reaction-list-layer">
-              <button className="social-modal-backdrop" type="button" aria-label="Fechar lista de reacções" onClick={()=>setReactionListFor(null)}/>
-              <section className="social-reaction-list" role="dialog" aria-modal="true" aria-labelledby={"reaction-list-title-"+post.id}>
-                <header><h3 id={"reaction-list-title-"+post.id}>Quem reagiu</h3><button type="button" aria-label="Fechar" onClick={()=>setReactionListFor(null)}>×</button></header>
-                {reactionListLoading?<p role="status">A carregar…</p>:reactionPeople.length===0?<p>Ainda não há reacções.</p>:<div className="social-reaction-people">{reactionPeople.map(person=><div key={person.actorId} className="social-reaction-person">
-                  <span className="social-reaction-person-avatar">{person.photoUrl?<Image src={person.photoUrl} alt="" width={36} height={36} sizes="36px" unoptimized={!person.photoUrl.includes("blob.vercel-storage.com")}/>:person.stageName.slice(0,2).toUpperCase()}</span>
-                  <strong>{person.stageName}</strong>
-                  <span>{reactionOptions.find(option=>option.value===person.reaction)?.emoji??"👍"}</span>
-                </div>)}</div>}
-              </section>
-            </div>}
-            {post.status==="approved"&&<div className="community-post-actions social-post-actions">
-              <div className="social-reaction-picker" role="group" aria-label="Reagir à publicação">
-                <button className={"reaction-button reaction-primary"+(post.myReaction?" is-active":"")} type="button" aria-label={post.myReaction?reactionOptions.find(option=>option.value===post.myReaction)?.label??"Reagiste":"Gostei"} aria-pressed={Boolean(post.myReaction)}
-                  onPointerDown={event=>startReactionPress(post.id,event.currentTarget.getBoundingClientRect())}
-                  onPointerUp={clearReactionPress} onPointerLeave={clearReactionPress} onPointerCancel={clearReactionPress}
-                  onClick={()=>{if(longPressHandled.current){longPressHandled.current=false;return;}void react(post.id,"like");}}
-                  onContextMenu={event=>event.preventDefault()} disabled={busy}>
-                  <span className="reaction-emoji" aria-hidden="true">{reactionOptions.find(option=>option.value===post.myReaction)?.emoji??"👍"}</span>
-                </button>
-                {reactionPickerFor===post.id&&<div className="reaction-menu" style={{top:reactionPickerPosition.top,left:reactionPickerPosition.left}} role="group" aria-label="Escolher reacção">{reactionOptions.map(option=><button key={option.value} type="button" title={option.label} aria-label={option.label} onClick={()=>{void react(post.id,option.value);setReactionPickerFor(null);}}>{option.emoji}</button>)}</div>}
-              </div>
-              <button className="social-comment-action" type="button" onClick={()=>toggleComments(post.id)} aria-label="Comentar" aria-expanded={Boolean(expanded[post.id])}><span aria-hidden="true">▢</span></button>
-              <button className="social-share-action" type="button" onClick={()=>void sharePost(post)} aria-label="Partilhar"><span aria-hidden="true">↗</span></button>
-              <button className={"social-save-action"+(post.isSaved?" is-saved":"")} type="button" onClick={()=>void toggleBookmark(post)} disabled={bookmarkBusyId===post.id} aria-pressed={Boolean(post.isSaved)} aria-label={post.isSaved?"Remover dos guardados":"Guardar publicação"}><span aria-hidden="true">{post.isSaved?"▣":"▢"}</span></button>
-            </div>}
-            {expanded[post.id]&&<div className="community-comments">
-              {(comments[post.id]??[]).length===0?<p className="community-no-comments">Ainda não há comentários.</p>:(comments[post.id]??[]).map(comment=><div className="community-comment" id={"comment-"+comment.id} key={comment.id}><strong>{comment.author}</strong><p><HashtagText text={comment.body}/></p><small>{dateLabel(comment.createdAt)}</small>{artist&&comment.authorId!==artist.applicationId&&<button className="community-comment-report" type="button" onClick={()=>void reportComment(comment.id)} disabled={busy}>Denunciar comentário</button>}</div>)}
-              {(artist||adminViewer)&&<form className="community-comment-form" onSubmit={e=>submitComment(e,post.id)}><input value={commentDrafts[post.id]??""} onChange={e=>setCommentDrafts(current=>({...current,[post.id]:e.target.value}))} maxLength={2000} placeholder="Escreve um comentário…" required/><button type="submit" disabled={busy}>Enviar</button></form>}
-            </div>}
-          </article>)}
+            <PostCard
+              post={{...post, isAuthenticated:Boolean(artist || adminViewer), isAdmin:Boolean(adminViewer)} as PostCardData}
+              variant="feed"
+              onFollow={(authorId)=>void follow(authorId)}
+              onPostDeleted={(postId)=>setPosts(current=>current.filter(item=>item.id!==postId))}
+              onPostUpdated={(postId, patch)=>setPosts(current=>current.map(item=>item.id===postId?({...item,...patch} as Post):item))}
+            />
+          </div>)}
           {feedHasMore&&<div className="social-load-more"><button type="button" onClick={()=>void loadMorePosts()} disabled={loadingMore}>{loadingMore?"A carregar…":"Carregar mais publicações"}</button></div>}
         </section>
         {editingPost&&<div className="social-edit-layer">

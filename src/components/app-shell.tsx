@@ -6,6 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import NotificationBell from "@/components/notification-bell";
+import BottomNav from "@/components/social/bottom-nav";
+import { Search } from "lucide-react";
 
 type InstallEvent = Event & {
   prompt: () => Promise<void>;
@@ -67,9 +69,9 @@ export default function AppShell() {
   }, []);
 
   const isMinimalRoute =
-    path === "/" ||
     path.startsWith("/artista/cadastro") ||
-    path.startsWith("/admin");
+    path.startsWith("/admin") ||
+    path.startsWith("/administracao");
 
   function flash(message: string) {
     setToast(message);
@@ -172,21 +174,6 @@ export default function AppShell() {
     }
   }
 
-  const navigation = [
-    { href: "/comunidade", label: "Início" },
-    { href: "/explorar", label: "Descobrir" },
-    { href: "/mensagens", label: "Mensagens" },
-    { href: "/downloads", label: "Biblioteca" },
-    { href: "/menu", label: "Menu" },
-  ];
-
-  const mobileNavigation = [
-    { href: "/comunidade", label: "Início", icon: "⌂" },
-    { href: "/explorar", label: "Explorar", icon: "⌕" },
-    { href: "/comunidade?composer=1", label: "Publicar", icon: "+" },
-    { href: "/mensagens", label: "Mensagens", icon: "✉" },
-    { href: viewer ? "/perfil/" + viewer.applicationId : "/artista", label: viewer ? "Perfil" : "Entrar", icon: "●" },
-  ];
 
   return (
     <>
@@ -204,24 +191,8 @@ export default function AppShell() {
               </Link>
               </div>
 
-              <nav className="cl-main-nav" aria-label="Navegação principal">
-                {navigation.map((item) => {
-                  const active = path.startsWith(item.href);
-                  return (
-                    <Link
-                      href={item.href}
-                      key={item.href}
-                      className={active ? "active" : ""}
-                      aria-current={active ? "page" : undefined}
-                    >
-                      {item.label}
-                    </Link>
-                  );
-                })}
-              </nav>
-
               <div className="cl-header-tools">
-                <button className="cl-tool-link cl-search-top-link cl-search-trigger" type="button" onClick={openSearch} aria-label="Abrir pesquisa e teclado"><span aria-hidden="true">⌕</span><small>Pesquisar</small></button>
+                <button className="cl-tool-link cl-search-top-link cl-search-trigger" type="button" onClick={openSearch} aria-label="Abrir pesquisa e teclado"><Search size={20} aria-hidden="true"/><small>Pesquisar</small></button>
                 <div className="cl-header-notifications">
                   <NotificationBell />
                 </div>
@@ -253,27 +224,7 @@ export default function AppShell() {
           )}
           {toast && <div className="app-toast" role="status">{toast}</div>}
 
-          <nav className="cl-mobile-nav" aria-label="Navegação rápida">
-            {mobileNavigation.map((item) => {
-              const active = item.label === "Publicar"
-                ? false
-                : item.href === "/artista"
-                  ? path.startsWith("/artista")
-                  : path.startsWith(item.href);
-              const create = item.label === "Publicar";
-              return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className={(active ? "active" : "") + (create ? " cl-mobile-create" : "")}
-                  aria-current={active && !create ? "page" : undefined}
-                >
-                  <span aria-hidden="true">{item.icon}</span>
-                  <small>{item.label === "Publicar" && !viewer ? "Registar" : item.label}</small>{item.label === "Mensagens" && unreadMessages > 0 && <i className="cl-nav-count">{unreadMessages > 99 ? "99+" : unreadMessages}</i>}
-                </Link>
-              );
-            })}
-          </nav>
+          <BottomNav viewer={viewer} unreadMessages={unreadMessages} path={path} />
         </>
       )}
 

@@ -111,10 +111,10 @@ export default async function PublicArtistProfilePage({ params }: PageProps) {
   const allPosts = [...posts, ...featuredRows.filter(item => !posts.some(post => post.id === item.id))];
   const postIds = allPosts.map(post => post.id);
   const [reactionRows, commentRows, myReactionRows, savedRows] = postIds.length ? await Promise.all([
-    db.select({ postId: communityReactions.contentId, total: count() })
+    db.select({ postId: communityReactions.contentId, reaction: communityReactions.reaction, total: count() })
       .from(communityReactions)
       .where(inArray(communityReactions.contentId, postIds))
-      .groupBy(communityReactions.contentId),
+      .groupBy(communityReactions.contentId, communityReactions.reaction),
     db.select({ postId: communityComments.postId, total: count() })
       .from(communityComments)
       .where(inArray(communityComments.postId, postIds))
@@ -131,14 +131,20 @@ export default async function PublicArtistProfilePage({ params }: PageProps) {
       : Promise.resolve([]),
   ]) : [[], [], [], []];
 
-  const reactionMap = new Map(reactionRows.map(row => [row.postId, Number(row.total)]));
+  const reactionMap = new Map<string, { reaction: string; count: number }[]>();
+  for (const row of reactionRows) {
+    const values = reactionMap.get(row.postId) ?? [];
+    values.push({ reaction: row.reaction, count: Number(row.total) });
+    reactionMap.set(row.postId, values);
+  }
   const commentMap = new Map(commentRows.map(row => [row.postId, Number(row.total)]));
   const myReactionMap = new Map(myReactionRows.map(row => [row.postId, row.reaction]));
   const savedSet = new Set(savedRows.map(row => row.postId));
   const serializePost = (post: typeof allPosts[number]) => ({
     ...post,
     createdAt: post.createdAt.toISOString(),
-    reactionCount: reactionMap.get(post.id) ?? 0,
+    reactionSummary: (reactionMap.get(post.id) ?? []).sort((a,b) => b.count-a.count),
+    reactionCount: (reactionMap.get(post.id) ?? []).reduce((sum,item) => sum+item.count, 0),
     commentCount: commentMap.get(post.id) ?? 0,
     myReaction: myReactionMap.get(post.id) ?? null,
     isSaved: savedSet.has(post.id),

@@ -2,7 +2,7 @@ import { and, count, desc, eq, inArray, isNull, lte, or } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {
-  artistApplications, artistMedia, communityComments, communityFollows, communityPosts,
+  artistApplications, artistMedia, communityBookmarks, communityComments, communityFollows, communityPosts,
   communityReactions, platformPublications, publishedContent,
 } from "@/lib/db/schema";
 import { getArtistSession } from "@/lib/security/artist-session";
@@ -113,8 +113,9 @@ export async function GET() {
   }
 
   const [reactionCounts, commentCounts] = await Promise.all([
-    db.select({ contentId: communityReactions.contentId, total: count() })
-      .from(communityReactions).where(inArray(communityReactions.contentId, ids)).groupBy(communityReactions.contentId),
+    db.select({ contentId: communityReactions.contentId, reaction: communityReactions.reaction, total: count() })
+      .from(communityReactions).where(inArray(communityReactions.contentId, ids))
+      .groupBy(communityReactions.contentId, communityReactions.reaction),
     db.select({ postId: communityComments.postId, total: count() })
       .from(communityComments).where(inArray(communityComments.postId, ids)).groupBy(communityComments.postId),
   ]);
@@ -124,22 +125,34 @@ export async function GET() {
         .where(and(eq(communityReactions.actorId, actorId), inArray(communityReactions.contentId, ids)))
     : [];
   const authorIds = [...new Set(items.map(item => item.authorId).filter((id): id is string => Boolean(id) && id !== actorId))];
-  const followingRows = actorId && authorIds.length
-    ? await db.select({ followedId: communityFollows.followedId }).from(communityFollows)
-        .where(and(eq(communityFollows.followerId, actorId), inArray(communityFollows.followedId, authorIds)))
-    : [];
+  const [followingRows, bookmarkRows] = actorId ? await Promise.all([
+    authorIds.length
+      ? db.select({ followedId: communityFollows.followedId }).from(communityFollows)
+          .where(and(eq(communityFollows.followerId, actorId), inArray(communityFollows.followedId, authorIds)))
+      : Promise.resolve([]),
+    db.select({ postId: communityBookmarks.postId }).from(communityBookmarks)
+      .where(and(eq(communityBookmarks.actorId, actorId), inArray(communityBookmarks.postId, ids))),
+  ]) : [[], []];
 
-  const reactions = new Map(reactionCounts.map(row => [row.contentId, Number(row.total)]));
+  const reactionGroups = new Map<string, { reaction: string; count: number }[]>();
+  for (const row of reactionCounts) {
+    const values = reactionGroups.get(row.contentId) ?? [];
+    values.push({ reaction: row.reaction, count: Number(row.total) });
+    reactionGroups.set(row.contentId, values);
+  }
   const comments = new Map(commentCounts.map(row => [row.postId, Number(row.total)]));
   const mine = new Map(myReactions.map(row => [row.contentId, row.reaction]));
   const followed = new Set(followingRows.map(row => row.followedId));
+  const saved = new Set(bookmarkRows.map(row => row.postId));
 
   return NextResponse.json(items.map(item => ({
     ...item,
-    reactionCount: reactions.get(item.id) ?? 0,
+    reactionSummary: (reactionGroups.get(item.id) ?? []).sort((a,b) => b.count-a.count),
+    reactionCount: (reactionGroups.get(item.id) ?? []).reduce((sum,item) => sum+item.count, 0),
     commentCount: comments.get(item.id) ?? 0,
     myReaction: mine.get(item.id) ?? null,
     isFollowing: item.authorId ? followed.has(item.authorId) : false,
+    isSaved: saved.has(item.id),
     isMine: item.authorId === actorId,
     isAuthenticated: Boolean(actorId),
   })), {

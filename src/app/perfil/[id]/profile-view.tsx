@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import HashtagText from "@/components/hashtag-text";
+import PostCard from "@/components/social/post-card";
+import type { PostCardData } from "@/components/social/post-card";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
@@ -31,6 +33,7 @@ type ProfilePost = {
   externalUrl: string;
   createdAt: string;
   reactionCount: number;
+  reactionSummary: { reaction: string; count: number }[];
   commentCount: number;
   myReaction: string | null;
   isSaved: boolean;
@@ -48,7 +51,7 @@ type Props = {
   isAuthenticated: boolean;
   isFollowing: boolean;
 };
-type Tab = "posts" | "photos" | "music" | "about";
+type Tab = "posts" | "music" | "videos" | "photos" | "about";
 
 const socialPlatforms = [
   ["instagram", "Instagram"], ["facebook", "Facebook"], ["tiktok", "TikTok"],
@@ -90,7 +93,10 @@ export default function ArtistProfileView({
   const tabs = [
     { value: "posts" as const, label: "Publicações" },
     { value: "photos" as const, label: artist.profileType === "professional" ? "Portefólio" : artist.profileType === "organization" ? "Projectos" : "Fotografias" },
-    ...(artist.profileType === "artist" ? [{ value: "music" as const, label: "Música" }] : []),
+    ...(artist.profileType === "artist" ? [
+      { value: "music" as const, label: "Músicas" },
+      { value: "videos" as const, label: "Vídeos" },
+    ] : []),
     { value: "about" as const, label: "Sobre" },
   ];
 
@@ -101,6 +107,7 @@ export default function ArtistProfileView({
         : post.mediaType.startsWith("image/") || post.mediaType.startsWith("video/"));
     }
     if (activeTab === "music") return posts.filter(post => post.mediaType.startsWith("audio/") || post.contentType === "music");
+    if (activeTab === "videos") return posts.filter(post => post.mediaType.startsWith("video/") || post.contentType === "video");
     return posts;
   }, [activeTab, posts, artist.profileType]);
 
@@ -340,71 +347,45 @@ export default function ArtistProfileView({
   }
 
   function renderPost(post: ProfilePost) {
-    const isFeatured = featured.some(item => item.id === post.id);
-    return <article className="artist-profile-post" id={post.id} key={post.id}>
-      <header className="artist-profile-post-head">
-        <span className="artist-profile-post-category">{labels[post.contentType] ?? "Publicação"}</span>
-        <time>{dateLabel(post.createdAt)}</time>
-        {isOwner && <div className="artist-profile-post-owner-actions">
-          <button type="button" onClick={() => void toggleFeatured(post)} disabled={busy}>
-            {isFeatured ? "Retirar destaque" : "Destacar"}
-          </button>
-          <button type="button" onClick={() => beginPostEdit(post)}>Editar</button>
-        </div>}
-      </header>
-      {editingPost === post.id ? <div className="artist-profile-post-edit">
-        <label>Título<input value={draftTitle} onChange={e => setDraftTitle(e.target.value)} maxLength={160}/></label>
-        <label>Texto<textarea value={draftBody} onChange={e => setDraftBody(e.target.value)} maxLength={5000} rows={5}/></label>
-        <div><button type="button" className="artist-profile-delete-post" onClick={() => void removePost(post.id)} disabled={busy}>Remover publicação</button><button type="button" onClick={() => setEditingPost(null)} disabled={busy}>Cancelar</button><button type="button" onClick={() => void savePost(post.id)} disabled={busy}>{busy ? "A guardar…" : "Guardar"}</button></div>
-      </div> : <>
-        {post.title && <h3><HashtagText text={post.title}/></h3>}
-        {post.body && <p className="artist-profile-post-body"><HashtagText text={post.body}/></p>}
-        {post.mediaUrl && post.mediaType.startsWith("image/") && <Image className="artist-profile-post-image" src={post.mediaUrl} alt={"Imagem partilhada por " + artist.stageName} width={1200} height={900} unoptimized/>}
-        {post.mediaUrl && post.mediaType.startsWith("video/") && <video className="artist-profile-post-video" src={post.mediaUrl} controls playsInline preload="metadata"/>}
-        {post.mediaUrl && post.mediaType.startsWith("audio/") && <audio className="artist-profile-post-audio" src={post.mediaUrl} controls preload="metadata"/>}
-        {post.externalUrl && <a className="artist-profile-external-link" href={post.externalUrl} target="_blank" rel="noreferrer">Abrir ligação ↗</a>}
-      </>}
-      <footer className="artist-profile-post-footer">
-        <button type="button" className={post.myReaction ? "artist-profile-post-liked" : ""} onClick={() => void reactToPost(post)} onContextMenu={event => event.preventDefault()} disabled={busy} aria-pressed={Boolean(post.myReaction)}>
-          {post.myReaction ? "♥ Gostei" : "♡ Gostei"} · {post.reactionCount}
-        </button>
-        <button type="button" onClick={() => void togglePostComments(post.id)}>Comentar · {post.commentCount}</button>
-        <button type="button" className={post.isSaved ? "artist-profile-post-liked" : ""} onClick={() => void toggleBookmark(post)} onContextMenu={event => event.preventDefault()} disabled={busy} aria-pressed={post.isSaved}>{post.isSaved ? "▣ Guardado" : "▢ Guardar"}</button>
-        <Link href={"/comunidade#" + post.id}>Ver no feed ↗</Link>
-      </footer>
-      {expandedComments[post.id] && <section className="artist-profile-comments" aria-label="Comentários da publicação">
-        {(comments[post.id] ?? []).length === 0
-          ? <p className="community-no-comments">Ainda não há comentários.</p>
-          : (comments[post.id] ?? []).map(comment => <article className="community-comment" id={"comment-"+comment.id} key={comment.id}>
-              <strong>{comment.author}</strong><p><HashtagText text={comment.body}/></p>
-              <small>{dateLabel(comment.createdAt)}</small>
-            </article>)}
-        {isAuthenticated
-          ? <form className="community-comment-form" onSubmit={event => void submitPostComment(event, post.id)}>
-              <input value={commentDrafts[post.id] ?? ""} onChange={event => setCommentDrafts(current => ({ ...current, [post.id]: event.target.value }))} maxLength={2000} placeholder="Escreve um comentário…" required />
-              <button type="submit" disabled={busy}>Enviar</button>
-            </form>
-          : <p className="latest-social-login">Entra na comunidade para comentar. <Link href="/artista">Entrar ↗</Link></p>}
-      </section>}
-    </article>;
+    return <PostCard
+      key={post.id}
+      post={{
+        ...post,
+        author: artist.stageName,
+        authorId: artist.id,
+        photoUrl: artist.photoUrl,
+        genre: artist.genre,
+        municipality: artist.municipality,
+        isMine: isOwner,
+        isAuthenticated,
+        isSaved: post.isSaved,
+      } as PostCardData}
+      variant="profile"
+      onPostDeleted={(postId)=>{ setPosts(current=>current.filter(item=>item.id!==postId)); setFeatured(current=>current.filter(item=>item.id!==postId)); }}
+      onPostUpdated={(postId,patch)=>{
+        const update=(items:ProfilePost[])=>items.map(item=>item.id===postId?({...item,...patch} as ProfilePost):item);
+        setPosts(update); setFeatured(update);
+      }}
+    />;
   }
 
   function renderFeatured(post: ProfilePost) {
-    return <article className="artist-profile-featured-card" key={post.id}>
-      <Link href={"/comunidade#" + post.id} className="artist-profile-featured-media">
-        {post.mediaUrl && post.mediaType.startsWith("image/")
-          ? <Image src={post.mediaUrl} alt="" width={640} height={420} unoptimized/>
-          : post.mediaUrl && post.mediaType.startsWith("video/")
-            ? <video src={post.mediaUrl} muted playsInline preload="metadata"/>
-            : <span>{post.mediaType.startsWith("audio/") || post.contentType === "music" ? "♫" : "✦"}</span>}
-      </Link>
-      <div className="artist-profile-featured-copy">
-        <span>{labels[post.contentType] ?? "Trabalho"}</span>
-        <strong>{post.title || "Trabalho em destaque"}</strong>
-        {post.body && <p>{post.body}</p>}
-        {isOwner && <button type="button" onClick={() => void toggleFeatured(post)} disabled={busy}>Retirar dos destaques</button>}
-      </div>
-    </article>;
+    return <PostCard
+      key={post.id}
+      post={{
+        ...post,
+        author: artist.stageName,
+        authorId: artist.id,
+        photoUrl: artist.photoUrl,
+        genre: artist.genre,
+        municipality: artist.municipality,
+        isMine: isOwner,
+        isAuthenticated,
+        isSaved: post.isSaved,
+        featured: true,
+      } as PostCardData}
+      variant="profile"
+    />;
   }
 
   const safeWebsite = (() => {
@@ -419,10 +400,12 @@ export default function ArtistProfileView({
   });
 
   const emptyLabel = activeTab === "photos"
-    ? "Ainda não há imagens públicas nesta secção."
+    ? "Ainda não há fotografias públicas."
     : activeTab === "music"
       ? "Ainda não há música publicada."
-      : "Ainda não existem publicações públicas.";
+      : activeTab === "videos"
+        ? "Ainda não há vídeos publicados."
+        : "Ainda não existem publicações públicas.";
 
   return <main className="artist-profile-page">
     <div className="artist-profile-shell">
