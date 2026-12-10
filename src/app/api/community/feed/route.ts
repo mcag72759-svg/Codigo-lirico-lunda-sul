@@ -37,8 +37,16 @@ export async function GET(request: Request) {
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0
     ? Math.min(requestedPage, 10000)
     : 0;
-  const windowOffset = Math.floor(page / PAGES_PER_WINDOW) * CANDIDATE_WINDOW;
-  const pageOffsetInWindow = (page % PAGES_PER_WINDOW) * PAGE_SIZE;
+  const requestedMode = url.searchParams.get("mode") ?? "for-you";
+  const mode = ["for-you", "recent", "popular", "following"].includes(requestedMode)
+    ? requestedMode
+    : "for-you";
+  const rankedMode = mode === "for-you" || mode === "popular";
+  const windowOffset = rankedMode
+    ? Math.floor(page / PAGES_PER_WINDOW) * CANDIDATE_WINDOW
+    : page * PAGE_SIZE;
+  const pageOffsetInWindow = rankedMode ? (page % PAGES_PER_WINDOW) * PAGE_SIZE : 0;
+  const candidateLimit = rankedMode ? CANDIDATE_WINDOW : PAGE_SIZE;
 
   const [artist, admin] = await Promise.all([getArtistSession(), getAdminSession()]);
   const actorId = admin?.id ?? artist?.applicationId ?? null;
@@ -64,7 +72,7 @@ export async function GET(request: Request) {
   const blockedIds = blockedRows.map((row) => row.blockerId === actorId ? row.blockedId : row.blockerId);
   const hiddenIds = hiddenRows.map((row) => row.postId);
 
-  const visibility = actorId
+  const generalVisibility = actorId
     ? or(
         eq(communityPosts.visibility, "public"),
         eq(communityPosts.authorId, actorId),
@@ -73,6 +81,15 @@ export async function GET(request: Request) {
           : []),
       )
     : eq(communityPosts.visibility, "public");
+  const followingAuthors = actorId
+    ? or(
+        eq(communityPosts.authorId, actorId),
+        ...(followedIds.length ? [inArray(communityPosts.authorId, followedIds)] : []),
+      )
+    : eq(communityPosts.authorId, "__anonymous__");
+  const visibility = mode === "following"
+    ? and(generalVisibility, followingAuthors)
+    : generalVisibility;
 
   const eligibility = and(
     eq(communityPosts.status, "approved"),
@@ -112,7 +129,7 @@ export async function GET(request: Request) {
       .innerJoin(artistApplications, eq(communityPosts.authorId, artistApplications.id))
       .where(eligibility)
       .orderBy(desc(communityPosts.createdAt))
-      .limit(CANDIDATE_WINDOW)
+      .limit(candidateLimit)
       .offset(windowOffset),
     db.select({ total: count() })
       .from(communityPosts)
@@ -222,7 +239,7 @@ export async function GET(request: Request) {
   // Build a compact interest profile from explicit actions made by this account.
   // It stores no device fingerprint, contacts, precise location or sensitive traits.
   let topicSignals: { topic: string; weight: number }[] = [];
-  if (actorId) {
+  if (actorId && mode === "for-you") {
     const [reactionSignals, commentSignals, bookmarkSignals, followedProfiles] = await Promise.all([
       db.select({
         postId: communityReactions.contentId,
@@ -304,18 +321,19 @@ export async function GET(request: Request) {
     topicSignals = [...topicWeightMap].map(([topic, weight]) => ({ topic, weight }));
   }
 
-  const rankedCandidates = rankCommunityFeed(candidateRows.map((post) => ({
-    ...post,
-    reactionCount: reactionTotalByPost.get(post.id) ?? 0,
-    commentCount: commentTotalByPost.get(post.id) ?? 0,
-    viewCount: viewTotalByPost.get(post.id) ?? 0,
-    isFollowed: followedSet.has(post.authorId),
-  })), topicSignals, now);
+  const scoredCandidates = rankedMode
+    ? rankCommunityFeed(candidateRows.map((post) => ({
+        ...post,
+        reactionCount: reactionTotalByPost.get(post.id) ?? 0,
+        commentCount: commentTotalByPost.get(post.id) ?? 0,
+        viewCount: viewTotalByPost.get(post.id) ?? 0,
+        isFollowed: followedSet.has(post.authorId),
+      })), mode === "for-you" ? topicSignals : [], now)
+    : candidateRows.map((post) => ({ ...post, recommendationReason: null }));
 
-  const selectedCandidates = rankedCandidates.slice(
-    pageOffsetInWindow,
-    pageOffsetInWindow + PAGE_SIZE,
-  );
+  const selectedCandidates = rankedMode
+    ? scoredCandidates.slice(pageOffsetInWindow, pageOffsetInWindow + PAGE_SIZE)
+    : scoredCandidates;
   const posts = [
     ...ownScheduled,
     ...selectedCandidates,
@@ -325,6 +343,7 @@ export async function GET(request: Request) {
     authenticated: Boolean(actorId),
     totalPosts: Number(totalPublicRow?.total ?? 0),
     recommendationVersion: "hybrid-v1",
+    recommendationMode: mode,
     artist: !admin && artist
       ? {
           stageName: artist.stageName,
