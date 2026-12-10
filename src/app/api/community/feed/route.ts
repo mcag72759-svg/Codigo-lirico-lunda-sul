@@ -12,7 +12,11 @@ import { resolveProfileType } from "@/lib/profile-types";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const url=new URL(request.url);
+  const requestedPage=Number(url.searchParams.get("page")??"0");
+  const page=Number.isSafeInteger(requestedPage)&&requestedPage>0?Math.min(requestedPage,10000):0;
+  const pageSize=20;
   const [artist, admin] = await Promise.all([getArtistSession(), getAdminSession()]);
   const actorId = artist?.applicationId ?? admin?.id;
   const cacheControl = actorId ? "private, no-store" : "public, s-maxage=15, stale-while-revalidate=45";
@@ -57,7 +61,7 @@ export async function GET() {
       ...(blockedIds.length ? [notInArray(communityPosts.authorId, blockedIds)] : []),
       eq(artistApplications.status, "approved"),
     ))
-    .orderBy(desc(communityPosts.createdAt)).limit(40);
+    .orderBy(desc(communityPosts.createdAt)).limit(pageSize).offset(page*pageSize);
 
   const [totalPublicRow] = await db.select({ total: count() }).from(communityPosts)
     .innerJoin(artistApplications, eq(communityPosts.authorId, artistApplications.id))
@@ -69,7 +73,7 @@ export async function GET() {
       eq(artistApplications.status, "approved"),
     ));
 
-  const ownScheduled = artist
+  const ownScheduled = artist&&page===0
     ? await db.select({
         id: communityPosts.id, authorId: communityPosts.authorId, title: communityPosts.title,
         contentType: communityPosts.contentType, body: communityPosts.body, mediaUrl: communityPosts.mediaUrl,
@@ -89,7 +93,7 @@ export async function GET() {
     : [];
 
   const posts = [...ownScheduled, ...approved.filter(post => !ownScheduled.some(p => p.id === post.id))]
-    .sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, 45);
+    .sort((a,b) => b.createdAt.getTime() - a.createdAt.getTime());
   const ids = posts.map(post => post.id);
   const base = {
     authenticated: Boolean(actorId),
@@ -97,7 +101,7 @@ export async function GET() {
     artist: artist ? { stageName: artist.stageName, applicationId: artist.applicationId, photoUrl: artist.photoUrl, profileType: resolveProfileType(artist.profileType, artist.accountType) } : null,
     admin: !artist && admin ? { displayName: admin.displayName, id: admin.id, role: admin.role } : null,
   };
-  if (!ids.length) return NextResponse.json({ ...base, posts: [] }, { headers: { "Cache-Control": cacheControl, "Vary": "Cookie" } });
+  if (!ids.length) return NextResponse.json({ ...base, posts: [], page, hasMore:false }, { headers: { "Cache-Control": cacheControl, "Vary": "Cookie" } });
 
   const [reactionCounts, commentCounts, viewCounts, myReactions, savedRows] = await Promise.all([
     db.select({ contentId: communityReactions.contentId, reaction: communityReactions.reaction, total: count() }).from(communityReactions)
@@ -131,6 +135,8 @@ export async function GET() {
 
   return NextResponse.json({
     ...base,
+    page,
+    hasMore: page*pageSize+approved.length < Number(totalPublicRow?.total??0),
     posts: posts.map(post => ({
       ...post,
       profileType: resolveProfileType(post.profileType, post.accountType),
