@@ -126,5 +126,12 @@ export function rankCommunityFeed<T extends FeedRankCandidate>(
     }
   }
 
-  return ranked.map(({ rankScore: _rankScore, ...candidate }) => candidate);
+  return ranked.map((candidate) => {
+    const { rankScore, ...rest } = candidate;
+    void rankScore;
+    return {
+      ...(rest as T),
+      recommendationReason: candidate.recommendationReason,
+    };
+  });
 }
