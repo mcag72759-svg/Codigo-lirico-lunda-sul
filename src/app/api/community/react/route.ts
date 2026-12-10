@@ -1,12 +1,11 @@
-import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { artistApplications, communityReactions } from "@/lib/db/schema";
+import { artistApplications, communityReactions, platformAdmins } from "@/lib/db/schema";
 import { getArtistSession } from "@/lib/security/artist-session";
 import { getAdminSession, requestOriginIsSame } from "@/lib/security/admin-session";
 import { canReadCommunityPost, hasCommunityBlock } from "@/lib/community/access";
-import { notifyArtist } from "@/lib/notifications";
+import { notifyReaction } from "@/lib/notifications";
 
 export const runtime = "nodejs";
 
@@ -14,7 +13,7 @@ export async function GET(request: Request) {
   const postId=new URL(request.url).searchParams.get("postId")?.trim().slice(0,80)??"";
   if(!postId)return NextResponse.json({error:"Publicação inválida."},{status:400});
   const [artist,admin]=await Promise.all([getArtistSession(),getAdminSession()]);
-  const viewerId=artist?.applicationId??admin?.id;
+  const viewerId=admin?.id??artist?.applicationId;
   const post=await canReadCommunityPost(postId,viewerId??undefined);
   if(!post)return NextResponse.json({error:"Esta publicação não está disponível."},{status:404});
   const rows=await db.select({
@@ -22,8 +21,10 @@ export async function GET(request: Request) {
     reaction:communityReactions.reaction,
     stageName:artistApplications.stageName,
     photoUrl:artistApplications.photoUrl,
+    adminName:platformAdmins.displayName,
   }).from(communityReactions)
     .leftJoin(artistApplications,eq(communityReactions.actorId,artistApplications.id))
+    .leftJoin(platformAdmins,eq(communityReactions.actorId,platformAdmins.id))
     .where(eq(communityReactions.contentId,postId))
     .orderBy(desc(communityReactions.createdAt))
     .limit(100);
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
     people:rows.map(row=>({
       actorId:row.actorId,
       reaction:row.reaction,
-      stageName:row.stageName??"Membro da comunidade",
+      stageName:row.stageName??row.adminName??"Membro da comunidade",
       photoUrl:row.photoUrl??"",
     })),
   });
@@ -40,7 +41,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   if (!requestOriginIsSame(request)) return NextResponse.json({ error: "Origem não permitida." }, { status: 403 });
   const [artist, admin] = await Promise.all([getArtistSession(), getAdminSession()]);
-  const actorId = artist?.applicationId ?? admin?.id ?? null;
+  const actorId = admin?.id ?? artist?.applicationId ?? null;
   if (!actorId) return NextResponse.json({ error: "Entra na tua conta para gostar de publicações." }, { status: 401 });
   let input: unknown;
   try { input = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
@@ -72,11 +73,16 @@ export async function POST(request: Request) {
   if (!existing && post.authorId && post.authorId !== actorId) {
     const [actorProfile] = await db.select({ stageName: artistApplications.stageName })
       .from(artistApplications).where(eq(artistApplications.id, actorId)).limit(1);
-    await notifyArtist(post.authorId, {
-      contentId: "reaction:" + randomUUID(),
-      type: "Nova reacção",
-      title: (actorProfile?.stageName || "Alguém") + " reagiu à tua publicação",
-      href: "/comunidade",
+    const [actorAdmin] = await db.select({ displayName: platformAdmins.displayName })
+      .from(platformAdmins).where(eq(platformAdmins.id, actorId)).limit(1);
+
+    await notifyReaction({
+      recipientId: post.authorId,
+      actorId,
+      actorName: actorProfile?.stageName ?? actorAdmin?.displayName ?? "Um membro",
+      contentId: postId,
+      contentTitle: post.title || "a tua publicação",
+      href: post.href,
     });
   }
   return NextResponse.json({ ok: true, active: true, reaction: kind });
