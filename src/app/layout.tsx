@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./experience.css";
 import AppShell from "@/components/app-shell";
 import MaintenanceGate from "@/components/maintenance-gate";
+import BootIndicator from "@/components/boot-indicator";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://codigo-lirico-lunda-sul.vercel.app"),
@@ -34,7 +36,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-AO">
-      <body><MaintenanceGate><AppShell />{children}</MaintenanceGate></body>
+      <body><BootIndicator /><MaintenanceGate><AppShell />{children}</MaintenanceGate></body>
     </html>
   );
 }
