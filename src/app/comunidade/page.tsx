@@ -79,7 +79,7 @@ export default function CommunityPage(){
   const [message,setMessage]=useState("");
   const [bookmarkBusyId,setBookmarkBusyId]=useState<string|null>(null);
   const [reactionPickerFor,setReactionPickerFor]=useState<string|null>(null);
-  const [reactionPickerPlacement,setReactionPickerPlacement]=useState<"top"|"bottom">("top");
+  const [reactionPickerPosition,setReactionPickerPosition]=useState({top:0,left:12});
   const [reactionListFor,setReactionListFor]=useState<string|null>(null);
   const [reactionPeople,setReactionPeople]=useState<ReactionPerson[]>([]);
   const [reactionListLoading,setReactionListLoading]=useState(false);
@@ -193,10 +193,13 @@ const visiblePosts=[...posts]
     }
   }
 
-  function startReactionPress(postId:string,buttonTop:number){
+  function startReactionPress(postId:string,rect:DOMRect){
     clearReactionPress();
     longPressHandled.current=false;
-    setReactionPickerPlacement(buttonTop<118?"bottom":"top");
+    const pickerWidth=Math.min(300,window.innerWidth-24);
+    const left=Math.max(12,Math.min(window.innerWidth-pickerWidth-12,rect.left+rect.width/2-pickerWidth/2));
+    const top=rect.top>=74?rect.top-58:rect.bottom+8;
+    setReactionPickerPosition({top,left});
     reactionPressTimer.current=window.setTimeout(()=>{
       longPressHandled.current=true;
       setReactionPickerFor(postId);
@@ -333,6 +336,7 @@ const visiblePosts=[...posts]
       setPosts(items=>items.map(post=>post.id===postId?{...post,myReaction:data.reaction??null}:post));
       await refresh();
     }catch(error){
+      setPosts(items=>items.map(post=>post.id===postId?{...post,myReaction:current.myReaction,reactionCount:current.reactionCount}:post));
       await refresh().catch(()=>{});
       setMessage(error instanceof Error?error.message:"A reacção falhou.");
     }
@@ -573,13 +577,13 @@ const visiblePosts=[...posts]
             {post.status==="approved"&&<div className="community-post-actions social-post-actions">
               <div className="social-reaction-picker" role="group" aria-label="Reagir à publicação">
                 <button className={"reaction-button reaction-primary"+(post.myReaction?" is-active":"")} type="button" aria-label={post.myReaction?reactionOptions.find(option=>option.value===post.myReaction)?.label??"Reagiste":"Gostei"} aria-pressed={Boolean(post.myReaction)}
-                  onPointerDown={event=>startReactionPress(post.id,event.currentTarget.getBoundingClientRect().top)}
+                  onPointerDown={event=>startReactionPress(post.id,event.currentTarget.getBoundingClientRect())}
                   onPointerUp={clearReactionPress} onPointerLeave={clearReactionPress} onPointerCancel={clearReactionPress}
                   onClick={()=>{if(longPressHandled.current){longPressHandled.current=false;return;}void react(post.id,"like");}}
                   onContextMenu={event=>event.preventDefault()} disabled={busy}>
                   <span className="reaction-emoji" aria-hidden="true">{reactionOptions.find(option=>option.value===post.myReaction)?.emoji??"👍"}</span>
                 </button>
-                {reactionPickerFor===post.id&&<div className={"reaction-menu"+(reactionPickerPlacement==="bottom"?" is-below":"")} role="group" aria-label="Escolher reacção">{reactionOptions.map(option=><button key={option.value} type="button" title={option.label} aria-label={option.label} onClick={()=>{void react(post.id,option.value);setReactionPickerFor(null);}}>{option.emoji}</button>)}</div>}
+                {reactionPickerFor===post.id&&<div className="reaction-menu" style={{top:reactionPickerPosition.top,left:reactionPickerPosition.left}} role="group" aria-label="Escolher reacção">{reactionOptions.map(option=><button key={option.value} type="button" title={option.label} aria-label={option.label} onClick={()=>{void react(post.id,option.value);setReactionPickerFor(null);}}>{option.emoji}</button>)}</div>}
               </div>
               <button className="social-comment-action" type="button" onClick={()=>toggleComments(post.id)} aria-label="Comentar" aria-expanded={Boolean(expanded[post.id])}><span aria-hidden="true">▢</span></button>
               <button className="social-share-action" type="button" onClick={()=>void sharePost(post)} aria-label="Partilhar"><span aria-hidden="true">↗</span></button>
