@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const [artist, admin] = await Promise.all([getArtistSession(), getAdminSession()]);
-  const recipientId = artist?.applicationId ?? admin?.id;
+  const recipientId = admin?.id ?? artist?.applicationId;
   if (!recipientId) return NextResponse.json({ error: "Inicia sessão para consultar as notificações." }, { status: 401 });
   const items = await db.select({
     id: artistNotifications.id,
@@ -30,7 +30,7 @@ export async function GET() {
 export async function PATCH(request: Request) {
   if (!requestOriginIsSame(request)) return NextResponse.json({ error: "Origem do pedido não permitida." }, { status: 403 });
   const [artist, admin] = await Promise.all([getArtistSession(), getAdminSession()]);
-  const recipientId = artist?.applicationId ?? admin?.id;
+  const recipientId = admin?.id ?? artist?.applicationId;
   if (!recipientId) return NextResponse.json({ error: "Inicia sessão para gerir as notificações." }, { status: 401 });
   let input: unknown;
   try { input = await request.json(); } catch { return NextResponse.json({ error: "Pedido inválido." }, { status: 400 }); }
