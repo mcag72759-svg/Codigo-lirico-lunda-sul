@@ -2043,3 +2043,8 @@ body:has(.social-network-page) .cl-main-nav{display:none}
 .social-audio-play{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px;border:1px solid #686868;border-radius:50%;background:#292929;color:#f0f0f0;font-size:17px}
 .social-audio-play:focus-visible{outline:2px solid #c0c0c0;outline-offset:3px}
 .social-audio-cover audio{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+
+.social-load-more{display:flex;justify-content:center;padding:14px 0 24px}
+.social-load-more button{min-width:min(100%,280px);min-height:48px;padding:0 18px;border:1px solid #3a3a3a;border-radius:12px;background:#1a1a1a;color:#e5e5e5;font-size:12px;font-weight:700}
+.social-load-more button:disabled{opacity:.65}
