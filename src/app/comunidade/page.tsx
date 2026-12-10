@@ -18,6 +18,7 @@ type Post={
   scheduledAt:string|null;visibility:string;status:string;createdAt:string;
   author:string;municipality:string;genre:string;photoUrl:string;profileType:string;
   reactionCount:number;reactionSummary:{reaction:string;count:number}[];commentCount:number;viewCount:number;myReaction:string|null;isMine:boolean;isFollowing:boolean;isSaved:boolean;
+  recommendationReason?:string|null;
 };
 type Comment={id:string;body:string;createdAt:string;authorId:string;author:string;photoUrl:string};
 type ReactionPerson={actorId:string;reaction:string;stageName:string;photoUrl:string};
@@ -131,7 +132,7 @@ export default function CommunityPage(){
   const reactionPressTimer=useRef<number|null>(null);
   const longPressHandled=useRef(false);
   const composerHashtags=extractHashtags(postTitle+" "+body);
-  const [feedOrder,setFeedOrder]=useState<"recent"|"popular"|"following">("recent");
+  const [feedOrder,setFeedOrder]=useState<"for-you"|"recent"|"popular"|"following">("for-you");
 
   const refresh=useCallback(async()=>{
     const response=await fetch("/api/community/feed",{credentials:"same-origin",cache:"no-store"});
@@ -162,7 +163,9 @@ const visiblePosts=[...posts]
     .filter(post=>feedOrder!=="following"||post.isFollowing||post.isMine)
     .sort((a,b)=>feedOrder==="popular"
       ? (b.reactionCount*2+b.commentCount*3+b.viewCount)-(a.reactionCount*2+a.commentCount*3+a.viewCount)
-      : b.createdAt.localeCompare(a.createdAt));
+      : feedOrder==="recent"
+        ? b.createdAt.localeCompare(a.createdAt)
+        : 0);
 
   const updatePostViews=useCallback((id:string,total:number)=>{
     setPosts(current=>current.map(post=>post.id===id?{...post,viewCount:total}:post));
@@ -294,10 +297,26 @@ const visiblePosts=[...posts]
     setPostMenuFor(null);
   }
 
-  function hidePost(postId:string){
-    setPosts(items=>items.filter(post=>post.id!==postId));
+  async function hidePost(postId:string){
     setPostMenuFor(null);
-    setMessage("Publicação ocultada neste feed.");
+    try{
+      if(artist||adminViewer){
+        const response=await fetch("/api/community/feedback",{
+          method:"POST",
+          credentials:"same-origin",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({postId,feedback:"hide"}),
+        });
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.error??"Não foi possível guardar esta preferência.");
+      }
+      setPosts(items=>items.filter(post=>post.id!==postId));
+      setMessage(artist||adminViewer
+        ?"Publicação ocultada. As próximas sugestões vão evitar este conteúdo."
+        :"Publicação ocultada neste feed.");
+    }catch(error){
+      setMessage(error instanceof Error?error.message:"Não foi possível ocultar a publicação.");
+    }
   }
 
   function beginEditPost(post:Post){
@@ -565,6 +584,7 @@ const visiblePosts=[...posts]
 
         <section className="community-feed social-feed">
           <div className="community-feed-heading social-feed-heading"><h2>Publicações</h2><div className="community-feed-sort" aria-label="Ordenar publicações">
+            <button type="button" className={feedOrder==="for-you"?"active":""} aria-pressed={feedOrder==="for-you"} onClick={()=>setFeedOrder("for-you")}>Para ti</button>
             <button type="button" className={feedOrder==="recent"?"active":""} aria-pressed={feedOrder==="recent"} onClick={()=>setFeedOrder("recent")}>Recentes</button>
             <button type="button" className={feedOrder==="popular"?"active":""} aria-pressed={feedOrder==="popular"} onClick={()=>setFeedOrder("popular")}>Populares</button>
             <button type="button" className={feedOrder==="following"?"active":""} aria-pressed={feedOrder==="following"} onClick={()=>setFeedOrder("following")}>A seguir</button>
@@ -588,7 +608,7 @@ const visiblePosts=[...posts]
                     <button type="button" role="menuitem" onClick={()=>void copyPostLink(post)}><span aria-hidden="true">⧉</span>Copiar ligação</button>
                     {post.mediaUrl&&<a role="menuitem" href={getPublicDownloadUrl(post.mediaUrl)} download onClick={()=>setPostMenuFor(null)}><span aria-hidden="true">↓</span>Descarregar anexo</a>}
                     {!post.isMine&&<button type="button" role="menuitem" onClick={()=>{void report(post.id);setPostMenuFor(null);}}><span aria-hidden="true">⚑</span>Denunciar</button>}
-                    <button type="button" role="menuitem" onClick={()=>hidePost(post.id)}><span aria-hidden="true">◉</span>Ocultar</button>
+                    <button type="button" role="menuitem" onClick={()=>{void hidePost(post.id);}}><span aria-hidden="true">◉</span>Ocultar</button>
                     {post.isMine&&<>
                       <div className="social-post-menu-separator" role="separator"/>
                       <button type="button" role="menuitem" onClick={()=>beginEditPost(post)}><span aria-hidden="true">✎</span>Editar publicação</button>
@@ -606,6 +626,7 @@ const visiblePosts=[...posts]
               </div>}
             </div>
             <div className="community-content-label">{categoryLabels[post.contentType]??post.contentType}</div>
+            {feedOrder==="for-you"&&post.recommendationReason&&<div className="community-recommendation-note" title="Sugestão ordenada por interesses, seguimentos, actualidade e variedade">✦ {post.recommendationReason}</div>}
             {post.mediaUrl&&post.mediaType.startsWith("image/")&&<Image className="community-post-image" src={post.mediaUrl} alt={"Imagem partilhada por "+post.author} width={1200} height={900} sizes="(max-width: 760px) 100vw, 760px" unoptimized={!post.mediaUrl.includes("blob.vercel-storage.com")}/>}
             {post.mediaUrl&&post.mediaType.startsWith("video/")&&<video className="community-post-video" src={post.mediaUrl} controls playsInline preload="metadata"/>}
             {post.mediaUrl&&post.mediaType.startsWith("audio/")&&<AudioPostPlayer src={post.mediaUrl} title={post.title} author={post.author}/>}
