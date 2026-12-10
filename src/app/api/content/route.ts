@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const now = new Date();
   const [artist, admin] = await Promise.all([getArtistSession(), getAdminSession()]);
-  const actorId = artist?.applicationId ?? admin?.id ?? null;
+  const actorId = admin?.id ?? artist?.applicationId ?? null;
 
   const [legacy, current, artistUploads, community, approvedArtists] = await Promise.all([
     db.select({
