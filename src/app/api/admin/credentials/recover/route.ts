@@ -1,5 +1,5 @@
 import { createHash, randomBytes, scryptSync } from "node:crypto";
-import { and, count, eq, gt } from "drizzle-orm";
+import { and, count, eq, gt, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {
@@ -11,17 +11,12 @@ import {
 } from "@/lib/db/schema";
 import { ADMIN_SESSION_COOKIE, requestOriginIsSame } from "@/lib/security/admin-session";
 import { verifyAdminAccessCode } from "@/lib/security/admin-access-code";
+import { requestIdentityHash, requestIpHash } from "@/lib/security/request-ip";
 
 export const runtime = "nodejs";
 
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 8;
-
-function getIpHash(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = request.headers.get("x-real-ip")?.trim() || forwarded || "unknown";
-  return createHash("sha256").update(ip).digest("hex");
-}
 
 export async function POST(request: Request) {
   if (!requestOriginIsSame(request)) {
@@ -47,13 +42,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Confirma o e-mail, o código de recuperação e uma nova palavra-passe com pelo menos 12 caracteres." }, { status: 400 });
   }
 
-  const ipHash = getIpHash(request);
+  const rateKeys = [requestIpHash(request), requestIdentityHash("admin-recovery:" + email)];
   const windowStart = new Date(Date.now() - WINDOW_MS);
-  const [attempts] = await db.select({ total: count() })
+  const attempts = await db.select({ key: platformAdminLoginAttempts.ipHash, total: count() })
     .from(platformAdminLoginAttempts)
-    .where(and(eq(platformAdminLoginAttempts.ipHash, ipHash), gt(platformAdminLoginAttempts.attemptedAt, windowStart)));
+    .where(and(inArray(platformAdminLoginAttempts.ipHash, rateKeys), gt(platformAdminLoginAttempts.attemptedAt, windowStart)))
+    .groupBy(platformAdminLoginAttempts.ipHash);
 
-  if (Number(attempts?.total ?? 0) >= MAX_ATTEMPTS) {
+  if (attempts.some((row) => Number(row.total) >= MAX_ATTEMPTS)) {
     return NextResponse.json({ error: "Demasiadas tentativas. Aguarda 15 minutos antes de tentar novamente." }, { status: 429 });
   }
 
@@ -70,12 +66,12 @@ export async function POST(request: Request) {
   const recoveryValid = await verifyAdminAccessCode(recoveryCode);
 
   if (!identityValid || !recoveryValid) {
-    await db.insert(platformAdminLoginAttempts).values({ ipHash, attemptedAt: new Date() });
+    await db.insert(platformAdminLoginAttempts).values(rateKeys.map((ipHash) => ({ ipHash, attemptedAt: new Date() })));
     return NextResponse.json({ error: "Não foi possível validar a recuperação. Confirma os dados e tenta novamente." }, { status: 401 });
   }
 
   const salt = randomBytes(16).toString("hex");
-  const passwordHash = scryptSync(newPassword, salt, 64).toString("hex");
+  const passwordHash = scryptSync(newPassword, salt, 64, { maxmem: 128 * 1024 * 1024 }).toString("hex");
   const now = new Date();
 
   await db.update(platformAdmins)
@@ -93,7 +89,7 @@ export async function POST(request: Request) {
   });
 
   await db.delete(platformAdminSessions).where(eq(platformAdminSessions.adminId, "root"));
-  await db.delete(platformAdminLoginAttempts).where(eq(platformAdminLoginAttempts.ipHash, ipHash));
+  await db.delete(platformAdminLoginAttempts).where(inArray(platformAdminLoginAttempts.ipHash, rateKeys));
   await db.insert(platformAuditLog).values({
     actorAdminId: "root",
     action: "admin.password.recovered",
