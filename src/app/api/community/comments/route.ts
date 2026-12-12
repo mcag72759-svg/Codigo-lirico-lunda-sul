@@ -7,6 +7,7 @@ import { getArtistSession } from "@/lib/security/artist-session";
 import { getAdminSession, requestOriginIsSame } from "@/lib/security/admin-session";
 import { canReadCommunityPost, hasCommunityBlock } from "@/lib/community/access";
 import { notifyArtist } from "@/lib/notifications";
+import { rankVozPrata } from "@/lib/recommendations/social-engine";
 
 export const runtime = "nodejs";
 
