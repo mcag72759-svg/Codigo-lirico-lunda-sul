@@ -98,6 +98,7 @@ export default function AppShell() {
       window.matchMedia("(display-mode: standalone)").matches ||
       (navigator as unknown as { standalone?: boolean }).standalone;
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- detecta o modo de instalação do navegador apenas no cliente.
     setIsIos(Boolean(ios && !standalone));
 
     let dismissed = false;
