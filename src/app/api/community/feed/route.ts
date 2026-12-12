@@ -11,12 +11,14 @@ import {
   communityPosts,
   communityPostViews,
   communityReactions,
+  artistWarnings,
 } from "@/lib/db/schema";
 import { getArtistSession } from "@/lib/security/artist-session";
 import { getAdminSession } from "@/lib/security/admin-session";
 import { resolveProfileType } from "@/lib/profile-types";
 import { extractHashtags, normalizeHashtag } from "@/lib/hashtags";
 import { rankCommunityFeed } from "@/lib/recommendations/rank-feed";
+import { calcularCoracaoPrata } from "@/lib/recommendations/social-engine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -125,6 +127,11 @@ export async function GET(request: Request) {
       photoUrl: artistApplications.photoUrl,
       accountType: artistApplications.accountType,
       profileType: artistApplications.profileType,
+      authorCreatedAt: artistApplications.createdAt,
+      authorHeadline: artistApplications.headline,
+      authorBio: artistApplications.bio,
+      authorLink: artistApplications.link,
+      authorCover: artistApplications.coverPhotoUrl,
     }).from(communityPosts)
       .innerJoin(artistApplications, eq(communityPosts.authorId, artistApplications.id))
       .where(eligibility)
@@ -236,6 +243,53 @@ export async function GET(request: Request) {
   const myReactionByPost = new Map(myReactions.map((row) => [row.contentId, row.reaction]));
   const saved = new Set(savedRows.map((row) => row.postId));
 
+  // Confiança interna calculada em lote para não consultar a base uma vez por publicação.
+  const authorIds = [...new Set(candidateRows.map((post) => post.authorId))];
+  const trustByAuthor = new Map<string, number>();
+  if (authorIds.length) {
+    const warningSince = new Date(now.getTime() - 180 * 86_400_000);
+    const consistencySince = new Date(now.getTime() - 30 * 86_400_000);
+    const [warnings, recentPosts] = await Promise.all([
+      db.select({ artistId: artistWarnings.artistId, total: count() })
+        .from(artistWarnings)
+        .where(and(inArray(artistWarnings.artistId, authorIds), gt(artistWarnings.createdAt, warningSince)))
+        .groupBy(artistWarnings.artistId),
+      db.select({ authorId: communityPosts.authorId, total: count() })
+        .from(communityPosts)
+        .where(and(
+          inArray(communityPosts.authorId, authorIds),
+          eq(communityPosts.status, "approved"),
+          gt(communityPosts.createdAt, consistencySince),
+        ))
+        .groupBy(communityPosts.authorId),
+    ]);
+    const warningCount = new Map(warnings.map((row) => [row.artistId, Number(row.total)]));
+    const postCount = new Map(recentPosts.map((row) => [row.authorId, Number(row.total)]));
+    const perAuthor = new Map<string, { actions: number; views: number; profile: typeof candidateRows[number] }>();
+    for (const post of candidateRows) {
+      const current = perAuthor.get(post.authorId) ?? { actions: 0, views: 0, profile: post };
+      current.actions += (reactionTotalByPost.get(post.id) ?? 0) + (commentTotalByPost.get(post.id) ?? 0);
+      current.views += viewTotalByPost.get(post.id) ?? 0;
+      perAuthor.set(post.authorId, current);
+    }
+    for (const [authorId, values] of perAuthor) {
+      const p = values.profile;
+      const completenessFields = [p.authorHeadline, p.authorBio, p.genre, p.municipality, p.photoUrl, p.authorLink, p.authorCover];
+      const completeness = completenessFields.filter((value) => typeof value === "string" && value.trim().length > 0).length / completenessFields.length;
+      const ageDays = Math.max(0, (now.getTime() - p.authorCreatedAt.getTime()) / 86_400_000);
+      const engagementRate = values.actions / Math.max(20, values.views);
+      const trust = calcularCoracaoPrata({
+        accountAgeDays: ageDays,
+        profileCompleteness: completeness,
+        consistency: Math.min(1, (postCount.get(authorId) ?? 0) / 8),
+        positiveInteractionRate: Math.min(1, engagementRate),
+        confirmedReports: 0,
+        recentWarnings: warningCount.get(authorId) ?? 0,
+      });
+      trustByAuthor.set(authorId, trust.multiplier);
+    }
+  }
+
   // Build a compact interest profile from explicit actions made by this account.
   // It stores no device fingerprint, contacts, precise location or sensitive traits.
   let topicSignals: { topic: string; weight: number }[] = [];
@@ -328,6 +382,7 @@ export async function GET(request: Request) {
         commentCount: commentTotalByPost.get(post.id) ?? 0,
         viewCount: viewTotalByPost.get(post.id) ?? 0,
         isFollowed: followedSet.has(post.authorId),
+        trustMultiplier: trustByAuthor.get(post.authorId),
       })), mode === "for-you" ? topicSignals : [], now)
     : candidateRows.map((post) => ({ ...post, recommendationReason: null }));
 
@@ -341,7 +396,7 @@ export async function GET(request: Request) {
   const base = {
     authenticated: Boolean(actorId),
     totalPosts: Number(totalPublicRow?.total ?? 0),
-    recommendationVersion: "hybrid-v1",
+    recommendationVersion: "social-12-v1",
     recommendationMode: mode,
     artist: !admin && artist
       ? {
