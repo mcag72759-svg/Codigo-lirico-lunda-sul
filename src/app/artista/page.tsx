@@ -63,6 +63,7 @@ export default function ArtistStudioPage(){
 
   useEffect(()=>{
     const requested=new URLSearchParams(window.location.search).get("tab");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- aplica o separador pedido na URL apenas na montagem.
     if(requested==="profile"||requested==="overview"||requested==="publish"||requested==="analytics")setTab(requested);
   },[]);
 
@@ -75,7 +76,6 @@ export default function ArtistStudioPage(){
         try{await loadAnalytics();}catch(error){if(active)setMessage(error instanceof Error?error.message:"Erro ao carregar o estúdio.");}
       }).catch(()=> {
         if (active) {
-          // eslint-disable-next-line react-hooks/set-state-in-effect -- apresenta o resultado da verificação assíncrona de sessão.
           setMessage("Não foi possível verificar a sessão.");
         }
       });
