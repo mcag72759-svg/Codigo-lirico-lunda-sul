@@ -76,6 +76,7 @@ export default function SearchExperience({ initialQuery }: { initialQuery: strin
   useEffect(() => {
     const term = query.trim();
     if (term.length < 2) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- limpa resultados antigos quando a pesquisa deixa de ter um termo válido.
       setResults(emptyResults);
       setTagResults(null);
       setLoaded(true);
