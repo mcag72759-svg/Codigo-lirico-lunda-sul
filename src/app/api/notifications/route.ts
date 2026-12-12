@@ -5,6 +5,7 @@ import { artistNotifications } from "@/lib/db/schema";
 import { getArtistSession } from "@/lib/security/artist-session";
 import { getAdminSession } from "@/lib/security/admin-session";
 import { requestOriginIsSame } from "@/lib/security/admin-session";
+import { rankSinoPrata } from "@/lib/recommendations/social-engine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export async function GET() {
   if (!recipientId) return NextResponse.json({ error: "Inicia sessão para consultar as notificações." }, { status: 401 });
   const items = await db.select({
     id: artistNotifications.id,
+    kind: artistNotifications.kind,
     title: artistNotifications.title,
     body: artistNotifications.body,
     href: artistNotifications.href,
@@ -24,7 +26,7 @@ export async function GET() {
     .where(eq(artistNotifications.recipientId, recipientId))
     .orderBy(desc(artistNotifications.createdAt)).limit(60);
   const unread = items.filter((item) => !item.readAt).length;
-  return NextResponse.json({ items, unread });
+  return NextResponse.json({ items: rankSinoPrata(items), unread });
 }
 
 export async function PATCH(request: Request) {
