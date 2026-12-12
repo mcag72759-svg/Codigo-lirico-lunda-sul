@@ -1,5 +1,5 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-import { and, count, eq, gt, lte } from "drizzle-orm";
+import { and, count, eq, gt, inArray, lte } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {
@@ -10,18 +10,13 @@ import {
 } from "@/lib/db/schema";
 import { ADMIN_SESSION_COOKIE } from "@/lib/security/admin-session";
 import { verifyAdminAccessCode } from "@/lib/security/admin-access-code";
+import { requestIdentityHash, requestIpHash } from "@/lib/security/request-ip";
 
 export const runtime = "nodejs";
 
 const SESSION_SECONDS = 60 * 60 * 24 * 7;
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 8;
-
-function getIpHash(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = request.headers.get("x-real-ip")?.trim() || forwarded || "unknown";
-  return createHash("sha256").update(ip).digest("hex");
-}
 
 function safeEqualText(left: string, right: string): boolean {
   const a = Buffer.from(left, "utf8");
@@ -31,7 +26,7 @@ function safeEqualText(left: string, right: string): boolean {
 
 function verifyStoredPassword(password: string, salt: string, expectedHex: string): boolean {
   if (!/^[a-f0-9]{32}$/i.test(salt) || !/^[a-f0-9]{128}$/i.test(expectedHex)) return false;
-  const actual = scryptSync(password, salt, 64);
+  const actual = scryptSync(password, salt, 64, { maxmem: 128 * 1024 * 1024 });
   const expected = Buffer.from(expectedHex, "hex");
   return expected.length === actual.length && timingSafeEqual(actual, expected);
 }
@@ -72,14 +67,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Credenciais inválidas." }, { status: 400 });
   }
 
-  const ipHash = getIpHash(request);
+  const rateKeys = [requestIpHash(request), requestIdentityHash("admin:" + email)];
   const windowStart = new Date(Date.now() - WINDOW_MS);
-  const [attempts] = await db
-    .select({ total: count() })
+  const attempts = await db
+    .select({ key: platformAdminLoginAttempts.ipHash, total: count() })
     .from(platformAdminLoginAttempts)
-    .where(and(eq(platformAdminLoginAttempts.ipHash, ipHash), gt(platformAdminLoginAttempts.attemptedAt, windowStart)));
+    .where(and(inArray(platformAdminLoginAttempts.ipHash, rateKeys), gt(platformAdminLoginAttempts.attemptedAt, windowStart)))
+    .groupBy(platformAdminLoginAttempts.ipHash);
 
-  if (Number(attempts?.total ?? 0) >= MAX_ATTEMPTS) {
+  if (attempts.some((row) => Number(row.total) >= MAX_ATTEMPTS)) {
     return NextResponse.json(
       { error: "Demasiadas tentativas. Aguarda 15 minutos antes de tentar novamente." },
       { status: 429 },
@@ -119,11 +115,11 @@ export async function POST(request: Request) {
   const accessCodeValid = admin?.id !== "root" || await verifyAdminAccessCode(accessCode);
   const valid = !!admin && admin.active && accessCodeValid && passwordValid;
   if (!valid || !admin) {
-    await db.insert(platformAdminLoginAttempts).values({ ipHash, attemptedAt: new Date() });
+    await db.insert(platformAdminLoginAttempts).values(rateKeys.map((ipHash) => ({ ipHash, attemptedAt: new Date() })));
     return NextResponse.json({ error: "E-mail ou palavra-passe incorrectos." }, { status: 401 });
   }
 
-  await db.delete(platformAdminLoginAttempts).where(eq(platformAdminLoginAttempts.ipHash, ipHash));
+  await db.delete(platformAdminLoginAttempts).where(inArray(platformAdminLoginAttempts.ipHash, rateKeys));
   const sessionNow = new Date();
   await db.delete(platformAdminSessions).where(lte(platformAdminSessions.expiresAt, sessionNow));
   await db.delete(platformAdminLoginAttempts).where(lte(platformAdminLoginAttempts.attemptedAt, new Date(sessionNow.getTime() - 24 * 60 * 60 * 1000)));
