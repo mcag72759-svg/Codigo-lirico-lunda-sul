@@ -73,7 +73,12 @@ export default function ArtistStudioPage(){
         if(!active||!data.authenticated)return;
         setArtist(data.artist);
         try{await loadAnalytics();}catch(error){if(active)setMessage(error instanceof Error?error.message:"Erro ao carregar o estúdio.");}
-      }).catch(()=>{if(active)setMessage("Não foi possível verificar a sessão.");});
+      }).catch(()=> {
+        if (active) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect -- apresenta o resultado da verificação assíncrona de sessão.
+          setMessage("Não foi possível verificar a sessão.");
+        }
+      });
     return()=>{active=false;};
   },[loadAnalytics]);
 
