@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { artistApplications, communityComments, communityPosts, communityReports } from "@/lib/db/schema";
 import { getArtistSession } from "@/lib/security/artist-session";
 import { requestOriginIsSame } from "@/lib/security/admin-session";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { canReadCommunityPost } from "@/lib/community/access";
 
 export const runtime = "nodejs";
