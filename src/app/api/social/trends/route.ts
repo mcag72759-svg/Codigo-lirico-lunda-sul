@@ -65,7 +65,7 @@ export async function GET() {
     views: viewCounts.get(post.id) ?? 0,
     region: post.region,
     genre: post.genre,
-  }), now).slice(0, 12);
+  })), now).slice(0, 12);
 
   const hotPosts = posts.map((post) => ({
     id: post.id,
