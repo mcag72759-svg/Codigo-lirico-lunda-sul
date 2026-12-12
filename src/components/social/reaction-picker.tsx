@@ -8,6 +8,7 @@ export const REACTIONS = [
   { value: "haha", label: "Haha", emoji: "😆" },
   { value: "wow", label: "Uau", emoji: "😮" },
   { value: "sad", label: "Triste", emoji: "😢" },
+  { value: "angry", label: "Irritado", emoji: "😠" },
 ] as const;
 export type ReactionKind = typeof REACTIONS[number]["value"];
 export type Anchor = { top: number; bottom: number; left: number };
