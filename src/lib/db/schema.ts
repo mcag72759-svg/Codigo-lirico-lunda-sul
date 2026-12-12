@@ -3,6 +3,7 @@ import {
   bigserial,
   bigint,
   boolean,
+  check,
   date,
   index,
   integer,
@@ -99,6 +100,7 @@ export const artistSessions = pgTable("artist_sessions", {
 }, (table) => ({
   tokenHashUnique: uniqueIndex("artist_sessions_token_hash_key").on(table.tokenHash),
   expiryIdx: index("artist_sessions_expiry_idx").on(table.expiresAt),
+  accountIdx: index("artist_sessions_account_id_idx").on(table.accountId),
 }));
 
 export const artistAuthAttempts = pgTable("artist_auth_attempts", {
@@ -350,6 +352,7 @@ export const communityComments = pgTable("community_comments", {
   createdAt: timestamptz("created_at").notNull(),
 }, (table) => ({
   postCreatedIdx: index("community_comments_post_created_idx").on(table.postId, table.createdAt),
+  authorCreatedIdx: index("community_comments_author_created_idx").on(table.authorId, table.createdAt.desc()),
 }));
 
 export const communityReactions = pgTable("community_reactions", {
@@ -361,6 +364,7 @@ export const communityReactions = pgTable("community_reactions", {
 }, (table) => ({
   actorContentUnique: uniqueIndex("community_reactions_actor_id_content_id_key").on(table.actorId, table.contentId),
   contentIdx: index("idx_community_reactions_content").on(table.contentId),
+  reactionAllowed: check("community_reactions_reaction_check", sql`${table.reaction} IN ('like','love','support','care','haha','wow','sad','angry')`),
 }));
 
 export const communityBlocks = pgTable("community_blocks", {
@@ -368,7 +372,7 @@ export const communityBlocks = pgTable("community_blocks", {
   blockedId: text("blocked_id").notNull(),
   createdAt: timestamptz("created_at").notNull(),
 }, (table) => ({
-  pairUnique: uniqueIndex("community_blocks_pkey").on(table.blockerId, table.blockedId),
+  pairPrimary: primaryKey({ columns: [table.blockerId, table.blockedId], name: "community_blocks_pkey" }),
 }));
 
 export const communityReports = pgTable("community_reports", {
