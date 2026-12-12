@@ -4,10 +4,12 @@ set -eu
 # Preserve this installer while replacing the stale repository snapshot.
 cp "$0" /tmp/clls-deploy-install.sh
 
-# Rebuild the exact source tree in an isolated directory first.
 archive=/tmp/clls-source.tar.gz
 work=/tmp/clls-clean-source
+rm -rf "$work"
 mkdir -p "$work"
+
+# Reassemble and validate the source archive before touching the checkout.
 cat transfer/source-00.b64 transfer/source-01.b64 transfer/source-02.b64 transfer/source-03.b64 transfer/source-04.b64 transfer05fix/part-*.b64 transfer/source-06.b64 transfer/source-07.b64 transfer/source-08.b64 transfer/source-09.b64 transfer10fix/part-*.b64 | base64 -d > "$archive"
 tar -tzf "$archive" >/dev/null
 tar -xzf "$archive" -C "$work"
@@ -16,5 +18,9 @@ tar -xzf "$archive" -C "$work"
 find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
 cp -a "$work"/. .
 
-# Install exactly the lockfile-declared dependency graph from the reconstructed ZIP.
-npm ci --no-audit --no-fund
+# Prefer the supplied lockfile; fall back only if the transfer archive omitted it.
+if [ -f package-lock.json ]; then
+  npm ci --no-audit --no-fund
+else
+  npm install --no-audit --no-fund
+fi
