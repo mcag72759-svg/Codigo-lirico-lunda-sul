@@ -12,10 +12,7 @@ export default function MaintenanceGate({ children }: { children: ReactNode }) {
   const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
 
   useEffect(() => {
-    if (isAdmin) {
-      setStatus({ maintenance: false, message: "" });
-      return;
-    }
+    if (isAdmin) return;
     let active = true;
     fetch("/api/site-status", { cache: "no-store" })
       .then((response) => response.json())
