@@ -95,7 +95,6 @@ export async function POST(request: Request) {
     : profileType === "professional" ? "produtor-cultural"
       : "musico";
   const accountType = profileType === "member" ? "membro" : (roleTypes[0] || defaultRole);
-  const hasCreativeProfile = profileType !== "member";
   const defaultName = profileType === "member" ? "Membro"
     : profileType === "organization" ? "Organização"
       : profileType === "professional" ? "Profissional"
