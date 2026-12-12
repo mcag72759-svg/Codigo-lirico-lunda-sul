@@ -60,8 +60,8 @@ export async function POST(request: Request) {
     .from(communityReactions)
     .where(and(eq(communityReactions.actorId, actorId), eq(communityReactions.contentId, postId)))
     .limit(1);
-  if (existing?.reaction === kind) {
-    await db.delete(communityReactions).where(eq(communityReactions.id, existing.id));
+  if (kind === null || existing?.reaction === kind) {
+    if (existing) await db.delete(communityReactions).where(eq(communityReactions.id, existing.id));
     return NextResponse.json({ ok: true, active: false, reaction: null });
   }
   await db.insert(communityReactions).values({
