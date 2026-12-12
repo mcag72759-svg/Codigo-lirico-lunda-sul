@@ -14,11 +14,28 @@ cat transfer/source-00.b64 transfer/source-01.b64 transfer/source-02.b64 transfe
 tar -tzf "$archive" >/dev/null
 tar -xzf "$archive" -C "$work"
 
-# Remove every stale file from the old branch but retain Git's checkout metadata.
-find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
-cp -a "$work"/. .
+# Use the actual project root regardless of whether the archive has one wrapper directory.
+source_root="$work"
+if [ ! -f "$source_root/package.json" ]; then
+  package_path=$(find "$work" -mindepth 2 -maxdepth 4 -type f -name package.json -print -quit)
+  if [ -z "$package_path" ]; then
+    echo "ERROR: package.json not found in verified source archive"
+    find "$work" -maxdepth 4 -type f -print | head -100
+    exit 1
+  fi
+  source_root=$(dirname "$package_path")
+fi
 
-# Prefer the supplied lockfile; fall back only if the transfer archive omitted it.
+# Remove stale files from the old branch but retain Git's checkout metadata.
+find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
+cp -a "$source_root"/. .
+
+echo "Release source root: $source_root"
+echo "Release file count: $(find . -type f ! -path './.git/*' | wc -l)"
+echo "Test files found: $(find tests -type f \( -name '*.test.ts' -o -name '*.spec.ts' \) 2>/dev/null | wc -l)"
+find tests -maxdepth 2 -type f 2>/dev/null | sort || true
+
+# Prefer the supplied lockfile; fall back only if the archive omitted it.
 if [ -f package-lock.json ]; then
   npm ci --no-audit --no-fund
 else
