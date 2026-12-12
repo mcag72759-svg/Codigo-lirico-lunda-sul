@@ -51,6 +51,7 @@ export default function CommunityModerationPage() {
 
   useEffect(() => {
     let active = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carrega dados remotos da sessão administrativa após a montagem.
     load().catch((error) => {
       if (active) setMessage(error instanceof Error ? error.message : "Acesso não autorizado.");
     }).finally(() => {
