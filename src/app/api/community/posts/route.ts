@@ -117,9 +117,12 @@ export async function POST(request: Request) {
   return NextResponse.json({
     ok: true,
     id: post.id,
-    status: "approved",
+    status: publicationStatus,
     scheduledAt,
-    message: scheduledAt ? "Publicação agendada. Será exibida automaticamente na data escolhida." : "Publicação publicada imediatamente. A equipa acompanha o conteúdo e pode agir em caso de violação das regras.",
+    moderationFlags: triage.flags,
+    message: publicationStatus === "pending"
+      ? "A publicação foi recebida e encaminhada para revisão de segurança. Não é uma suspensão da conta."
+      : scheduledAt ? "Publicação agendada. Será exibida automaticamente na data escolhida." : "Publicação publicada imediatamente. A equipa acompanha o conteúdo e pode agir em caso de violação das regras.",
   }, { status: 201 });
 }
 
