@@ -51,6 +51,7 @@ export const artistApplications = pgTable("artist_applications", {
   emailUnique: uniqueIndex("artist_applications_email_unique")
     .on(sql`lower(${table.email})`)
     .where(sql`btrim(coalesce(${table.email}, '')) <> ''`),
+  statusIdx: index("artist_applications_status_idx").on(table.status),
 }));
 
 export const artistFeaturedPosts = pgTable("artist_featured_posts", {
@@ -89,7 +90,9 @@ export const artistMedia = pgTable("artist_media", {
   status: text("status").notNull(),
   createdAt: timestamptz("created_at").notNull(),
   reviewedAt: timestamptz("reviewed_at"),
-});
+}, (table) => ({
+  applicationCreatedIdx: index("artist_media_artist_idx").on(table.applicationId, table.createdAt.desc()),
+}));
 
 export const artistSessions = pgTable("artist_sessions", {
   id: text("id").primaryKey(),
