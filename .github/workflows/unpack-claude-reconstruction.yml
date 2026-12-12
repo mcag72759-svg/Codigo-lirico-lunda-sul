@@ -18,8 +18,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cat source.tar.gz.b64part* | base64 --decode | tar -xz --strip-components=1
-          rm -f source.tar.gz.b64part*
+          cat source.tar.gz.part* | base64 --decode | tar -xz --strip-components=1
+          rm -f source.tar.gz.part*
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
