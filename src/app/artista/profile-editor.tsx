@@ -58,6 +58,8 @@ export default function ArtistProfileEditor({ artist, onSaved }: Props) {
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [artist]);
 
+  // Os URLs de pré-visualização acompanham os ficheiros escolhidos e são revogados ao trocar/remover ficheiros.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!avatarFile) { setAvatarPreview(""); return; }
     const url = URL.createObjectURL(avatarFile);
@@ -71,6 +73,7 @@ export default function ArtistProfileEditor({ artist, onSaved }: Props) {
     setCoverPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [coverFile]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   function validateImage(file: File | null) {
     if (!file) return "";
