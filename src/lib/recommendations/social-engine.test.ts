@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calcularCoracaoPrata, decideSinoPrata, rankBuscaPrata, rankCirculoPrata,
-  rankDuetoPrata, rankEmAltaPrata, rankLuzPrata, rankParaTiPrata,
+  rankDuetoPrata, scoreEmAltaPrata, rankLuzPrata, rankParaTiPrata,
   rankRadarPrata, rankVozPrata, scorePulsoPrata, triagemEscudoPrata,
 } from "./social-engine";
 
