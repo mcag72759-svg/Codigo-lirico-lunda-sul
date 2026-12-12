@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { asc, eq, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { artistApplications, communityComments, platformAdmins } from "@/lib/db/schema";
@@ -28,8 +28,9 @@ export async function GET(request: Request) {
     .leftJoin(artistApplications, eq(communityComments.authorId, artistApplications.id))
     .leftJoin(platformAdmins, eq(communityComments.authorId, platformAdmins.id))
     .where(eq(communityComments.postId, postId))
-    .orderBy(asc(communityComments.createdAt)).limit(50);
-  return NextResponse.json({ comments });
+    .orderBy(desc(communityComments.createdAt)).limit(50);
+  // O schema actual ainda não tem votos de comentários; por isso Voz usa recência sem inventar pontuações.
+  return NextResponse.json({ comments: rankVozPrata(comments) });
 }
 
 export async function POST(request: Request) {
