@@ -1,6 +1,7 @@
 import { and, desc, eq, ilike, isNull, lte, or, gt } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { rankBuscaPrata } from "@/lib/recommendations/social-engine";
 import {
   artistApplications, artistMedia, communityComments, communityEvents, communityPosts,
   culturalOpportunities, platformPublications, publishedContent,
@@ -287,14 +288,16 @@ export async function GET(request: Request) {
     href: "/comunidade#comment-" + encodeURIComponent(row.id),
   }));
 
-  const posts = [
+  const postCandidates = [
     ...communityItems.filter(item => !isMedia(item)),
     ...storedItems.filter(item => !isMedia(item)),
-  ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, 40);
-  const media = [
+  ];
+  const posts = rankBuscaPrata(postCandidates, query, now).slice(0, 40);
+  const mediaCandidates = [
     ...communityItems.filter(isMedia),
     ...storedItems.filter(isMedia),
-  ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, 40);
+  ];
+  const media = rankBuscaPrata(mediaCandidates, query, now).slice(0, 40);
 
   return NextResponse.json({
     artists,
