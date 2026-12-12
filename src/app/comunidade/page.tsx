@@ -209,6 +209,7 @@ const visiblePosts=[...posts]
     const params=new URLSearchParams(window.location.search);
     if(params.get("inbox")==="1") window.location.replace("/mensagens");
     if(params.get("composer")==="1"){
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- abre o compositor uma única vez quando a URL pede essa acção.
       setComposerExpanded(true);
       window.setTimeout(()=>document.querySelector(".social-composer-shell")?.scrollIntoView({behavior:"smooth",block:"center"}),80);
       params.delete("composer");
