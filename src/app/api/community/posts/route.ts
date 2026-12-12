@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { communityPosts } from "@/lib/db/schema";
 import { getArtistSession } from "@/lib/security/artist-session";
 import { requestOriginIsSame } from "@/lib/security/admin-session";
+import { triagemEscudoPrata } from "@/lib/recommendations/social-engine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -92,6 +93,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "A data de agendamento tem de estar no futuro." }, { status: 400 });
   }
 
+  const triage = triagemEscudoPrata(title, text, externalUrl);
+  const publicationStatus = triage.action === "review" ? "pending" : "approved";
   const now = new Date();
   const [post] = await db.insert(communityPosts).values({
     id: randomUUID(),
@@ -109,7 +112,7 @@ export async function POST(request: Request) {
     ticketPrice,
     ticketUrl,
     scheduledAt,
-    status: "approved",
+    status: publicationStatus,
     createdAt: now,
     updatedAt: now,
   }).returning({ id: communityPosts.id });
