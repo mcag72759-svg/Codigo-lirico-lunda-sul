@@ -2,9 +2,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [main, rebuild/clean-professional-v1, dev/platform-v2]
+    branches: [main]
   push:
-    branches: [main, rebuild/clean-professional-v1, dev/platform-v2]
+    branches: ["**"]
 
 permissions:
   contents: read
