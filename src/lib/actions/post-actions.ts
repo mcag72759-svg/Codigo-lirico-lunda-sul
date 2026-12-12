@@ -7,7 +7,7 @@ import { getAdminSession } from "@/lib/security/admin-session";
 import { canReadCommunityPost, hasCommunityBlock } from "@/lib/community/access";
 import { notifyReaction } from "@/lib/notifications";
 
-export type ReactionKind = "like" | "love" | "care" | "haha" | "wow" | "sad";
+export type ReactionKind = "like" | "love" | "support" | "care" | "haha" | "wow" | "sad" | "angry";
 
 async function actor() {
   const [artist, admin] = await Promise.all([getArtistSession(), getAdminSession()]);
