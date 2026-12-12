@@ -46,6 +46,8 @@ export default function ArtistProfileEditor({ artist, onSaved }: Props) {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
+    // Este formulário mantém um rascunho local e ressincroniza quando o perfil carregado muda.
+    /* eslint-disable react-hooks/set-state-in-effect */
     setStageName(artist.stageName);
     setHeadline(artist.headline ?? "");
     setMunicipality(artist.municipality);
@@ -53,6 +55,7 @@ export default function ArtistProfileEditor({ artist, onSaved }: Props) {
     setBio(artist.bio);
     setLink(artist.link);
     setSocialLinks(artist.socialLinks ?? {});
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [artist]);
 
   useEffect(() => {
