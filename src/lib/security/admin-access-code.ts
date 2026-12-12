@@ -7,7 +7,7 @@ import { platformRuntimeSettings } from "@/lib/db/schema";
 
 function verifyStoredCode(candidate: string, salt: string, expectedHex: string): boolean {
   if (!/^[a-f0-9]{32}$/i.test(salt) || !/^[a-f0-9]{128}$/i.test(expectedHex)) return false;
-  const actual = scryptSync(candidate, salt, 64);
+  const actual = scryptSync(candidate, salt, 64, { maxmem: 128 * 1024 * 1024 });
   const expected = Buffer.from(expectedHex, "hex");
   return expected.length === actual.length && timingSafeEqual(actual, expected);
 }
