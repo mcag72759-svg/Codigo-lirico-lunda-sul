@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FeedFeedbackButton } from "@/components/feed-feedback-button";
 import { Avatar } from "@/components/avatar";
 import { PostMenu } from "@/components/post-menu";
 import { ReactionButton } from "@/components/reaction-button";
@@ -17,6 +16,7 @@ type Viewer = { id: string; username: string } | null;
 export function ReelsFeed({ posts, user }: { posts: PostItem[]; user: Viewer }) {
   const router = useRouter();
   const videos = useRef(new Map<string, HTMLVideoElement>());
+  const pausedRef = useRef(false);
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(false);
 
@@ -26,7 +26,7 @@ export function ReelsFeed({ posts, user }: { posts: PostItem[]; user: Viewer }) 
       for (const entry of entries) {
         const video = entry.target as HTMLVideoElement;
         if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
-          if (!reduceMotion) void video.play().catch(() => undefined);
+          if (!reduceMotion && !pausedRef.current) void video.play().catch(() => undefined);
           else video.pause();
         } else {
           video.pause();
@@ -79,9 +79,11 @@ export function ReelsFeed({ posts, user }: { posts: PostItem[]; user: Viewer }) 
             onClick={(event) => {
               const video = event.currentTarget;
               if (video.paused) {
+                pausedRef.current = false;
                 void video.play().catch(() => undefined);
                 setPaused(false);
               } else {
+                pausedRef.current = true;
                 video.pause();
                 setPaused(true);
               }
@@ -122,8 +124,7 @@ export function ReelsFeed({ posts, user }: { posts: PostItem[]; user: Viewer }) 
             </button>
             {user && (
               <>
-                <PostMenu postId={post.id} canDelete={false} saved={post.viewerSaved} />
-                <FeedFeedbackButton postId={post.id} />
+                <PostMenu postId={post.id} canDelete={user?.id === post.author.id} saved={post.viewerSaved} />
               </>
             )}
           </aside>
