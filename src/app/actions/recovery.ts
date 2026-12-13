@@ -49,6 +49,8 @@ async function issueSmsChallenge(userId: string, phone: string, purpose: "verify
 }
 
 export async function sendPhoneVerificationAction(_prev: ActionState, _formData: FormData): Promise<ActionState> {
+  void _prev;
+  void _formData;
   const user = await requireUser();
   const [account] = await getDb()
     .select({ phone: users.phone, phoneVerifiedAt: users.phoneVerifiedAt })
