@@ -1,4 +1,7 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+
+const INTERNAL_ADMIN_HEADER = "x-clls-private-admin";
 
 function normalizedPrivatePath(): string | null {
   const value = process.env.ADMIN_PRIVATE_PATH?.trim();
@@ -6,20 +9,41 @@ function normalizedPrivatePath(): string | null {
   return value.replace(/\/+$/, "");
 }
 
+function internalGate(path: string): string | null {
+  const secret = process.env.SETUP_TOKEN?.trim();
+  if (!secret || secret.length < 32) return null;
+  return createHmac("sha256", secret).update("codigo-lirico:private-admin:" + path).digest("hex");
+}
+
+function hasValidGate(request: NextRequest, expected: string | null): boolean {
+  const received = request.headers.get(INTERNAL_ADMIN_HEADER);
+  if (!expected || !received) return false;
+  const a = Buffer.from(received);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const privatePath = normalizedPrivatePath();
+  const gate = privatePath ? internalGate(privatePath) : null;
 
-  if (privatePath) {
-    if (path === privatePath) {
-      return NextResponse.rewrite(new URL("/admin" + request.nextUrl.search, request.url));
-    }
-    if (path === privatePath + "/setup") {
-      return NextResponse.rewrite(new URL("/configurar" + request.nextUrl.search, request.url));
-    }
+  if (privatePath && gate && (path === privatePath || path === privatePath + "/setup")) {
+    const headers = new Headers(request.headers);
+    headers.set(INTERNAL_ADMIN_HEADER, gate);
+    const destination = path === privatePath ? "/admin" : "/configurar";
+    return NextResponse.rewrite(
+      new URL(destination + request.nextUrl.search, request.url),
+      { request: { headers } },
+    );
   }
 
   if (path === "/admin" || path.startsWith("/admin/") || path === "/configurar" || path.startsWith("/configurar/")) {
+    if (hasValidGate(request, gate)) {
+      const headers = new Headers(request.headers);
+      headers.delete(INTERNAL_ADMIN_HEADER);
+      return NextResponse.next({ request: { headers } });
+    }
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
