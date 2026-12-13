@@ -1,33 +1,30 @@
 import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
+import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Código Lírico — Cultura independente angolana",
-  description: "Uma plataforma para aproximar artistas, ideias e oportunidades. Da Lunda Sul para Angola e para o mundo.",
+  title: { default: "Código Lírico Lunda Sul", template: "%s · Código Lírico" },
   applicationName: "Código Lírico",
-  openGraph: {
-    title: "Código Lírico — Cultura independente angolana",
-    description: "A cultura tem voz. A nossa também.",
-    type: "website",
-    locale: "pt_AO",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Código Lírico — Cultura independente angolana",
-    description: "Um espaço para artistas, ideias e oportunidades.",
-  },
+  description: "Rede social para artistas da Lunda Sul e de Angola: publique, conecte-se e negocie.",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Código Lírico" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#111214",
+  themeColor: "#0f0f0f",
   width: "device-width",
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-AO">
-      <body>{children}</body>
+      <body>
+        <PwaRegister />
+        {children}
+      </body>
     </html>
   );
 }
