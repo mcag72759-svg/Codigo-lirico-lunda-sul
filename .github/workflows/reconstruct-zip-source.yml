@@ -389,4 +389,6 @@ jobs:
           git add src drizzle tests docs README.md SECURITY.md .env.example package.json package-lock.json drizzle.config.ts vitest.config.mts .nvmrc
           git diff --cached --quiet && { echo "No source changes to commit."; exit 1; }
           git commit -m "rebuild: restore ZIP-verified application and hardening"
+          git fetch origin clls-rebuild-src-transfer-2026-12-12
+          git rebase origin/clls-rebuild-src-transfer-2026-12-12
           git push origin HEAD:refs/heads/clls-rebuild-src-transfer-2026-12-12
