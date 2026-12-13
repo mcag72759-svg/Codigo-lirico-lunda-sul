@@ -171,10 +171,16 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--silver); ou
 }
 .reaction-option {
   width: 38px; height: 38px; border: 0; background: none; cursor: pointer; font-size: 24px;
-  transition: transform 150ms ease;
+  transition: background-color 120ms ease;
+  border-radius: 50%;
 }
-.reaction-option:hover, .reaction-option:focus-visible { transform: scale(1.3) translateY(-4px); }
-.reaction-option.selected { animation: pop 320ms ease-out; }
+.reaction-option:hover, .reaction-option:focus-visible {
+  transform: none;
+  background: #3a3a3a;
+  outline: 2px solid var(--silver);
+  outline-offset: 1px;
+}
+.reaction-option.selected { animation: none; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes pop { 0% { transform: scale(1); } 45% { transform: scale(1.45); } 100% { transform: scale(1); } }
 
