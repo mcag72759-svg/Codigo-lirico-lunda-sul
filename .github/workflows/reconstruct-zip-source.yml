@@ -123,8 +123,10 @@ jobs:
           p.write_text(p.read_text().replace("das 7 reações", "das 6 reações"))
           p = Path("drizzle/0000_fundacao.sql")
           p.write_text(p.read_text().replace("'uau', 'triste', 'raiva')", "'uau', 'triste')"))
-          p = Path("tests/algorithms.test.ts")
-          p.write_text(p.read_text().replace("scorePulso({ raiva: 3 })", "scorePulso({ triste: 3 })"))
+          for name in ["tests/algorithms.test.ts", "transfer/extra-tests/tests/algorithms.test.ts"]:
+              p = Path(name)
+              if p.exists():
+                  p.write_text(p.read_text().replace("scorePulso({ raiva: 3 })", "scorePulso({ triste: 3 })"))
 
           # Scrypt: N=2^17, r=8, p=1, maxmem=192 MiB; old hashes are rehashed after successful login.
           p = Path("src/lib/security/crypto.ts")
