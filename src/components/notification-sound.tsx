@@ -50,7 +50,7 @@ export function NotificationSound({ soundEnabled }: Props) {
     }
 
     let stopped = false;
-    let timer: number | undefined;
+    const timer = window.setInterval(() => { if (!stopped) void poll(); }, 20_000);
 
     const poll = async () => {
       try {
@@ -90,11 +90,10 @@ export function NotificationSound({ soundEnabled }: Props) {
     };
 
     void poll();
-    timer = window.setInterval(() => { if (!stopped) void poll(); }, 20_000);
 
     return () => {
       stopped = true;
-      if (timer !== undefined) window.clearInterval(timer);
+      window.clearInterval(timer);
       window.removeEventListener("clls-notification-sound-unlock", onUnlock);
       window.removeEventListener("clls-notification-sound-test", onTest);
     };
