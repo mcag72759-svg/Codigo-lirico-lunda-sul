@@ -80,6 +80,15 @@ export function feedScore(viewerId: string | null): SQL {
     / power(extract(epoch from (now() - ${posts.createdAt})) / 3600 + 2, 1.3)`;
 }
 
+function commentsNotBlockedBy(viewerId: string | null): SQL {
+  if (!viewerId) return sql`true`;
+  return sql`not exists (
+    select 1 from blocks b
+    where (b.blocker_id = ${viewerId} and b.blocked_id = ${comments.authorId})
+       or (b.blocker_id = ${comments.authorId} and b.blocked_id = ${viewerId})
+  )`;
+}
+
 async function selectPosts(options: {
   viewerId: string | null;
   where?: SQL;
@@ -424,7 +433,7 @@ export async function getComments(postId: string, viewerId: string | null): Prom
     })
     .from(comments)
     .innerJoin(users, eq(users.id, comments.authorId))
-    .where(and(eq(comments.postId, postId), eq(comments.status, "publicado"), notBlockedBy(viewerId)))
+    .where(and(eq(comments.postId, postId), eq(comments.status, "publicado"), commentsNotBlockedBy(viewerId)))
     .orderBy(comments.createdAt);
 
   return rows.map((row) => ({
