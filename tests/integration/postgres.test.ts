@@ -5,7 +5,6 @@ if (!connectionString) throw new Error("DATABASE_URL_UNPOOLED is required.");
 const sql = postgres(connectionString, { max: 1, prepare: false });
 describe("PostgreSQL migrations", () => {
   beforeAll(async () => { await sql`select 1`; });
-  afterAll(async () => { await sql.end(); });
   it("creates the expected social tables and one-owner index", async () => {
     const tables = await sql`select table_name from information_schema.tables where table_schema = 'public'`;
     const names = tables.map((row) => String(row.table_name));
@@ -115,3 +114,5 @@ describe("algoritmos SQL", () => {
     }
   });
 });
+
+afterAll(async () => { await sql.end(); });
