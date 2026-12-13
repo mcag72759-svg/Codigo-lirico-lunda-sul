@@ -7,7 +7,7 @@ function read(name: string): string | undefined {
 
 function required(name: string): string {
   const value = read(name);
-  if (!value) throw new Error(`Variável de ambiente em falta: ${name}`);
+  if (!value) throw new Error("Variável de ambiente em falta: " + name);
   return value;
 }
 
@@ -23,4 +23,9 @@ export const env = {
   },
   setupToken: () => read("SETUP_TOKEN"),
   cronSecret: () => read("CRON_SECRET"),
+  adminPrivatePath: () => {
+    const value = read("ADMIN_PRIVATE_PATH");
+    if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("..") || value.includes("?") || value.includes("#")) return undefined;
+    return value.replace(/\/+$/, "");
+  },
 };
