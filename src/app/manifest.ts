@@ -1,0 +1,21 @@
+import type { MetadataRoute } from "next";
+
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    id: "/",
+    name: "Código Lírico Lunda Sul",
+    short_name: "Código Lírico",
+    description: "A comunidade artística da Lunda Sul e de Angola.",
+    start_url: "/",
+    scope: "/",
+    display: "standalone",
+    orientation: "portrait-primary",
+    background_color: "#0f0f0f",
+    theme_color: "#0f0f0f",
+    categories: ["social", "music", "entertainment"],
+    icons: [
+      { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+      { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "maskable" }
+    ]
+  };
+}
