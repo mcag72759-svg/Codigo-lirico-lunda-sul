@@ -68,4 +68,4 @@ As preferências de género e o estado de seguir/guardar são usados apenas quan
 
 Implementados directamente no PostgreSQL: 4/10 — Eco (`trending_posts`), Trilho (`trilho_sugestoes`), Guardião (trigger `reports_guardiao`) e Relógio (função `relogio_limpar`).
 
-Ainda faltam seis implementações SQL para atingir a meta de 10: Farol, Pulso, Afinidade, Descoberta, Vitrine e Radar. As versões TypeScript mantêm-se activas; esta lacuna é documentada e não é apresentada como concluída.
+As seis funções adicionais preservam a mesma finalidade das respectivas funções TypeScript. Farol respeita bloqueios nos dois sentidos; Pulso pondera as seis reacções permitidas; Afinidade usa apenas géneros declarados; Descoberta reduz a pontuação de publicações já vistas; Vitrine considera sete campos públicos de perfil e o estado de verificação; Radar exige pelo menos duas publicações públicas com a mesma hashtag. As funções são cobertas por teste PostgreSQL de integração.
