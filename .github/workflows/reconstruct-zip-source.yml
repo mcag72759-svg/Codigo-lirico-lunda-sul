@@ -199,7 +199,7 @@ jobs:
             return { error: "Já existe um proprietário. Esta configuração só pode ser feita uma vez." };
           }
           return { error: "Este nome de utilizador ou contacto já está em uso." };
-        }'''
+          }'''
           if old not in s:
               raise SystemExit("setup unique violation marker missing")
           p.write_text(s.replace(old, new))
