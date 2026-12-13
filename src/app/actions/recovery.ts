@@ -2,7 +2,7 @@
 
 import { and, count, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { accountRecoveryChallenges, authAttempts, notifications, sessions, users } from "@/db/schema";
+import { accountRecoveryChallenges, communicationAttempts, notifications, sessions, users } from "@/db/schema";
 import { requireUser } from "@/lib/auth/guards";
 import { clientIp } from "@/lib/auth/session";
 import { type ActionState } from "@/lib/action-state";
@@ -11,15 +11,19 @@ import { normalizePhone } from "@/lib/normalize";
 import { sendInterwebOtp, verifyInterwebOtp } from "@/lib/communications/interweb-sms";
 import { firstIssue, passwordRecoverySchema } from "@/lib/validation";
 
+async function recordCommunicationAttempt(identifierHash: string, ipHash: string, action: "phone_verification" | "password_reset"): Promise<void> {
+  await getDb().insert(communicationAttempts).values({ identifierHash, ipHash, action });
+}
+
 const GENERIC_RECOVERY_MESSAGE = "Se existir uma conta ativa com este telemóvel verificado, enviaremos um código. Verifique as mensagens do telemóvel.";
 
-async function recentCount(identifierHash: string, ipHash: string, since: Date): Promise<{ byIdentifier: number; byIp: number }> {
+async function recentCount(identifierHash: string, ipHash: string, action: "phone_verification" | "password_reset", since: Date): Promise<{ byIdentifier: number; byIp: number }> {
   const db = getDb();
   const [identifier, ip] = await Promise.all([
-    db.select({ total: count() }).from(authAttempts)
-      .where(and(eq(authAttempts.identifierHash, identifierHash), gt(authAttempts.createdAt, since))),
-    db.select({ total: count() }).from(authAttempts)
-      .where(and(eq(authAttempts.ipHash, ipHash), gt(authAttempts.createdAt, since))),
+    db.select({ total: count() }).from(communicationAttempts)
+      .where(and(eq(communicationAttempts.identifierHash, identifierHash), eq(communicationAttempts.action, action), gt(communicationAttempts.createdAt, since))),
+    db.select({ total: count() }).from(communicationAttempts)
+      .where(and(eq(communicationAttempts.ipHash, ipHash), eq(communicationAttempts.action, action), gt(communicationAttempts.createdAt, since))),
   ]);
   return { byIdentifier: Number(identifier[0]?.total ?? 0), byIp: Number(ip[0]?.total ?? 0) };
 }
@@ -60,6 +64,14 @@ export async function sendPhoneVerificationAction(_prev: ActionState, _formData:
 
   if (!account?.phone) return { error: "Esta conta não tem um telemóvel registado." };
   if (account.phoneVerifiedAt) return { success: "O telemóvel já está verificado." };
+
+  const identifierHash = hashIdentifier(account.phone);
+  const ipHash = hashIp(await clientIp());
+  const limits = await recentCount(identifierHash, ipHash, "phone_verification", new Date(Date.now() - 60 * 60_000));
+  if (limits.byIdentifier >= 3 || limits.byIp >= 12) {
+    return { error: "Atingiu o limite de envios de código. Tente novamente mais tarde." };
+  }
+  await recordCommunicationAttempt(identifierHash, ipHash, "phone_verification");
 
   try {
     await issueSmsChallenge(user.id, account.phone, "verify_contact");
@@ -122,10 +134,10 @@ export async function requestPasswordRecoveryAction(_prev: ActionState, formData
   const identifierHash = hashIdentifier(phone ?? raw.toLowerCase());
   const ipHash = hashIp(await clientIp());
   const now = new Date();
-  const limits = await recentCount(identifierHash, ipHash, new Date(now.getTime() - 60 * 60_000));
+  const limits = await recentCount(identifierHash, ipHash, "password_reset", new Date(now.getTime() - 60 * 60_000));
 
   if (limits.byIdentifier < 3 && limits.byIp < 12 && phone) {
-    await getDb().insert(authAttempts).values({ identifierHash, ipHash, success: false });
+    await recordCommunicationAttempt(identifierHash, ipHash, "password_reset");
 
     const [account] = await getDb()
       .select({ id: users.id, phone: users.phone, phoneVerifiedAt: users.phoneVerifiedAt })
