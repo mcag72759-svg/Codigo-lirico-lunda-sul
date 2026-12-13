@@ -59,6 +59,19 @@ export const passwordChangeSchema = z
     path: ["next"],
   });
 
+
+export const passwordRecoverySchema = z
+  .object({
+    contact: z.string().trim().min(9, "Indique o telemóvel registado.").max(30),
+    code: z.string().trim().regex(/^\\d{4,8}$/, "Introduza o código recebido por SMS."),
+    password: passwordField,
+    confirmPassword: z.string().min(1, "Confirme a nova palavra-passe.").max(LIMITS.passwordMax),
+  })
+  .refine((value) => value.password === value.confirmPassword, {
+    message: "As palavras-passe não coincidem.",
+    path: ["confirmPassword"],
+  });
+
 export const postSchema = z.object({
   kind: z.enum(POST_KINDS, { message: "Tipo de publicação inválido." }),
   title: optionalText(LIMITS.titleMax),
