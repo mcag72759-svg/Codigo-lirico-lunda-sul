@@ -30,25 +30,28 @@ async function recentCount(identifierHash: string, ipHash: string, action: "phon
 
 async function issueSmsChallenge(userId: string, phone: string, purpose: "verify_contact" | "password_reset"): Promise<void> {
   const db = getDb();
-  const now = new Date();
-  await db.update(accountRecoveryChallenges)
-    .set({ consumedAt: now })
-    .where(and(
-      eq(accountRecoveryChallenges.userId, userId),
-      eq(accountRecoveryChallenges.purpose, purpose),
-      eq(accountRecoveryChallenges.channel, "sms"),
-      isNull(accountRecoveryChallenges.consumedAt),
-    ));
-
+  // Só invalida o código anterior depois de o fornecedor confirmar que emitiu o novo.
   const challenge = await sendInterwebOtp(phone, purpose);
-  await db.insert(accountRecoveryChallenges).values({
-    userId,
-    purpose,
-    channel: "sms",
-    provider: "interweb",
-    providerChallengeId: challenge.id,
-    tokenHash: null,
-    expiresAt: challenge.expiresAt,
+  await db.transaction(async (tx) => {
+    const [created] = await tx.insert(accountRecoveryChallenges).values({
+      userId,
+      purpose,
+      channel: "sms",
+      provider: "interweb",
+      providerChallengeId: challenge.id,
+      tokenHash: null,
+      expiresAt: challenge.expiresAt,
+    }).returning({ id: accountRecoveryChallenges.id });
+
+    await tx.update(accountRecoveryChallenges)
+      .set({ consumedAt: new Date() })
+      .where(and(
+        eq(accountRecoveryChallenges.userId, userId),
+        eq(accountRecoveryChallenges.purpose, purpose),
+        eq(accountRecoveryChallenges.channel, "sms"),
+        isNull(accountRecoveryChallenges.consumedAt),
+        sql`${accountRecoveryChallenges.id} <> ${created.id}`,
+      ));
   });
 }
 
