@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, or, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { sessions, users } from "@/db/schema";
@@ -10,6 +10,7 @@ import { clearSessionCookie, clientIp, createSession, getCurrentUser, revokeOthe
 import { type ActionState, isUniqueViolation } from "@/lib/action-state";
 import { hashPassword, equalizeLoginTiming, hashIdentifier, hashIp, verifyPassword, needsPasswordRehash } from "@/lib/security/crypto";
 import { parseContact } from "@/lib/normalize";
+import { generateUsername } from "@/lib/auth/username";
 import { firstIssue, loginSchema, passwordChangeSchema, registerSchema } from "@/lib/validation";
 
 type Contact = { kind: "email" | "phone"; value: string };
@@ -40,21 +41,18 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
     .select({ id: users.id })
     .from(users)
     .where(
-      or(
-        sql`lower(${users.username}) = ${parsed.data.username}`,
-        contact.kind === "email"
-          ? sql`lower(${users.email}) = ${contact.value}`
-          : eq(users.phone, contact.value),
-      ),
+      contact.kind === "email"
+        ? sql`lower(${users.email}) = ${contact.value}`
+        : eq(users.phone, contact.value),
     )
     .limit(1);
-  if (taken) return { error: "Já existe uma conta com este nome de utilizador ou contacto." };
+  if (taken) return { error: "Já existe uma conta com este contacto." };
 
   try {
     const [created] = await db
       .insert(users)
       .values({
-        username: parsed.data.username,
+        username: generateUsername(parsed.data.displayName),
         displayName: parsed.data.displayName,
         email: contact.kind === "email" ? contact.value : null,
         phone: contact.kind === "phone" ? contact.value : null,
@@ -64,7 +62,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
       .returning({ id: users.id });
     await createSession(created.id);
   } catch (error) {
-    if (isUniqueViolation(error)) return { error: "Já existe uma conta com este nome de utilizador ou contacto." };
+    if (isUniqueViolation(error)) return { error: "Já existe uma conta com este contacto." };
     throw error;
   }
 

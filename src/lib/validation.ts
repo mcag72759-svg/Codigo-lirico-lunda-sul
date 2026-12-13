@@ -38,7 +38,6 @@ export const registerSchema = z.object({
     .trim()
     .min(LIMITS.displayNameMin, "Indique o nome (mínimo 2 caracteres).")
     .max(LIMITS.displayNameMax),
-  username: usernameField,
   contact: z.string().trim().min(5, "Indique um telemóvel ou e-mail.").max(120),
   password: passwordField,
   accountType: z.enum(ACCOUNT_TYPES, { message: "Escolha um tipo de conta." }),

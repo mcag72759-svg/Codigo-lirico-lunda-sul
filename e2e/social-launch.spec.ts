@@ -14,8 +14,6 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   const ownerEmail = "owner-" + stamp + "@example.test";
   const artistEmail = "artist-" + stamp + "@example.test";
   const viewerEmail = "viewer-" + stamp + "@example.test";
-  const artistUsername = "artist_" + stamp;
-  const viewerUsername = "viewer_" + stamp;
   const postBody = "E2E CLLS " + stamp + " — " + "Teste funcional da comunidade artística. ".repeat(35);
   const commentBody = "Comentário E2E " + stamp;
   const detailPath = { value: "" };
@@ -42,7 +40,6 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByRole("heading", { name: "Configuração inicial" })).toBeVisible();
   await expect(page.getByLabel("Token de configuração")).toHaveCount(0);
   await page.getByLabel("Nome", { exact: true }).fill("Owner E2E " + stamp);
-  await page.getByLabel("Nome de utilizador").fill("owner_" + stamp);
   await page.getByLabel("Telemóvel ou e-mail").fill(ownerEmail);
   await page.getByLabel("Palavra-passe").fill(password);
   await page.getByRole("button", { name: "Criar proprietário" }).click();
@@ -58,13 +55,17 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("button", { name: "Terminar sessão" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.goto("/criar-conta");
+  await expect(page.getByLabel("Nome de utilizador")).toHaveCount(0);
   await page.getByLabel("Nome", { exact: true }).fill("Artista E2E " + stamp);
-  await page.getByLabel("Nome de utilizador").fill(artistUsername);
   await page.getByLabel("Telemóvel ou e-mail").fill(artistEmail);
   await page.getByLabel("Palavra-passe").fill(password);
   await page.getByLabel("Tipo de conta").selectOption("musico");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
+  await page.goto("/perfil");
+  await expect(page).toHaveURL(/\/perfil\/[a-z0-9_]{3,30}$/);
+  const artistUsername = new URL(page.url()).pathname.split("/").filter(Boolean).pop() ?? "";
+  expect(artistUsername).toMatch(/^[a-z0-9_]{3,30}$/);
 
   // Social experiences must load for a freely registered account.
   await page.goto("/reels");
@@ -117,8 +118,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("button", { name: "Terminar sessão" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.goto("/criar-conta");
+  await expect(page.getByLabel("Nome de utilizador")).toHaveCount(0);
   await page.getByLabel("Nome", { exact: true }).fill("Visitante E2E " + stamp);
-  await page.getByLabel("Nome de utilizador").fill(viewerUsername);
   await page.getByLabel("Telemóvel ou e-mail").fill(viewerEmail);
   await page.getByLabel("Palavra-passe").fill(password);
   await page.getByLabel("Tipo de conta").selectOption("visitante");

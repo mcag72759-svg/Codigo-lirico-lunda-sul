@@ -45,10 +45,6 @@ export default async function ConfigurarPage() {
           <input name="displayName" required maxLength={80} />
         </label>
         <label className="field">
-          <span>Nome de utilizador</span>
-          <input name="username" required minLength={3} maxLength={30} />
-        </label>
-        <label className="field">
           <span>Telemóvel ou e-mail</span>
           <input name="contact" required maxLength={120} />
         </label>

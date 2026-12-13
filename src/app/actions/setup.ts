@@ -10,6 +10,7 @@ import { createSession, clientIp } from "@/lib/auth/session";
 import { env } from "@/lib/env";
 import { hashIp, hashPassword } from "@/lib/security/crypto";
 import { parseContact } from "@/lib/normalize";
+import { generateUsername } from "@/lib/auth/username";
 import { ROLE_DEFAULT_PERMISSIONS } from "@/lib/constants";
 import { firstIssue, registerSchema } from "@/lib/validation";
 import { z } from "zod";
@@ -52,7 +53,7 @@ export async function createOwnerAction(_prev: ActionState, formData: FormData):
     const [owner] = await db
       .insert(users)
       .values({
-        username: parsed.data.username,
+        username: generateUsername(parsed.data.displayName),
         displayName: parsed.data.displayName,
         email: contact.kind === "email" ? contact.value : null,
         phone: contact.kind === "phone" ? contact.value : null,
@@ -85,7 +86,7 @@ export async function createOwnerAction(_prev: ActionState, formData: FormData):
       if (constraint === "staff_um_proprietario") {
         return { error: "Já existe um proprietário. Esta configuração só pode ser feita uma vez." };
       }
-      return { error: "Este nome de utilizador ou contacto já está em uso." };
+      return { error: "Este contacto já está em uso." };
     }
     throw error;
   }

@@ -19,11 +19,6 @@ export default async function CriarContaPage() {
           <input name="displayName" autoComplete="name" required maxLength={80} />
         </label>
         <label className="field">
-          <span>Nome de utilizador</span>
-          <input name="username" autoComplete="username" required minLength={3} maxLength={30} pattern="[a-zA-Z0-9_]+" />
-          <small className="hint">Letras, números e _ (3 a 30 caracteres).</small>
-        </label>
-        <label className="field">
           <span>Telemóvel ou e-mail</span>
           <input name="contact" autoComplete="email" required maxLength={120} />
         </label>
