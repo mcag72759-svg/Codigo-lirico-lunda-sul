@@ -13,6 +13,19 @@ export const getUnreadNotificationCount = cache(async (userId: string): Promise<
   return Number(row?.total ?? 0);
 });
 
+export const getUnreadMessageCount = cache(async (userId: string): Promise<number> => {
+  const [row] = await getDb()
+    .select({ total: sql<number>`count(*)::int` })
+    .from(messages)
+    .innerJoin(conversationMembers, eq(conversationMembers.conversationId, messages.conversationId))
+    .where(and(
+      eq(conversationMembers.userId, userId),
+      sql`${messages.senderId} is distinct from ${userId}`,
+      sql`${messages.createdAt} > coalesce(${conversationMembers.lastReadAt}, 'epoch'::timestamptz)`,
+    ));
+  return Number(row?.total ?? 0);
+});
+
 export async function getNotifications(userId: string) {
   const rows = await getDb()
     .select({
