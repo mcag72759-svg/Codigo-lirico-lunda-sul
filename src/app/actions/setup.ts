@@ -12,6 +12,7 @@ import { hashIp, hashPassword } from "@/lib/security/crypto";
 import { parseContact } from "@/lib/normalize";
 import { ROLE_DEFAULT_PERMISSIONS } from "@/lib/constants";
 import { firstIssue, registerSchema } from "@/lib/validation";
+import { z } from "zod";
 import { eq } from "drizzle-orm";
 
 const setupSchema = registerSchema.omit({ accountType: true }).extend({
