@@ -23,6 +23,8 @@ export const env = {
   },
   setupToken: () => read("SETUP_TOKEN"),
   cronSecret: () => read("CRON_SECRET"),
+  interwebApiKey: () => read("INTERWEB_API_KEY"),
+  interwebApiMode: () => read("INTERWEB_API_MODE") === "production" ? "production" : "sandbox",
   adminPrivatePath: () => {
     const value = read("ADMIN_PRIVATE_PATH");
     if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("..") || value.includes("?") || value.includes("#")) return undefined;
