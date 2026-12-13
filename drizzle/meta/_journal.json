@@ -43,6 +43,13 @@
       "when": 1797130800000,
       "tag": "0005_algoritmos_sociais_30",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797134400000,
+      "tag": "0006_notificacoes_recuperacao",
+      "breakpoints": true
     }
   ]
 }
