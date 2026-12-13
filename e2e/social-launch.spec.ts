@@ -92,8 +92,10 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await postCard.getByRole("link", { name: "Comentar" }).click();
   await expect(page.getByRole("heading", { name: /Comentários/ })).toBeVisible();
   detailPath.value = new URL(page.url()).pathname;
-  await page.getByLabel("Comentário").fill(commentBody);
-  await page.getByRole("button", { name: "Comentar" }).click();
+  const commentBox = page.locator('section[aria-label="Comentários"]').getByRole("textbox", { name: "Comentário" }).first();
+  await expect(commentBox).toBeVisible();
+  await commentBox.fill(commentBody);
+  await page.locator('section[aria-label="Comentários"]').getByRole("button", { name: "Comentar" }).click();
   await expect(page.getByText(commentBody, { exact: true })).toBeVisible();
 
   // A separate, non-staff account reports the publication.
