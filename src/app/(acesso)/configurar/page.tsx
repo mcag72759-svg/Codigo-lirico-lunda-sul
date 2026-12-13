@@ -8,7 +8,7 @@ import { getDb } from "@/db/client";
 import { staff } from "@/db/schema";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Configuração inicial" };
+export const metadata = { title: "Criar conta do administrador | Código Lírico" };
 
 // Cria a primeira conta proprietária. Só funciona uma vez e só é acessível pela rota privada.
 export default async function ConfigurarPage() {
@@ -27,18 +27,20 @@ export default async function ConfigurarPage() {
   if (owner) {
     return (
       <section className="card stack">
-        <h1>Já configurado</h1>
-        <p className="muted">A conta proprietária já existe.</p>
-        <Link href="/entrar" className="btn primary">Entrar</Link>
+        <p className="admin-setup-eyebrow">ÁREA ADMINISTRATIVA RESTRITA</p>
+        <h1>Administrador já configurado</h1>
+        <p className="muted">A conta principal de administração já existe. Usa a ligação privada para entrar no centro de controlo.</p>
+        <Link href={privatePath ?? "/entrar"} className="btn primary">Abrir administração</Link>
       </section>
     );
   }
 
   return (
     <section className="card stack">
-      <h1>Configuração inicial</h1>
-      <p className="muted small">Cria a conta proprietária da plataforma. Esta etapa só pode ser feita uma vez e só abre através da ligação privada do administrador.</p>
-      <ActionForm action={createOwnerAction} submitLabel="Criar proprietário" pendingLabel="A criar…">
+      <p className="admin-setup-eyebrow">ÁREA ADMINISTRATIVA · ACESSO RESTRITO</p>
+      <h1>Criar conta do administrador</h1>
+      <p className="muted small">Esta é a conta principal que controla a plataforma, os utilizadores, as denúncias, a equipa e as definições. Só pode ser criada uma vez e esta página só abre pela ligação privada de administração.</p>
+      <ActionForm action={createOwnerAction} submitLabel="Criar administrador" pendingLabel="A criar…">
         <input type="hidden" name="privateGate" value={privateGate} />
         <label className="field">
           <span>Nome</span>
