@@ -77,6 +77,9 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByRole("heading", { name: "A tua história" })).toBeVisible();
   await page.goto("/estudio");
   await expect(page.getByRole("heading", { name: "Estúdio do Criador" })).toBeVisible();
+  await page.goto("/preferencias-feed");
+  await expect(page.getByRole("heading", { name: "Preferências do feed" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Repor recomendações" })).toBeDisabled();
   await page.goto("/");
 
   // Create a post via the real React Server Action.
