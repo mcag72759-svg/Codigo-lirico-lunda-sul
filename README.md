@@ -21,7 +21,7 @@ O Código Lírico combina uma comunidade de publicações e perfis, inspirada na
 
 A criação de conta normal é **pública e gratuita**. Não exige convite, código administrativo, aprovação manual nem pagamento. O registo permite escolher Músico, Beatmaker, Criador de conteúdos digitais, Produtora musical ou Visitante. Uma conta normal fica activa após o registo válido e início de sessão.
 
-O painel administrativo é separado da experiência pública. O acesso usa `ADMIN_PRIVATE_PATH`, guardado como variável sensível na Vercel, e uma assinatura HMAC derivada de `SETUP_TOKEN`. O primeiro proprietário é criado uma única vez através de `/setup` no endereço privado; o servidor valida o cabeçalho HMAC injectado pelo proxy, pelo que não existe um segundo token no formulário. Os caminhos públicos `/admin` e `/configurar` respondem com 404 quando não são chamados através da rota privada. O caminho secreto nunca deve ser incluído no Git, em metadados, documentação pública ou menu da aplicação.
+O painel administrativo é separado da experiência pública. O acesso usa `ADMIN_PRIVATE_PATH`, guardado como variável sensível na Vercel, e uma assinatura HMAC derivada de `SETUP_TOKEN`. O primeiro proprietário é criado uma única vez em `/setup` dentro do endereço privado; a página emite um HMAC oculto derivado de `SETUP_TOKEN`, e a Server Action valida-o novamente. Não existe um token adicional para o utilizador escrever no formulário. Os caminhos públicos `/admin` e `/configurar` respondem com 404 quando não são chamados através da rota privada. O caminho secreto nunca deve ser incluído no Git, em metadados, documentação pública ou menu da aplicação.
 
 ## Algoritmos
 
