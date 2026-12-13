@@ -32,7 +32,7 @@ export function ScrollAwareShell({ header, footer, children }: Props) {
   }, []);
 
   return (
-    <div className={\`scroll-chrome\${hidden ? " is-hidden" : ""}\`}>
+    <div className={"scroll-chrome" + (hidden ? " is-hidden" : "")}>
       {header}
       {children}
       {footer}
