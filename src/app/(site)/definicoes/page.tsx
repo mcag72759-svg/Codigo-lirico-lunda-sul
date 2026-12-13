@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { eq } from "drizzle-orm";
 import { changePasswordAction, revokeSessionAction } from "@/app/actions/auth";
 import { sendPhoneVerificationAction, verifyPhoneContactAction } from "@/app/actions/recovery";
 import { updateNotificationPreferencesAction } from "@/app/actions/notifications";
