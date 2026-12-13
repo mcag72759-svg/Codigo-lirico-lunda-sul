@@ -1,6 +1,6 @@
 "use server";
 
-import { and, count, desc, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { accountRecoveryChallenges, authAttempts, notifications, sessions, users } from "@/db/schema";
 import { requireUser } from "@/lib/auth/guards";
