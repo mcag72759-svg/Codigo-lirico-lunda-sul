@@ -40,6 +40,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   // Create the single owner through the private HMAC route; no second token is typed into the form.
   await page.goto(adminPath + "/setup");
   await expect(page.getByRole("heading", { name: "Configuração inicial" })).toBeVisible();
+  await expect(page.getByLabel("Token de configuração")).toHaveCount(0);
   await page.getByLabel("Nome", { exact: true }).fill("Owner E2E " + stamp);
   await page.getByLabel("Nome de utilizador").fill("owner_" + stamp);
   await page.getByLabel("Telemóvel ou e-mail").fill(ownerEmail);
