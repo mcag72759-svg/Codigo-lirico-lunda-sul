@@ -66,7 +66,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP/gitleaks-bin" gitleaks
           cp -a src drizzle tests docs "$RUNNER_TEMP/secret-scan/"
           cp .env.example README.md SECURITY.md "$RUNNER_TEMP/secret-scan/" 2>/dev/null || true
-          "$RUNNER_TEMP/gitleaks-bin/gitleaks" dir --no-git --redact --exit-code 1 "$RUNNER_TEMP/secret-scan"
+          "$RUNNER_TEMP/gitleaks-bin/gitleaks" dir --redact --exit-code 1 "$RUNNER_TEMP/secret-scan"
 
       - name: Install locked dependencies
         run: npm ci
