@@ -1,0 +1,125 @@
+"use server";
+
+import { and, eq, ne, sql } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { getDb } from "@/db/client";
+import { conversationMembers, conversations, messages, users } from "@/db/schema";
+import { type ActionState } from "@/lib/action-state";
+import { requireUser } from "@/lib/auth/guards";
+import { CONVERSATION_KINDS, LIMITS } from "@/lib/constants";
+import { notify } from "@/lib/notify";
+import { isBlockedBetween } from "@/lib/queries/people";
+import { firstIssue, messageSchema } from "@/lib/validation";
+
+const startSchema = z.object({
+  username: z.string().trim().min(3).max(30),
+  kind: z.enum(CONVERSATION_KINDS),
+  subject: z.string().trim().max(120).optional(),
+});
+
+// Conversa direta reutiliza a existente entre as duas pessoas. Negociação abre sempre uma nova, com assunto.
+export async function startConversationAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await requireUser();
+  const parsed = startSchema.safeParse({
+    username: formData.get("username"),
+    kind: formData.get("kind") ?? "direta",
+    subject: formData.get("subject") ?? undefined,
+  });
+  if (!parsed.success) return { error: firstIssue(parsed) };
+
+  const db = getDb();
+  const [target] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(sql`lower(${users.username}) = ${parsed.data.username.toLowerCase()}`, eq(users.status, "ativo")))
+    .limit(1);
+  if (!target || target.id === user.id) return { error: "Utilizador não encontrado." };
+  if (await isBlockedBetween(user.id, target.id)) return { error: "Não é possível enviar mensagens a este utilizador." };
+
+  if (parsed.data.kind === "direta") {
+    const [existing] = await db
+      .select({ id: conversations.id })
+      .from(conversations)
+      .innerJoin(conversationMembers, eq(conversationMembers.conversationId, conversations.id))
+      .where(
+        and(
+          eq(conversations.kind, "direta"),
+          eq(conversationMembers.userId, user.id),
+          sql`exists (select 1 from conversation_members cm where cm.conversation_id = ${conversations.id} and cm.user_id = ${target.id})`,
+        ),
+      )
+      .limit(1);
+    if (existing) redirect(`/mensagens/${existing.id}`);
+  }
+
+  const subject = parsed.data.kind === "negociacao" ? (parsed.data.subject || "Negociação").slice(0, LIMITS.titleMax) : null;
+  const [created] = await db
+    .insert(conversations)
+    .values({ kind: parsed.data.kind, subject, createdBy: user.id })
+    .returning({ id: conversations.id });
+  await db.insert(conversationMembers).values([
+    { conversationId: created.id, userId: user.id, lastReadAt: new Date() },
+    { conversationId: created.id, userId: target.id },
+  ]);
+
+  redirect(`/mensagens/${created.id}`);
+}
+
+export async function sendMessageAction(
+  conversationId: string,
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  const parsed = messageSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: firstIssue(parsed) };
+
+  const db = getDb();
+  const [membership] = await db
+    .select({ userId: conversationMembers.userId })
+    .from(conversationMembers)
+    .where(and(eq(conversationMembers.conversationId, conversationId), eq(conversationMembers.userId, user.id)))
+    .limit(1);
+  if (!membership) return { error: "Conversa não encontrada." };
+
+  const others = await db
+    .select({ userId: conversationMembers.userId })
+    .from(conversationMembers)
+    .where(and(eq(conversationMembers.conversationId, conversationId), ne(conversationMembers.userId, user.id)));
+  for (const other of others) {
+    if (await isBlockedBetween(user.id, other.userId)) return { error: "Não pode responder nesta conversa." };
+  }
+
+  const now = new Date();
+  await db.insert(messages).values({ conversationId, senderId: user.id, body: parsed.data.body });
+  await db.update(conversations).set({ lastMessageAt: now, updatedAt: now }).where(eq(conversations.id, conversationId));
+  await db
+    .update(conversationMembers)
+    .set({ lastReadAt: now })
+    .where(and(eq(conversationMembers.conversationId, conversationId), eq(conversationMembers.userId, user.id)));
+
+  for (const other of others) {
+    await notify({
+      recipientId: other.userId,
+      actorId: user.id,
+      kind: "mensagem",
+      body: `${user.displayName} enviou-lhe uma mensagem.`,
+      href: `/mensagens/${conversationId}`,
+    });
+  }
+
+  revalidatePath(`/mensagens/${conversationId}`);
+  revalidatePath("/", "layout");
+  return { success: "Enviada." };
+}
+
+export async function markConversationReadAction(conversationId: string): Promise<void> {
+  const user = await requireUser();
+  await getDb()
+    .update(conversationMembers)
+    .set({ lastReadAt: new Date() })
+    .where(and(eq(conversationMembers.conversationId, conversationId), eq(conversationMembers.userId, user.id)));
+  revalidatePath("/", "layout");
+}

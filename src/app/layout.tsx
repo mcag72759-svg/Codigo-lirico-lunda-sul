@@ -1,30 +1,19 @@
 import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Código Lírico — Cultura independente angolana",
-  description: "Uma plataforma para aproximar artistas, ideias e oportunidades. Da Lunda Sul para Angola e para o mundo.",
-  applicationName: "Código Lírico",
-  openGraph: {
-    title: "Código Lírico — Cultura independente angolana",
-    description: "A cultura tem voz. A nossa também.",
-    type: "website",
-    locale: "pt_AO",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Código Lírico — Cultura independente angolana",
-    description: "Um espaço para artistas, ideias e oportunidades.",
-  },
+  title: { default: "Código Lírico Lunda Sul", template: "%s · Código Lírico" },
+  description: "Rede social para artistas da Lunda Sul e de Angola: publique, conecte-se e negocie.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#111214",
+  themeColor: "#0f0f0f",
   width: "device-width",
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-AO">
       <body>{children}</body>

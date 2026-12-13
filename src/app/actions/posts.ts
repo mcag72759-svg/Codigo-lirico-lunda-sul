@@ -1,0 +1,147 @@
+"use server";
+
+import { and, eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { getDb } from "@/db/client";
+import { bookmarks, postReactions, postViews, posts } from "@/db/schema";
+import { can, getStaffMember, requireUser } from "@/lib/auth/guards";
+import { clientIp, getCurrentUser } from "@/lib/auth/session";
+import { writeAudit } from "@/lib/audit";
+import { type ActionState } from "@/lib/action-state";
+import { REACTION_KINDS, REACTION_LABELS, type ReactionKind } from "@/lib/constants";
+import { REQUIRED_MEDIA_BY_KIND, isStoredMediaUrl } from "@/lib/media";
+import { notify } from "@/lib/notify";
+import { hashIp } from "@/lib/security/crypto";
+import { firstIssue, postSchema } from "@/lib/validation";
+
+function isReactionKind(value: string): value is ReactionKind {
+  return (REACTION_KINDS as readonly string[]).includes(value);
+}
+
+export async function createPostAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await requireUser();
+  const parsed = postSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: firstIssue(parsed) };
+  const data = parsed.data;
+
+  if (data.mediaUrl && !isStoredMediaUrl(data.mediaUrl)) {
+    return { error: "Ficheiro inválido. Carregue-o de novo." };
+  }
+  const requiredMedia = REQUIRED_MEDIA_BY_KIND[data.kind];
+  if (requiredMedia && !data.mediaUrl) {
+    return { error: `Esta publicação precisa de um ficheiro de ${requiredMedia}.` };
+  }
+  if (data.kind === "link" && !data.linkUrl) return { error: "Indique o link." };
+  if (!data.body && !data.mediaUrl && !data.linkUrl) {
+    return { error: "Escreva alguma coisa ou junte um ficheiro." };
+  }
+
+  const eventAt = data.eventAt ? new Date(data.eventAt) : null;
+  if (eventAt && Number.isNaN(eventAt.getTime())) return { error: "Data inválida." };
+
+  await getDb().insert(posts).values({
+    authorId: user.id,
+    kind: data.kind,
+    title: data.title ?? null,
+    body: data.body,
+    mediaUrl: data.mediaUrl ?? null,
+    mediaKind: data.mediaKind ?? requiredMedia ?? null,
+    linkUrl: data.linkUrl ?? null,
+    eventAt,
+    location: data.location ?? null,
+  });
+
+  revalidatePath("/", "layout");
+  return { success: "Publicado." };
+}
+
+// Autor remove a própria publicação; a equipa com permissão também pode (fica registado na auditoria).
+export async function deletePostAction(postId: string): Promise<void> {
+  const user = await requireUser();
+  const db = getDb();
+  const [post] = await db.select({ authorId: posts.authorId }).from(posts).where(eq(posts.id, postId)).limit(1);
+  if (!post) return;
+
+  const isAuthor = post.authorId === user.id;
+  const member = isAuthor ? null : await getStaffMember(user.id);
+  if (!isAuthor && !can(member, "moderar_conteudo")) return;
+
+  await db.update(posts).set({ status: "removido", updatedAt: new Date() }).where(eq(posts.id, postId));
+  if (!isAuthor) {
+    await writeAudit({ actorId: user.id, action: "publicacao.remover", targetType: "publicacao", targetId: postId });
+  }
+  revalidatePath("/", "layout");
+}
+
+// Reagir com a mesma reação remove-a; reagir com outra troca. Uma reação por pessoa e publicação.
+export async function reactAction(postId: string, kind: string): Promise<void> {
+  const user = await requireUser();
+  if (!isReactionKind(kind)) return;
+
+  const db = getDb();
+  const [post] = await db
+    .select({ authorId: posts.authorId, status: posts.status })
+    .from(posts)
+    .where(eq(posts.id, postId))
+    .limit(1);
+  if (!post || post.status !== "publicado") return;
+
+  const [current] = await db
+    .select({ kind: postReactions.kind })
+    .from(postReactions)
+    .where(and(eq(postReactions.postId, postId), eq(postReactions.userId, user.id)))
+    .limit(1);
+
+  if (current?.kind === kind) {
+    await db
+      .delete(postReactions)
+      .where(and(eq(postReactions.postId, postId), eq(postReactions.userId, user.id)));
+  } else {
+    await db
+      .insert(postReactions)
+      .values({ postId, userId: user.id, kind })
+      .onConflictDoUpdate({
+        target: [postReactions.postId, postReactions.userId],
+        set: { kind, createdAt: new Date() },
+      });
+    if (!current) {
+      await notify({
+        recipientId: post.authorId,
+        actorId: user.id,
+        kind: "reacao",
+        body: `${user.displayName} reagiu com "${REACTION_LABELS[kind]}" à sua publicação.`,
+        postId,
+        href: `/publicacao/${postId}`,
+      });
+    }
+  }
+  revalidatePath("/", "layout");
+}
+
+export async function toggleBookmarkAction(postId: string): Promise<void> {
+  const user = await requireUser();
+  const db = getDb();
+  const [existing] = await db
+    .select({ postId: bookmarks.postId })
+    .from(bookmarks)
+    .where(and(eq(bookmarks.userId, user.id), eq(bookmarks.postId, postId)))
+    .limit(1);
+
+  if (existing) {
+    await db.delete(bookmarks).where(and(eq(bookmarks.userId, user.id), eq(bookmarks.postId, postId)));
+  } else {
+    await db.insert(bookmarks).values({ userId: user.id, postId }).onConflictDoNothing();
+  }
+  revalidatePath("/", "layout");
+}
+
+// Uma visualização por visitante e por dia. Visitantes sem conta são contados pelo hash do IP.
+export async function recordViewAction(postId: string): Promise<void> {
+  const user = await getCurrentUser();
+  const viewerKey = user ? `user:${user.id}` : `ip:${hashIp(await clientIp())}`;
+  try {
+    await getDb().insert(postViews).values({ postId, viewerKey }).onConflictDoNothing();
+  } catch {
+    // Publicação inexistente: a visualização não conta, sem interromper a página.
+  }
+}
