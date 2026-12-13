@@ -1,37 +1,45 @@
 "use client";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Icon, type IconName } from "@/components/icons";
+import { Icon } from "@/components/icons";
 
-type Item = { href: string; label: string; icon: IconName; match: string };
+type Props = { unreadMessages: number; profileHref: string };
 
-// Seis separadores, como pedido no desenho: início, vídeos, pessoas, ofertas, avisos e perfil.
-const ITEMS: Item[] = [
-  { href: "/", label: "Início", icon: "home", match: "/" },
-  { href: "/videos", label: "Vídeos", icon: "play", match: "/videos" },
-  { href: "/pessoas", label: "Pessoas", icon: "users", match: "/pessoas" },
-  { href: "/oportunidades", label: "Ofertas", icon: "store", match: "/oportunidades" },
-  { href: "/notificacoes", label: "Avisos", icon: "bell", match: "/notificacoes" },
-  { href: "/perfil", label: "Perfil", icon: "user", match: "/perfil" },
+const ITEMS = [
+  { href: "/", label: "Início", icon: "home" as const, match: "/" },
+  { href: "/pessoas", label: "Pessoas", icon: "users" as const, match: "/pessoas" },
+  { href: "/#publicar", label: "Publicar", icon: "plus" as const, match: "/#publicar" },
+  { href: "/mensagens", label: "Mensagens", icon: "message" as const, match: "/mensagens" },
+  { href: "/perfil", label: "Perfil", icon: "user" as const, match: "/perfil" },
 ];
 
-type Props = { unread: number; profileHref: string };
-
-export function BottomNav({ unread, profileHref }: Props) {
+export function BottomNav({ unreadMessages, profileHref }: Props) {
   const pathname = usePathname();
 
   return (
     <nav className="bottom-nav" aria-label="Navegação principal">
       {ITEMS.map((item) => {
         const href = item.href === "/perfil" ? profileHref : item.href;
-        const active = item.match === "/" ? pathname === "/" : pathname.startsWith(item.match);
+        const active = item.match === "/" ? pathname === "/" :
+          item.match === "/#publicar" ? pathname === "/" :
+          pathname.startsWith(item.match);
+        const isCreate = item.label === "Publicar";
         return (
-          <Link key={item.label} href={href} className={active ? "active" : undefined} aria-current={active ? "page" : undefined}>
+          <Link
+            key={item.label}
+            href={href}
+            className={(active ? "active " : "") + (isCreate ? "nav-create" : "")}
+            aria-current={active && !isCreate ? "page" : undefined}
+            aria-label={item.label}
+          >
             <span className="nav-icon">
               <Icon name={item.icon} size={22} />
-              {item.icon === "bell" && unread > 0 && <span className="badge">{unread > 99 ? "99+" : unread}</span>}
+              {item.label === "Mensagens" && unreadMessages > 0 && (
+                <span className="badge">{unreadMessages > 99 ? "99+" : unreadMessages}</span>
+              )}
             </span>
-            {item.label}
+            <span className="nav-label">{item.label}</span>
           </Link>
         );
       })}
