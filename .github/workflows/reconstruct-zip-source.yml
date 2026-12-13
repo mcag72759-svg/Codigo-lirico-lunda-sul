@@ -7,13 +7,10 @@ on:
     paths:
       - ".github/reconstruction/zip-source-manifest.sha256"
       - ".github/workflows/reconstruct-zip-source.yml"
+  workflow_dispatch:
 
 permissions:
   contents: write
-
-concurrency:
-  group: clls-zip-rebuild-\${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   reconstruct-and-verify:
@@ -37,27 +34,26 @@ jobs:
       DATABASE_URL_UNPOOLED: postgres://ci:ci@127.0.0.1:5432/ci
       APP_URL: http://localhost:3000
     steps:
-      - name: Checkout complete branch history
+      - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: clls-rebuild-src-transfer-2026-12-12
           fetch-depth: 0
 
-      - name: Set up Node 22
+      - name: Node 22
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
 
-      - name: Generate ephemeral CI-only secrets
+      - name: Generate per-run CI secrets
         shell: bash
         run: |
           set -euo pipefail
           for key in IP_HASH_SECRET SETUP_TOKEN CRON_SECRET; do
-            value="$(openssl rand -hex 32)"
-            printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
+            printf '%s=%s\n' "$key" "$(openssl rand -hex 32)" >> "$GITHUB_ENV"
           done
 
-      - name: Reassemble and verify ZIP source checksums
+      - name: Reassemble transport and verify ZIP source
         shell: bash
         run: |
           set -euo pipefail
@@ -65,29 +61,21 @@ jobs:
           source_dir="$RUNNER_TEMP/clls-source"
           manifest="$GITHUB_WORKSPACE/.github/reconstruction/zip-source-manifest.sha256"
           mkdir -p "$source_dir"
-
           test -s transfer/source-00.b64
           test -s transfer/source-04.b64
           test -s transfer05fix/part-00.b64
           test -s transfer10fix/part-00.b64
           test -s transfer/extra-tests/drizzle/meta/_journal.json
           test -s transfer/extra-tests/vitest.config.mts
-
           cat transfer/source-00.b64 transfer/source-01.b64 transfer/source-02.b64 transfer/source-03.b64 transfer/source-04.b64 transfer05fix/part-*.b64 transfer/source-06.b64 transfer/source-07.b64 transfer/source-08.b64 transfer/source-09.b64 transfer10fix/part-*.b64 | base64 --decode > "$archive"
           gzip --test "$archive"
           tar -xzf "$archive" -C "$source_dir"
-
           package_file="$(find "$source_dir" -maxdepth 5 -type f -name package.json -print -quit)"
           test -n "$package_file"
           source_root="$(dirname "$package_file")"
-
-          if ! (cd "$source_root" && sha256sum --check "$manifest"); then
-            echo "::error title=ZIP source mismatch::The reconstructed archive does not match the ZIP manifest for src/ and drizzle/*.sql. No application files were committed."
-            exit 1
-          fi
-
+          (cd "$source_root" && sha256sum --check "$manifest")
           [[ "$(find "$source_root/src" -type f | wc -l | tr -d ' ')" == "81" ]]
-          echo "ZIP checksum verification: PASS (81 src files + 2 SQL migrations)."
+          echo "ZIP verification passed: all 81 source files and both SQL migrations match the supplied ZIP."
 
           rm -rf src drizzle tests
           cp -a "$source_root/src" ./src
@@ -96,14 +84,11 @@ jobs:
           cp -a transfer/extra-tests/tests/. ./tests/
           cp transfer/extra-tests/vitest.config.mts ./vitest.config.mts
           cp transfer/extra-tests/drizzle/meta/_journal.json ./drizzle/meta/_journal.json
-
           for file in package.json next.config.ts tsconfig.json eslint.config.mjs .env.example .gitignore README.md vercel.json; do
             if [[ -f "$source_root/$file" ]]; then cp "$source_root/$file" "./$file"; fi
           done
-          # drizzle.config.ts is included in the selected ZIP but absent from the block transport.
           cat > drizzle.config.ts <<'DRIZZLE'
           import { defineConfig } from "drizzle-kit";
-
           export default defineConfig({
             dialect: "postgresql",
             schema: "./src/db/schema.ts",
@@ -111,10 +96,9 @@ jobs:
             verbose: true,
           });
           DRIZZLE
-
           printf '22\n' > .nvmrc
 
-      - name: Apply reviewed application hardening
+      - name: Apply security and product corrections
         shell: bash
         run: |
           set -euo pipefail
@@ -122,63 +106,47 @@ jobs:
           from pathlib import Path
           import json, re, uuid
 
-          def write(path, value):
-              Path(path).write_text(value)
-
-          # Six reactions only: source of truth, SQL constraint, snapshots and UI copy.
+          # Reactions: six only, including the database constraint and Drizzle snapshots.
           p = Path("src/lib/constants.ts")
           s = p.read_text()
           s = s.replace('["gostei", "adoro", "apoio", "haha", "uau", "triste", "raiva"]', '["gostei", "adoro", "apoio", "haha", "uau", "triste"]')
           s = re.sub(r'\n\s*raiva: "Raiva",', "", s)
           s = re.sub(r'\n\s*raiva: "😠",', "", s)
-          write(p, s)
-
+          p.write_text(s)
           p = Path("src/lib/algorithms/engine.ts")
           s = p.read_text().replace(' | "raiva"', "")
           s = s.replace(' + (reactions?.triste ?? 0) * 0.25 + (reactions?.raiva ?? 0) * 0.1;', ' + (reactions?.triste ?? 0) * 0.25;')
-          write(p, s)
-
+          p.write_text(s)
           p = Path("src/components/reaction-button.tsx")
-          s = p.read_text().replace("das 7 reações", "das 6 reações")
-          write(p, s)
-
-          p = Path("drizzle/0000_fundacao.sql")
-          s = p.read_text().replace("'uau', 'triste', 'raiva')", "'uau', 'triste')")
-          write(p, s)
-          for name in ["drizzle/meta/0000_snapshot.json", "drizzle/meta/0001_snapshot.json"]:
+          p.write_text(p.read_text().replace("das 7 reações", "das 6 reações"))
+          for name in ["drizzle/0000_fundacao.sql", "drizzle/meta/0000_snapshot.json", "drizzle/meta/0001_snapshot.json"]:
               p = Path(name)
-              s = p.read_text().replace("'uau', 'triste', 'raiva')", "'uau', 'triste')")
-              write(p, s)
-
+              p.write_text(p.read_text().replace("'uau', 'triste', 'raiva')", "'uau', 'triste')"))
           p = Path("tests/algorithms.test.ts")
-          s = p.read_text().replace("scorePulso({ raiva: 3 })", "scorePulso({ triste: 3 })")
-          write(p, s)
+          p.write_text(p.read_text().replace("scorePulso({ raiva: 3 })", "scorePulso({ triste: 3 })"))
 
-          # Scrypt N=2^17 and maxmem 192 MiB; migrate legacy hashes on the next successful login.
+          # Scrypt: N=2^17, r=8, p=1, maxmem=192 MiB; old hashes are rehashed after successful login.
           p = Path("src/lib/security/crypto.ts")
-          s = p.read_text()
-          s = s.replace("const SCRYPT_PARAMS = { N: 16384, r: 8, p: 1 } as const;", "const SCRYPT_PARAMS = { N: 131072, r: 8, p: 1 } as const;")
+          s = p.read_text().replace("const SCRYPT_PARAMS = { N: 16384, r: 8, p: 1 } as const;", "const SCRYPT_PARAMS = { N: 131072, r: 8, p: 1 } as const;")
           s = s.replace("maxmem: 64 * 1024 * 1024", "maxmem: 192 * 1024 * 1024")
           marker = "\n// Gasta o mesmo tempo quando a conta não existe"
           helper = '''
           export function needsPasswordRehash(stored: string): boolean {
             const parts = stored.split("$");
             if (parts.length !== 6 || parts[0] !== "scrypt") return true;
-            const [N, r, p] = [Number(parts[1]), Number(parts[2]), Number(parts[3])];
-            return ![N, r, p].every(Number.isInteger)
-              || N < SCRYPT_PARAMS.N
-              || r !== SCRYPT_PARAMS.r
-              || p !== SCRYPT_PARAMS.p;
+            const values = [Number(parts[1]), Number(parts[2]), Number(parts[3])];
+            return !values.every(Number.isInteger)
+              || values[0] < SCRYPT_PARAMS.N
+              || values[1] !== SCRYPT_PARAMS.r
+              || values[2] !== SCRYPT_PARAMS.p;
           }
           '''
           if marker not in s:
-              raise SystemExit("crypto.ts insertion marker not found")
-          s = s.replace(marker, "\n" + helper + marker)
-          write(p, s)
+              raise SystemExit("crypto insertion marker missing")
+          p.write_text(s.replace(marker, "\n" + helper + marker))
 
           p = Path("src/app/actions/auth.ts")
-          s = p.read_text()
-          s = s.replace("hashIp, verifyPassword }", "hashIp, verifyPassword, needsPasswordRehash }")
+          s = p.read_text().replace("hashIp, verifyPassword }", "hashIp, verifyPassword, needsPasswordRehash }")
           target = '  await recordLoginAttempt(identifierHash, ipHash, true);\n  await getDb().update(users).set({ lastLoginAt: now }).where(eq(users.id, user.id));'
           replacement = '''  await recordLoginAttempt(identifierHash, ipHash, true);
           if (needsPasswordRehash(user.passwordHash)) {
@@ -188,73 +156,68 @@ jobs:
           }
           await getDb().update(users).set({ lastLoginAt: now }).where(eq(users.id, user.id));'''
           if target not in s:
-              raise SystemExit("auth.ts login rehash insertion marker not found")
-          s = s.replace(target, replacement)
-          write(p, s)
+              raise SystemExit("auth login rehash marker missing")
+          p.write_text(s.replace(target, replacement))
 
-          # Migrations must use the direct connection only.
+          # Migrations require the direct connection string and do not fall back to pooled DATABASE_URL.
           p = Path("src/db/migrate.ts")
           s = p.read_text().replace("const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL;", "const url = process.env.DATABASE_URL_UNPOOLED;")
-          s = s.replace('Defina DATABASE_URL_UNPOOLED (ou DATABASE_URL) para correr as migrações.', 'Defina DATABASE_URL_UNPOOLED para correr as migrações.')
-          write(p, s)
+          s = s.replace("Defina DATABASE_URL_UNPOOLED (ou DATABASE_URL) para correr as migrações.", "Defina DATABASE_URL_UNPOOLED para correr as migrações.")
+          p.write_text(s)
           p = Path("src/lib/env.ts")
           s = p.read_text().replace('databaseUrlUnpooled: () => read("DATABASE_URL_UNPOOLED") ?? required("DATABASE_URL"),', 'databaseUrlUnpooled: () => required("DATABASE_URL_UNPOOLED"),')
-          write(p, s)
+          p.write_text(s)
 
-          # Keep schema.ts in sync with the hand-written 0002 partial unique index.
+          # Partial unique index is represented in schema.ts, SQL migration 0002 and snapshot 0002.
           p = Path("src/db/schema.ts")
           s = p.read_text()
-          s = s.replace('() => [check("staff_role_values", oneOf("role", STAFF_ROLES))],',
-              '''(t) => [
-              check("staff_role_values", oneOf("role", STAFF_ROLES)),
-              uniqueIndex("staff_um_proprietario").on(t.role).where(sql\`\${t.role} = 'proprietario'\`),
-            ],''')
-          write(p, s)
+          tick = chr(96)
+          sql_expr = ".where(sql" + tick + "$" + "{t.role} = 'proprietario'" + tick + ")"
+          old = '() => [check("staff_role_values", oneOf("role", STAFF_ROLES))],'
+          new = '(t) => [check("staff_role_values", oneOf("role", STAFF_ROLES)), uniqueIndex("staff_um_proprietario").on(t.role)' + sql_expr + '],'
+          if old not in s:
+              raise SystemExit("staff schema marker missing")
+          p.write_text(s.replace(old, new))
 
-          # Single owner, protected against concurrent setup requests.
           Path("drizzle/0002_unico_proprietario.sql").write_text(
-              'CREATE UNIQUE INDEX "staff_um_proprietario" ON "staff" ("role") WHERE "role" = \\'proprietario\\';\\n'
+              """CREATE UNIQUE INDEX "staff_um_proprietario" ON "staff" ("role") WHERE "role" = 'proprietario';\n"""
           )
           journal_path = Path("drizzle/meta/_journal.json")
           journal = json.loads(journal_path.read_text())
           if not any(entry.get("tag") == "0002_unico_proprietario" for entry in journal["entries"]):
-              journal["entries"].append({
-                  "idx": 2, "version": journal["version"],
-                  "when": 1797120000000, "tag": "0002_unico_proprietario",
-                  "breakpoints": True
-              })
+              journal["entries"].append({"idx": 2, "version": journal["version"], "when": 1797120000000, "tag": "0002_unico_proprietario", "breakpoints": True})
           journal_path.write_text(json.dumps(journal, ensure_ascii=False, indent=2) + "\n")
 
           p = Path("src/app/actions/setup.ts")
           s = p.read_text()
           old = '    if (isUniqueViolation(error)) return { error: "Este nome de utilizador ou contacto já está em uso." };'
           new = '''    if (isUniqueViolation(error)) {
-              const constraint = typeof error === "object" && error !== null
-                ? (error as { constraint?: string }).constraint
-                : undefined;
-              if (constraint === "staff_um_proprietario") {
-                return { error: "Já existe um proprietário. Esta configuração só pode ser feita uma vez." };
-              }
-              return { error: "Este nome de utilizador ou contacto já está em uso." };
-            }'''
+          const constraint = typeof error === "object" && error !== null
+            ? (error as { constraint?: string }).constraint
+            : undefined;
+          if (constraint === "staff_um_proprietario") {
+            return { error: "Já existe um proprietário. Esta configuração só pode ser feita uma vez." };
+          }
+          return { error: "Este nome de utilizador ou contacto já está em uso." };
+        }'''
           if old not in s:
-              raise SystemExit("setup.ts unique-violation marker not found")
-          s = s.replace(old, new)
-          write(p, s)
+              raise SystemExit("setup unique violation marker missing")
+          p.write_text(s.replace(old, new))
 
+          # Explicit and honest progress for the database portion of the 30-algorithm catalogue.
           p = Path("docs/ALGORITMOS.md")
           if p.exists():
               s = p.read_text()
               if "Estado da implementação na base de dados" not in s:
-                  s += '''
+                  s += """
           
           ## Estado da implementação na base de dados
           
           Implementados directamente no PostgreSQL (4/10): Eco (vista trending_posts), Trilho (função trilho_sugestoes), Guardião (trigger reports_guardiao) e Relógio (função relogio_limpar).
           
           Ainda faltam seis implementações SQL para atingir a meta de 10: Farol, Pulso, Afinidade, Descoberta, Vitrine e Radar. As versões TypeScript mantêm-se activas; esta lacuna fica documentada e não é apresentada como concluída.
-          '''
-                  write(p, s)
+          """
+                  p.write_text(s)
           PY
 
           python3 <<'PY'
@@ -267,7 +230,6 @@ jobs:
           p.write_text(s)
           PY
 
-          # Update the Drizzle snapshot for the manually authored 0002 migration.
           python3 <<'PY'
           from pathlib import Path
           import json, uuid
@@ -277,11 +239,8 @@ jobs:
           snapshot["tables"]["public.staff"]["indexes"]["staff_um_proprietario"] = {
               "name": "staff_um_proprietario",
               "columns": [{"expression": "role", "isExpression": False, "asc": True, "nulls": "last"}],
-              "isUnique": True,
-              "with": {},
-              "method": "btree",
-              "concurrently": False,
-              "where": "\"role\" = 'proprietario'"
+              "isUnique": True, "with": {}, "method": "btree", "concurrently": False,
+              "where": "\\"role\\" = 'proprietario'"
           }
           Path("drizzle/meta/0002_snapshot.json").write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n")
           PY
@@ -290,60 +249,108 @@ jobs:
           const fs = require("node:fs");
           const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
           pkg.engines = { ...(pkg.engines || {}), node: "22.x" };
-          pkg.scripts = {
-            ...(pkg.scripts || {}),
-            test: "vitest run",
-            "test:integration": "vitest run tests/integration"
-          };
+          pkg.scripts = { ...(pkg.scripts || {}), test: "vitest run", "test:integration": "vitest run tests/integration" };
           fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
           NODE
-          mkdir -p tests/integration
-          cat > tests/integration/postgres.test.ts <<'TEST'
-          import postgres from "postgres";
-          import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+          mkdir -p tests/integration
+          python3 <<'PY'
+          from pathlib import Path
+          tick = chr(96)
+          test = """import postgres from "postgres";
+          import { afterAll, beforeAll, describe, expect, it } from "vitest";
           const connectionString = process.env.DATABASE_URL_UNPOOLED;
           if (!connectionString) throw new Error("DATABASE_URL_UNPOOLED is required.");
           const sql = postgres(connectionString, { max: 1, prepare: false });
-
           describe("PostgreSQL migrations", () => {
-            beforeAll(async () => { await sql\`select 1\`; });
+            beforeAll(async () => { await sql__TICK__select 1__TICK__; });
             afterAll(async () => { await sql.end(); });
-
-            it("creates social tables and the single-owner index", async () => {
-              const tables = await sql\`select table_name from information_schema.tables where table_schema = 'public'\`;
+            it("creates the expected social tables and one-owner index", async () => {
+              const tables = await sql__TICK__select table_name from information_schema.tables where table_schema = 'public'__TICK__;
               const names = tables.map((row) => String(row.table_name));
-              for (const name of ["users", "staff", "posts", "post_reactions", "comments", "reports", "messages", "notifications"]) {
-                expect(names).toContain(name);
-              }
-              const indexes = await sql\`select indexname from pg_indexes where schemaname = 'public' and indexname = 'staff_um_proprietario'\`;
+              for (const name of ["users", "staff", "posts", "post_reactions", "comments", "reports", "messages", "notifications"]) expect(names).toContain(name);
+              const indexes = await sql__TICK__select indexname from pg_indexes where schemaname = 'public' and indexname = 'staff_um_proprietario'__TICK__;
               expect(indexes).toHaveLength(1);
             });
-
-            it("limits the reaction constraint to six kinds", async () => {
-              const rows = await sql\`
-                select pg_get_constraintdef(oid) as definition
-                from pg_constraint where conname = 'post_reactions_kind_values'
-              \`;
+            it("keeps exactly the six public reactions in the database constraint", async () => {
+              const rows = await sql__TICK__select pg_get_constraintdef(oid) as definition from pg_constraint where conname = 'post_reactions_kind_values'__TICK__;
               expect(rows).toHaveLength(1);
-              expect(String(rows[0].definition)).not.toContain("raiva");
-              for (const reaction of ["gostei", "adoro", "apoio", "haha", "uau", "triste"]) {
-                expect(String(rows[0].definition)).toContain(reaction);
-              }
+              const definition = String(rows[0].definition);
+              expect(definition).not.toContain("raiva");
+              for (const reaction of ["gostei", "adoro", "apoio", "haha", "uau", "triste"]) expect(definition).toContain(reaction);
             });
           });
-          TEST
+          """
+          Path("tests/integration/postgres.test.ts").write_text(test.replace("__TICK__", tick))
+          PY
+
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
-      - name: Install locked dependencies
+          # Replace the ZIP's bootstrap workflow; CI-only credentials are generated on every run.
+          cat > .github/workflows/ci.yml <<'CI'
+          name: CI
+          on:
+            push:
+              branches:
+                - main
+                - clls-rebuild-src-transfer-2026-12-12
+            pull_request:
+              branches: [main]
+          permissions:
+            contents: read
+          jobs:
+            verify:
+              runs-on: ubuntu-latest
+              services:
+                postgres:
+                  image: postgres:18
+                  env:
+                    POSTGRES_USER: ci
+                    POSTGRES_PASSWORD: ci
+                    POSTGRES_DB: ci
+                  ports:
+                    - 5432:5432
+                  options: >-
+                    --health-cmd "pg_isready -U ci -d ci"
+                    --health-interval 10s
+                    --health-timeout 5s
+                    --health-retries 10
+              env:
+                DATABASE_URL: postgres://ci:ci@127.0.0.1:5432/ci
+                DATABASE_URL_UNPOOLED: postgres://ci:ci@127.0.0.1:5432/ci
+                APP_URL: http://localhost:3000
+              steps:
+                - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+                  with:
+                    fetch-depth: 0
+                - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+                  with:
+                    node-version: 22
+                    cache: npm
+                - name: Generate ephemeral secrets
+                  run: |
+                    for key in IP_HASH_SECRET SETUP_TOKEN CRON_SECRET; do
+                      printf '%s=%s\n' "$key" "$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+                    done
+                - name: Scan current source for secrets
+                  run: |
+                    curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.25.0/gitleaks_8.25.0_linux_x64.tar.gz -o /tmp/gitleaks.tgz
+                    tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+                    /tmp/gitleaks dir --no-git --redact --exit-code 1 .
+                - run: npm ci
+                - run: npm audit --audit-level=high
+                - run: npm run lint
+                - run: npm run typecheck
+                - run: npm test
+                - run: npm run db:migrate
+                - run: npm run test:integration
+                - run: npm run build
+          CI
+
+      - name: Install dependencies
         run: npm ci
 
-      - name: Scan changed source for secrets
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-
-      - name: Audit dependencies
+      - name: Dependency audit
         run: npm audit --audit-level=high
 
       - name: Lint
@@ -355,7 +362,7 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      - name: Apply all migrations to PostgreSQL 18
+      - name: Apply Drizzle migrations to PostgreSQL 18
         run: npm run db:migrate
 
       - name: PostgreSQL integration tests
@@ -364,16 +371,13 @@ jobs:
       - name: Production build
         run: npm run build
 
-      - name: Commit only after every gate passes
+      - name: Commit after gates pass
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add src drizzle tests docs package.json package-lock.json drizzle.config.ts vitest.config.mts .nvmrc .github/workflows/ci.yml
-          git diff --cached --quiet && { echo "No reconstructed files changed."; exit 1; }
-          git commit -m "rebuild: restore ZIP-verified app and hardening"
-          git push origin HEAD:refs/heads/clls-rebuild-src-transfer-2026-12-12
-
-      - name: Write verified commit to summary
-        run: echo "Reconstruction checks passed; source commit was pushed to the work branch." >> "$GITHUB_STEP_SUMMARY"
+          git diff --cached --quiet && { echo "No source changes to commit."; exit 1; }
+          git commit -m "rebuild: restore ZIP-verified application and hardening"
+          git push origin HEAD:refs/heads/clls-rebuild-src-transfer-2026-12-12"
