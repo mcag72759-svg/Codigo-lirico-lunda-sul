@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { setPostStatusAction, resolveReportAction, setUserStatusAction, verifyUserAction, warnUserAction } from "@/app/actions/admin";
+import { setPostStatusAction, resolveReportAction, removeUserAction, setUserStatusAction, verifyUserAction, warnUserAction } from "@/app/actions/admin";
 import { ActionForm } from "@/components/action-form";
 import { SubmitButton } from "@/components/submit-button";
 import { ACCOUNT_TYPE_LABELS, REPORT_REASON_LABELS, type AccountType, type ReportReason } from "@/lib/constants";
@@ -54,19 +54,38 @@ export async function AdminUsers({ q }: { q: string }) {
                         </form>
                       </>
                     ) : null}
-                    <form action={verifyUserAction.bind(null, person.id, !person.verified)}>
-                      <SubmitButton className="btn small">{person.verified ? "Retirar verificação" : "Verificar"}</SubmitButton>
-                    </form>
+                    {person.status !== "removido" && (
+                      <form action={verifyUserAction.bind(null, person.id, !person.verified)}>
+                        <SubmitButton className="btn small">{person.verified ? "Retirar verificação" : "Verificar"}</SubmitButton>
+                      </form>
+                    )}
                   </div>
-                  <details style={{ marginTop: 8 }}>
-                    <summary className="small">Enviar aviso</summary>
-                    <div style={{ marginTop: 8 }}>
-                      <ActionForm action={warnUserAction} submitLabel="Enviar aviso" resetOnSuccess buttonClassName="btn small">
-                        <input type="hidden" name="userId" value={person.id} />
-                        <textarea name="reason" rows={2} maxLength={500} placeholder="Motivo do aviso" required />
-                      </ActionForm>
-                    </div>
-                  </details>
+                  {person.status !== "removido" && (
+                    <>
+                      <details style={{ marginTop: 8 }}>
+                        <summary className="small">Enviar aviso</summary>
+                        <div style={{ marginTop: 8 }}>
+                          <ActionForm action={warnUserAction} submitLabel="Enviar aviso" resetOnSuccess buttonClassName="btn small">
+                            <input type="hidden" name="userId" value={person.id} />
+                            <textarea name="reason" rows={2} maxLength={500} placeholder="Motivo do aviso" required />
+                          </ActionForm>
+                        </div>
+                      </details>
+                      <details style={{ marginTop: 8 }}>
+                        <summary className="small danger">Remover conta e conteúdo</summary>
+                        <div style={{ marginTop: 8 }}>
+                          <p className="small muted">A conta perde o acesso, as sessões são terminadas e as publicações/comentários deixam de aparecer publicamente. A acção fica registada na auditoria.</p>
+                          <ActionForm action={removeUserAction} submitLabel="Confirmar remoção" pendingLabel="A remover…" buttonClassName="btn small danger">
+                            <input type="hidden" name="userId" value={person.id} />
+                            <label className="field">
+                              <span>Confirme com a sua palavra-passe</span>
+                              <input name="confirmacao" type="password" autoComplete="current-password" required />
+                            </label>
+                          </ActionForm>
+                        </div>
+                      </details>
+                    </>
+                  )}
                 </td>
               </tr>
             ))}
