@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { PostMenu } from "@/components/post-menu";
+import { ReelFollowButton } from "@/components/reel-follow-button";
 import { ReactionButton } from "@/components/reaction-button";
 import { RepostButton } from "@/components/repost-button";
 import { ViewTracker } from "@/components/view-tracker";
@@ -98,8 +99,10 @@ export function ReelsFeed({ posts, user }: { posts: PostItem[]; user: Viewer }) 
             <Link href={`/perfil/${post.author.username}`} className="reel-author">
               <Avatar src={post.author.avatarUrl} name={post.author.displayName} size={38} />
               <span>{post.author.displayName}{post.author.verified ? " ✓" : ""}</span>
-              {post.author.viewerFollows && <span className="reel-following">A seguir</span>}
             </Link>
+            {user && user.id !== post.author.id && (
+              <ReelFollowButton userId={post.author.id} following={Boolean(post.author.viewerFollows)} />
+            )}
             {post.title && <h2>{post.title}</h2>}
             {post.body && <p>{post.body}</p>}
             <span className="reel-meta">{timeAgo(post.createdAt)} · {formatCount(post.viewCount ?? 0)} visualizações</span>
