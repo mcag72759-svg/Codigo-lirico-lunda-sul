@@ -39,13 +39,16 @@ export async function sendInterwebOtp(
   number: string,
   purpose: "verify_contact" | "password_reset",
 ): Promise<{ id: string; expiresAt: Date }> {
-  const text = purpose === "verify_contact"
-    ? "Código Lírico: o teu código de verificação é {code}. Válido por {minutes} minutos. Não o partilhes."
-    : "Código Lírico: o teu código para recuperar a conta é {code}. Válido por {minutes} minutos. Não o partilhes.";
+  void purpose;
   const response = await fetch("https://api.interweb.ao/v1/sms/otp", {
     method: "POST",
     headers: headers(randomUUID()),
-    body: JSON.stringify({ number, text }),
+    body: JSON.stringify({
+      number,
+      length: 6,
+      expires_in: 10,
+      max_attempts: 5,
+    }),
     signal: AbortSignal.timeout(12_000),
     cache: "no-store",
   });
