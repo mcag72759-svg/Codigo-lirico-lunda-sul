@@ -1,0 +1,23 @@
+name: Rebuild workflow diagnostics
+
+on:
+  push:
+    branches:
+      - clls-rebuild-src-transfer-2026-12-12
+    paths:
+      - ".github/workflows/rebuild-diagnostic.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm Actions runner
+        run: |
+          set -euo pipefail
+          echo "GitHub Actions runner started."
+          node --version
+          python3 --version
+          git --version
