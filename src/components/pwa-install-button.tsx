@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/icons";
 
 type InstallPromptEvent = Event & {
@@ -8,17 +8,26 @@ type InstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 };
 
+const DISPLAY_MODE_QUERY = "(display-mode: standalone)";
+
+function subscribeToStandaloneMode(onChange: () => void) {
+  const query = window.matchMedia(DISPLAY_MODE_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function getStandaloneSnapshot(): boolean {
+  const legacyNavigator = navigator as Navigator & { standalone?: boolean };
+  return window.matchMedia(DISPLAY_MODE_QUERY).matches || legacyNavigator.standalone === true;
+}
+
 export function PwaInstallButton() {
   const promptRef = useRef<InstallPromptEvent | null>(null);
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
+  const standalone = useSyncExternalStore(subscribeToStandaloneMode, getStandaloneSnapshot, () => false);
 
   useEffect(() => {
-    const legacyNavigator = navigator as Navigator & { standalone?: boolean };
-    if (window.matchMedia("(display-mode: standalone)").matches || legacyNavigator.standalone === true) {
-      setInstalled(true);
-    }
-
     const onPrompt = (event: Event) => {
       event.preventDefault();
       const promptEvent = event as InstallPromptEvent;
@@ -55,7 +64,7 @@ export function PwaInstallButton() {
     }
   }
 
-  if (installed) return <p className="small muted" role="status">Aplicação instalada.</p>;
+  if (installed || standalone) return <p className="small muted" role="status">Aplicação instalada.</p>;
   if (!installEvent) return <p className="small muted">No menu do navegador, escolhe “Adicionar ao ecrã inicial” para instalar.</p>;
 
   return (
