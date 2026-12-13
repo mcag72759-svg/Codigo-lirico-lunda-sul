@@ -27,7 +27,6 @@ function tokenMatches(given: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-// Cria o primeiro proprietário. Só funciona com o SETUP_TOKEN e enquanto não existir nenhum proprietário.
 export async function createOwnerAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = setupSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstIssue(parsed) };
@@ -72,16 +71,16 @@ export async function createOwnerAction(_prev: ActionState, formData: FormData):
     await createSession(owner.id);
   } catch (error) {
     if (isUniqueViolation(error)) {
-const constraint = typeof error === "object" && error !== null
-  ? (error as { constraint?: string }).constraint
-  : undefined;
-if (constraint === "staff_um_proprietario") {
-  return { error: "Já existe um proprietário. Esta configuração só pode ser feita uma vez." };
-}
-return { error: "Este nome de utilizador ou contacto já está em uso." };
-}
+      const constraint = typeof error === "object" && error !== null
+        ? (error as { constraint?: string }).constraint
+        : undefined;
+      if (constraint === "staff_um_proprietario") {
+        return { error: "Já existe um proprietário. Esta configuração só pode ser feita uma vez." };
+      }
+      return { error: "Este nome de utilizador ou contacto já está em uso." };
+    }
     throw error;
   }
 
-  redirect("/admin");
+  redirect(env.adminPrivatePath() ?? "/entrar");
 }
