@@ -5,6 +5,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { ACCOUNT_TYPE_LABELS, REPORT_REASON_LABELS, type AccountType, type ReportReason } from "@/lib/constants";
 import { formatWhen, timeAgo } from "@/lib/format";
 import { getReports, getWatchList, searchUsersAdmin } from "@/lib/queries/admin";
+import { env } from "@/lib/env";
 
 export async function AdminUsers({ q }: { q: string }) {
   const users = await searchUsersAdmin(q);
@@ -147,14 +148,15 @@ export async function AdminWatch() {
 }
 
 export async function AdminReports({ fechadas }: { fechadas: boolean }) {
+  const adminPath = env.adminPrivatePath() ?? "/admin";
   const statuses = fechadas ? ["resolvida", "rejeitada"] : ["aberta", "em_analise"];
   const reports = await getReports(statuses);
 
   return (
     <section className="stack">
       <nav className="tabs" aria-label="Estado das denúncias">
-        <Link href="/admin?seccao=denuncias" className={`tab${fechadas ? "" : " active"}`}>Abertas</Link>
-        <Link href="/admin?seccao=denuncias&estado=fechadas" className={`tab${fechadas ? " active" : ""}`}>Fechadas</Link>
+        <Link href={adminPath + "?seccao=denuncias"} className={`tab${fechadas ? "" : " active"}`}>Abertas</Link>
+        <Link href={adminPath + "?seccao=denuncias&estado=fechadas"} className={`tab${fechadas ? " active" : ""}`}>Fechadas</Link>
       </nav>
 
       {reports.length === 0 && <p className="empty">Sem denúncias nesta lista.</p>}
