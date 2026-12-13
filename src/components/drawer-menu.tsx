@@ -40,6 +40,7 @@ const GROUPS = [
     label: "Conta e apoio",
     links: [
       { href: "/pesquisa", label: "Pesquisar", icon: "search" as const },
+      { href: "/preferencias-feed", label: "Preferências do feed", icon: "settings" as const },
       { href: "/definicoes", label: "Definições e privacidade", icon: "settings" as const },
       { href: "/ajuda", label: "Ajuda e regras", icon: "help" as const },
     ],
