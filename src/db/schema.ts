@@ -6,6 +6,7 @@ import {
   check,
   date,
   index,
+  integer,
   jsonb,
   pgTable,
   primaryKey,
@@ -369,5 +370,64 @@ export const warnings = pgTable(
   (t) => [
     index("warnings_user_idx").on(t.userId),
     check("warnings_reason_length", sql`char_length(${t.reason}) between 1 and 500`),
+  ],
+);
+
+
+// Preferências de entrega por pessoa: o utilizador escolhe canais e som.
+export const notificationPreferences = pgTable(
+  "notification_preferences",
+  {
+    userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+    inAppEnabled: boolean("in_app_enabled").notNull().default(true),
+    pushEnabled: boolean("push_enabled").notNull().default(false),
+    emailEnabled: boolean("email_enabled").notNull().default(false),
+    smsEnabled: boolean("sms_enabled").notNull().default(false),
+    soundEnabled: boolean("sound_enabled").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+);
+
+// Desafio para recuperação de conta. Nunca se armazena o código SMS em claro.
+export const accountRecoveryChallenges = pgTable(
+  "account_recovery_challenges",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    channel: text("channel").notNull(),
+    provider: text("provider").notNull(),
+    providerChallengeId: text("provider_challenge_id"),
+    tokenHash: text("token_hash"),
+    createdAt,
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    attempts: integer("attempts").notNull().default(0),
+  },
+  (t) => [
+    check("account_recovery_channel_values", oneOf("channel", ["email", "sms"])),
+    check("account_recovery_provider_values", oneOf("provider", ["resend", "interweb"])),
+    check("account_recovery_challenge_material", sql`(${t.providerChallengeId} is not null) <> (${t.tokenHash} is not null)`),
+    index("account_recovery_user_idx").on(t.userId, t.createdAt),
+    uniqueIndex("account_recovery_token_hash_idx").on(t.tokenHash).where(sql`${t.tokenHash} is not null`),
+  ],
+);
+
+// Subscripções Web Push pertencem à conta e são revogadas no logout/remoção.
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent"),
+    createdAt,
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("push_subscriptions_user_idx").on(t.userId),
+    check("push_subscriptions_endpoint_length", sql`char_length(${t.endpoint}) between 1 and 2048`),
+    check("push_subscriptions_keys_length", sql`char_length(${t.p256dh}) between 32 and 256 and char_length(${t.auth}) between 16 and 128`),
   ],
 );
