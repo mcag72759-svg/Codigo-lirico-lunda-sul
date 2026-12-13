@@ -139,7 +139,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByText("Enviada.", { exact: true })).toBeVisible();
   // Server Actions update the persisted thread; reload to assert database persistence.
   await page.reload();
-  await expect(page.getByText(firstMessage, { exact: true })).toBeVisible();
+  await expect(page.locator(".thread .bubble").filter({ hasText: firstMessage })).toBeVisible();
 
   // The recipient signs in, reads the persisted message and sends a reply.
   await page.getByRole("button", { name: "Abrir menu" }).click();
@@ -151,12 +151,12 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
   await page.goto("/mensagens");
   await page.getByRole("link", { name: new RegExp("Visitante E2E " + stamp) }).click();
-  await expect(page.getByText(firstMessage, { exact: true })).toBeVisible();
+  await expect(page.locator(".thread .bubble").filter({ hasText: firstMessage })).toBeVisible();
   await page.getByRole("textbox", { name: "Mensagem" }).fill(replyMessage);
   await page.getByRole("button", { name: "Enviar" }).click();
   await expect(page.getByText("Enviada.", { exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByText(replyMessage, { exact: true })).toBeVisible();
+  await expect(page.locator(".thread .bubble").filter({ hasText: replyMessage })).toBeVisible();
 
   // Return to the viewer account for the existing report-flow test.
   await page.getByRole("button", { name: "Abrir menu" }).click();
