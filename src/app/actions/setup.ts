@@ -1,7 +1,6 @@
 "use server";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { staff, users } from "@/db/schema";
@@ -15,18 +14,19 @@ import { ROLE_DEFAULT_PERMISSIONS } from "@/lib/constants";
 import { firstIssue, registerSchema } from "@/lib/validation";
 import { eq } from "drizzle-orm";
 
-const setupSchema = registerSchema.omit({ accountType: true });
+const setupSchema = registerSchema.omit({ accountType: true }).extend({
+  privateGate: z.string().length(64, "A sessão privada de configuração é inválida."),
+});
 
-async function hasPrivateSetupGate(): Promise<boolean> {
+function privateGateMatches(given: string): boolean {
   const privatePath = env.adminPrivatePath();
   const secret = env.setupToken();
-  const received = (await headers()).get("x-clls-private-admin");
-  if (!privatePath || !secret || secret.length < 32 || !received) return false;
+  if (!privatePath || !secret || secret.length < 32) return false;
 
   const expected = createHmac("sha256", secret)
     .update("codigo-lirico:private-admin:" + privatePath)
     .digest("hex");
-  const a = Buffer.from(received);
+  const a = Buffer.from(given);
   const b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
 }
@@ -35,8 +35,8 @@ export async function createOwnerAction(_prev: ActionState, formData: FormData):
   const parsed = setupSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstIssue(parsed) };
 
-  // The proxy adds this HMAC header only when the request uses the private owner URL.
-  if (!(await hasPrivateSetupGate())) {
+  // This HMAC is emitted only by the private owner setup page and checked again server-side.
+  if (!privateGateMatches(parsed.data.privateGate)) {
     return { error: "Abre a configuração pela ligação privada do proprietário." };
   }
 
