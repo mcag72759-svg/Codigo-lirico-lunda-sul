@@ -8,6 +8,7 @@ on:
       - main
       - clls-rebuild-src-transfer-2026-12-12
       - clls-social-nav-pwa-e2e-2026-12-13
+      - fix/vercel-build-e2e-types-2026-12-13
 
 permissions:
   contents: read
@@ -91,8 +92,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Type check
+      - name: Type check application
         run: npm run typecheck
+
+      - name: Type check Playwright suite
+        run: npm run typecheck:e2e
 
       - name: Unit tests
         run: npm test
