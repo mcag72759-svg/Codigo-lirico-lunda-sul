@@ -115,4 +115,41 @@ describe("algoritmos SQL", () => {
   });
 });
 
+
+describe("catálogo dos 30 algoritmos sociais no PostgreSQL", () => {
+  it("mantém 30 algoritmos e calcula uma pontuação numérica para cada um", async () => {
+    const features = {
+      ageHours: 2, ageDays: 1, retentionDays: 90,
+      reactionCount: 10, reactions: { gostei: 2, adoro: 2, apoio: 2, haha: 1, uau: 2, triste: 1 },
+      commentCount: 4, viewCount: 50, followsAuthor: true,
+      kind: "musica", mediaKind: "audio", hasMedia: true, title: "Rap Lunda", body: "Novo som #rap #drill",
+      matchedExact: true, matchedHashtag: true, matchedTitle: true, query: "rap",
+      viewerGenres: ["rap", "drill"], postGenres: ["rap"], preferredKinds: ["audio", "video"],
+      profileCompleteness: 80, verified: true, followers: 10, sameLocation: true,
+      viewerScope: "regional", eventHours: 12, mutualFollows: 2,
+      creatorSkills: ["rap"], opportunitySkills: ["rap", "drill"], duplicateSimilarity: 0.1,
+      reports: 0, failedAttemptsInWindow: 0, actionsPerMinute: 0,
+      unreadMessages: 2, lastMessageAgeHours: 1, notificationKind: "mensagem",
+      notificationAgeHours: 1, viewerSavedKind: true, creatorInactiveDays: 5,
+      accountAgeDays: 10, explorationRatio: 0.4, viewerAlreadySaw: false,
+      openToWork: true, tagPostCount: 4, tagAgeHours: 2
+    };
+    const catalog = await sql`select slug from social_algorithm_catalog order by algorithm_id`;
+    expect(catalog).toHaveLength(30);
+
+    const scores = await sql`
+      select slug, social_algorithm_score(slug, ${JSON.stringify(features)}::jsonb) as score
+      from social_algorithm_catalog
+      order by algorithm_id
+    `;
+    expect(scores).toHaveLength(30);
+    for (const row of scores) expect(Number.isFinite(Number(row.score))).toBe(true);
+
+    const [rank] = await sql`
+      select social_feed_rank(${JSON.stringify(features)}::jsonb) as score
+    `;
+    expect(Number(rank.score)).toBeGreaterThan(0);
+  });
+});
+
 afterAll(async () => { await sql.end(); });
