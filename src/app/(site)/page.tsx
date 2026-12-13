@@ -22,6 +22,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <>
+      <section className="page-heading">
+        <h1>Início</h1>
+        <p className="muted small">Publicações e descobertas da comunidade artística.</p>
+      </section>
       <Composer userId={user.id} />
 
       {suggestions.length > 0 && (
@@ -33,11 +37,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <ul className="list">
             {suggestions.map((person) => (
               <li key={person.id} className="list-item">
-                <Link href={`/perfil/${person.username}`}>
+                <Link href={"/perfil/" + person.username}>
                   <Avatar src={person.avatarUrl} name={person.displayName} size={40} />
                 </Link>
                 <div className="grow">
-                  <Link href={`/perfil/${person.username}`} className="author">{person.displayName}</Link>
+                  <Link href={"/perfil/" + person.username} className="author">{person.displayName}</Link>
                   <div className="muted small">@{person.username}</div>
                 </div>
               </li>
@@ -47,14 +51,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       )}
 
       {items.length === 0 && (
-        <p className="empty">Ainda não há publicações para si. Siga pessoas para ver o seu feed.</p>
+        <p className="empty">Ainda não há publicações para si. Siga pessoas para descobrir o que partilham.</p>
       )}
-      {items.map((post) => (
-        <PostCard key={post.id} post={post} me={me} />
-      ))}
+      {items.map((post) => <PostCard key={post.id} post={post} me={me} />)}
 
       {items.length === PAGE_SIZE && (
-        <Link href={`/?pagina=${page + 1}`} className="btn block">Ver mais</Link>
+        <Link href={"/?pagina=" + (page + 1)} className="btn block">Ver mais</Link>
       )}
     </>
   );
@@ -79,9 +81,7 @@ async function Landing() {
 
       <h2>Em destaque</h2>
       {trending.length === 0 && <p className="empty">Ainda sem publicações em destaque.</p>}
-      {trending.map((post) => (
-        <PostCard key={post.id} post={post} me={null} />
-      ))}
+      {trending.map((post) => <PostCard key={post.id} post={post} me={null} />)}
     </>
   );
 }
