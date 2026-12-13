@@ -1,0 +1,132 @@
+import { test, expect } from "@playwright/test";
+
+function requiredEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error("Missing E2E environment variable: " + name);
+  return value;
+}
+
+test("owner setup, registration, login, publishing, six reactions, comments, reports, admin, private route and PWA", async ({ page, request, browser }) => {
+  test.setTimeout(240_000);
+  const adminPath = requiredEnv("ADMIN_PRIVATE_PATH");
+  const setupToken = requiredEnv("SETUP_TOKEN");
+  const stamp = Date.now().toString();
+  const password = "E2E-Password-2026!Safe";
+  const ownerEmail = "owner-" + stamp + "@example.test";
+  const artistEmail = "artist-" + stamp + "@example.test";
+  const viewerEmail = "viewer-" + stamp + "@example.test";
+  const artistUsername = "artist_" + stamp;
+  const viewerUsername = "viewer_" + stamp;
+  const postBody = "E2E CLLS " + stamp + " — " + "Teste funcional da comunidade artística. ".repeat(35);
+  const commentBody = "Comentário E2E " + stamp;
+  const detailPath = { value: "" };
+
+  // Health checks the actual PostgreSQL connection and the minimum secret configuration,
+  // without ever returning any secret value.
+  const health = await request.get("/api/health");
+  expect(health.status()).toBe(200);
+  expect(await health.json()).toMatchObject({ status: "ok", database: "ok", securityConfiguration: "ok" });
+
+  // The normal public admin/configuration URLs are deliberately not exposed.
+  expect((await request.get("/admin")).status()).toBe(404);
+  expect((await request.get("/configurar")).status()).toBe(404);
+
+  // Create the single owner through the private route and the one-time token.
+  await page.goto(adminPath + "/setup");
+  await expect(page.getByRole("heading", { name: "Configuração inicial" })).toBeVisible();
+  await page.getByLabel("Token de configuração").fill(setupToken);
+  await page.getByLabel("Nome", { exact: true }).fill("Owner E2E " + stamp);
+  await page.getByLabel("Nome de utilizador").fill("owner_" + stamp);
+  await page.getByLabel("Telemóvel ou e-mail").fill(ownerEmail);
+  await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByRole("button", { name: "Criar proprietário" }).click();
+  await expect(page.getByRole("heading", { name: "Administração" })).toBeVisible();
+
+  // The admin link must not appear in the public/global menu.
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await expect(page.getByRole("link", { name: "Administração" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Fechar menu" }).click();
+
+  // Logout owner; register a normal artist account.
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page.getByRole("button", { name: "Terminar sessão" }).click();
+  await expect(page).toHaveURL(/\/entrar/);
+  await page.goto("/criar-conta");
+  await page.getByLabel("Nome", { exact: true }).fill("Artista E2E " + stamp);
+  await page.getByLabel("Nome de utilizador").fill(artistUsername);
+  await page.getByLabel("Telemóvel ou e-mail").fill(artistEmail);
+  await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByLabel("Tipo de conta").selectOption("musico");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
+
+  // Create a post via the real React Server Action.
+  await page.getByLabel("Texto da publicação").fill(postBody);
+  await page.getByRole("button", { name: "Publicar" }).click();
+  await expect(page.getByText("Publicado.", { exact: true })).toBeVisible();
+  const postCard = page.locator("article.post").filter({ hasText: postBody });
+  await expect(postCard).toBeVisible();
+
+  // All six reaction types use the same component and persisted reaction row.
+  for (const reaction of ["Gostei", "Adoro", "Apoio", "Haha", "Uau", "Triste"]) {
+    const current = postCard.getByRole("button").filter({ hasText: /Gostar|Gostei|Adoro|Apoio|Haha|Uau|Triste/ }).first();
+    await current.hover();
+    await page.getByRole("menuitem", { name: reaction, exact: true }).click();
+    await expect(postCard.getByRole("button").filter({ hasText: reaction }).first()).toBeVisible();
+  }
+
+  // Read and comment on the full publication page.
+  await postCard.getByRole("link", { name: "Comentar" }).click();
+  await expect(page.getByRole("heading", { name: /Comentários/ })).toBeVisible();
+  detailPath.value = new URL(page.url()).pathname;
+  await page.getByLabel("Comentário").fill(commentBody);
+  await page.getByRole("button", { name: "Comentar" }).click();
+  await expect(page.getByText(commentBody, { exact: true })).toBeVisible();
+
+  // A separate, non-staff account reports the publication.
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page.getByRole("button", { name: "Terminar sessão" }).click();
+  await expect(page).toHaveURL(/\/entrar/);
+  await page.goto("/criar-conta");
+  await page.getByLabel("Nome", { exact: true }).fill("Visitante E2E " + stamp);
+  await page.getByLabel("Nome de utilizador").fill(viewerUsername);
+  await page.getByLabel("Telemóvel ou e-mail").fill(viewerEmail);
+  await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByLabel("Tipo de conta").selectOption("visitante");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await page.goto(detailPath.value);
+  await page.getByRole("button", { name: "Mais opções" }).click();
+  await page.getByRole("menuitem", { name: "Denunciar" }).click();
+  await page.getByLabel("Motivo").selectOption("spam");
+  await page.getByLabel("Detalhes (opcional)").fill("Denúncia de teste automatizado " + stamp);
+  await page.getByRole("button", { name: "Enviar denúncia" }).click();
+  await expect(page.getByText("Denúncia enviada. A equipa vai analisar.", { exact: true })).toBeVisible();
+
+  // Owner signs back in and handles the report using the private URL.
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page.getByRole("button", { name: "Terminar sessão" }).click();
+  await expect(page).toHaveURL(/\/entrar/);
+  await page.getByLabel("Telemóvel ou e-mail").fill(ownerEmail);
+  await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
+  await page.goto(adminPath);
+  await expect(page.getByRole("heading", { name: "Administração" })).toBeVisible();
+  await page.getByRole("link", { name: "Denúncias" }).click();
+  const reportCard = page.locator("li.card").filter({ hasText: "Spam ou engano" });
+  await expect(reportCard).toBeVisible();
+  await reportCard.getByRole("button", { name: "Resolver" }).click();
+  await page.goto(adminPath + "?seccao=denuncias&estado=fechadas");
+  await expect(page.getByText("resolvida", { exact: true })).toBeVisible();
+
+  // The single-owner setup route is closed after the first owner was created.
+  await page.goto(adminPath + "/setup");
+  await expect(page.getByRole("heading", { name: "Já configurado" })).toBeVisible();
+
+  // PWA manifest and service worker are actually served and registered.
+  const manifestResponse = await request.get("/manifest.webmanifest");
+  expect(manifestResponse.status()).toBe(200);
+  const manifest = await manifestResponse.json();
+  expect(manifest.display).toBe("standalone");
+  await expect.poll(async () => page.evaluate(async () => Boolean(await navigator.serviceWorker.getRegistration("/")))).toBe(true);
+});
