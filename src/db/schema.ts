@@ -435,3 +435,19 @@ export const pushSubscriptions = pgTable(
     check("push_subscriptions_keys_length", sql`char_length(${t.p256dh}) between 32 and 256 and char_length(${t.auth}) between 16 and 128`),
   ],
 );
+
+export const communicationAttempts = pgTable(
+  "communication_attempts",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    identifierHash: text("identifier_hash").notNull(),
+    ipHash: text("ip_hash").notNull(),
+    action: text("action").notNull(),
+    createdAt,
+  },
+  (t) => [
+    check("communication_attempt_action_values", oneOf("action", ["phone_verification", "password_reset"])),
+    index("communication_attempt_identifier_idx").on(t.identifierHash, t.action, t.createdAt),
+    index("communication_attempt_ip_idx").on(t.ipHash, t.action, t.createdAt),
+  ],
+);
