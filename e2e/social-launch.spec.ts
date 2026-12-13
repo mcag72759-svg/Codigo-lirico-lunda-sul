@@ -73,7 +73,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.goto("/seguindo");
   await expect(page.getByRole("heading", { name: "A seguir" })).toBeVisible();
   await page.goto("/historias");
-  await expect(page.getByRole("heading", { name: "Histórias" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Histórias", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "A tua história" })).toBeVisible();
   await page.goto("/estudio");
   await expect(page.getByRole("heading", { name: "Estúdio do Criador" })).toBeVisible();
