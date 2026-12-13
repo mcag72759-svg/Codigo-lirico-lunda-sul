@@ -1,6 +1,7 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
 import { notificationPreferences } from "@/db/schema";
 import { requireUser } from "@/lib/auth/guards";
@@ -28,5 +29,7 @@ export async function updateNotificationPreferencesAction(_prev: ActionState, fo
     },
   });
 
+  revalidatePath("/", "layout");
+  revalidatePath("/definicoes");
   return { success: "Preferências de notificação guardadas." };
 }
