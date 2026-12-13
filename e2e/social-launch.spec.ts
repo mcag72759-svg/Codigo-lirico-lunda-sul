@@ -52,7 +52,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   // The admin link must not appear in the public/global menu.
   await page.getByRole("button", { name: "Abrir menu" }).click();
   await expect(page.getByRole("link", { name: "Administração" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Fechar menu" }).click();
+  await page.getByRole("dialog", { name: "Menu principal" }).getByRole("button", { name: "Fechar menu" }).click();
 
   // Logout owner; register a normal artist account.
   await page.getByRole("button", { name: "Abrir menu" }).click();
