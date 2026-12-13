@@ -394,6 +394,7 @@ export const accountRecoveryChallenges = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    purpose: text("purpose").notNull(),
     channel: text("channel").notNull(),
     provider: text("provider").notNull(),
     providerChallengeId: text("provider_challenge_id"),
@@ -404,6 +405,7 @@ export const accountRecoveryChallenges = pgTable(
     attempts: integer("attempts").notNull().default(0),
   },
   (t) => [
+    check("account_recovery_purpose_values", oneOf("purpose", ["verify_contact", "password_reset"])),
     check("account_recovery_channel_values", oneOf("channel", ["email", "sms"])),
     check("account_recovery_provider_values", oneOf("provider", ["resend", "interweb"])),
     check("account_recovery_challenge_material", sql`(${t.providerChallengeId} is not null) <> (${t.tokenHash} is not null)`),
