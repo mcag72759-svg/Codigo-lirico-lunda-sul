@@ -98,7 +98,7 @@ describe("funcionalidades sociais adicionais", () => {
       `;
       expect(Number(blockedStory.total)).toBe(0);
     } finally {
-      await sql`delete from users where id in (${sql.unsafe("'" + authorId + "','" + viewerId + "'")}::uuid[])`;
+      await sql`delete from users where id in (${authorId}::uuid, ${viewerId}::uuid)`;
     }
   });
 });
