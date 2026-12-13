@@ -37,10 +37,10 @@ export async function notify(input: {
     });
   }
 
-  if (!preference?.smsEnabled) return;
+  if (!preference?.smsEnabled || !["mensagem", "resposta", "aviso", "oportunidade", "sistema"].includes(input.kind)) return;
 
   const [recipient] = await db
-    .select({ phone: users.phone, phoneVerifiedAt: users.phoneVerifiedAt, displayName: users.displayName })
+    .select({ phone: users.phone, phoneVerifiedAt: users.phoneVerifiedAt })
     .from(users)
     .where(eq(users.id, input.recipientId))
     .limit(1);
