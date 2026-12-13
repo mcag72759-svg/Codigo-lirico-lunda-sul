@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { markStoryViewedAction } from "@/app/actions/social";
+import { deleteStoryAction, markStoryViewedAction } from "@/app/actions/social";
 import { Avatar } from "@/components/avatar";
 import type { StoryItem } from "@/lib/queries/stories";
 
@@ -19,6 +20,8 @@ export function StoriesViewer({ stories, currentUserId }: { stories: StoryItem[]
     return [...byAuthor.values()];
   }, [stories]);
 
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
   const [active, setActive] = useState<{ group: number; item: number } | null>(null);
   const group = active ? groups[active.group] : null;
   const story = group && active ? group.stories[active.item] : null;
@@ -26,6 +29,20 @@ export function StoriesViewer({ stories, currentUserId }: { stories: StoryItem[]
   useEffect(() => {
     if (story) void markStoryViewedAction(story.id).catch(() => undefined);
   }, [story?.id]);
+
+  function removeOwnStory() {
+    if (!story || story.author.id !== currentUserId || pending) return;
+    if (!window.confirm("Apagar esta história?")) return;
+    startTransition(async () => {
+      try {
+        await deleteStoryAction(story.id);
+        setActive(null);
+        router.refresh();
+      } catch {
+        // A história continua disponível se a remoção falhar.
+      }
+    });
+  }
 
   function move(direction: -1 | 1) {
     if (!active || !group) return;
@@ -81,6 +98,9 @@ export function StoriesViewer({ stories, currentUserId }: { stories: StoryItem[]
                 <p className="small muted">{new Date(story.createdAt).toLocaleString("pt-AO", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "short" })}</p>
               </div>
               {story.ownViewCount !== null && <span className="small muted">{story.ownViewCount} visualizações</span>}
+              {story.author.id === currentUserId && (
+                <button type="button" className="btn ghost small" onClick={removeOwnStory} disabled={pending}>Apagar</button>
+              )}
               <button type="button" className="icon-btn" aria-label="Fechar história" onClick={() => setActive(null)}>×</button>
             </header>
             <div className="story-media">
