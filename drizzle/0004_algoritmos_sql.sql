@@ -1,3 +1,22 @@
+-- 07 Pulso: pesos explícitos para as seis reacções públicas; nenhuma reacção negativa é premiada.
+CREATE OR REPLACE FUNCTION pulso_pontuacao(p_post uuid)
+RETURNS numeric
+LANGUAGE sql STABLE AS $$
+  SELECT coalesce(sum(
+    CASE kind
+      WHEN 'gostei' THEN 1.0
+      WHEN 'adoro' THEN 1.4
+      WHEN 'apoio' THEN 1.5
+      WHEN 'haha' THEN 0.8
+      WHEN 'uau' THEN 1.1
+      WHEN 'triste' THEN 0.25
+      ELSE 0.0
+    END
+  ), 0)::numeric
+  FROM post_reactions
+  WHERE post_id = p_post;
+$$;
+--> statement-breakpoint
 -- 06 Farol: pesquisa pública com prioridade por correspondência exacta, título e hashtag.
 CREATE OR REPLACE FUNCTION farol_pesquisar(p_user uuid, p_query text, p_limit integer DEFAULT 20)
 RETURNS TABLE (post_id uuid, score numeric)
@@ -39,25 +58,6 @@ LANGUAGE sql STABLE AS $$
     AND strpos(lower(coalesce(p.title, '') || ' ' || p.body), q.term) > 0
   ORDER BY score DESC, p.created_at DESC
   LIMIT greatest(1, least(coalesce(p_limit, 20), 100));
-$$;
---> statement-breakpoint
--- 07 Pulso: pesos explícitos para as seis reacções públicas; nenhuma reacção negativa é premiada.
-CREATE OR REPLACE FUNCTION pulso_pontuacao(p_post uuid)
-RETURNS numeric
-LANGUAGE sql STABLE AS $$
-  SELECT coalesce(sum(
-    CASE kind
-      WHEN 'gostei' THEN 1.0
-      WHEN 'adoro' THEN 1.4
-      WHEN 'apoio' THEN 1.5
-      WHEN 'haha' THEN 0.8
-      WHEN 'uau' THEN 1.1
-      WHEN 'triste' THEN 0.25
-      ELSE 0.0
-    END
-  ), 0)::numeric
-  FROM post_reactions
-  WHERE post_id = p_post;
 $$;
 --> statement-breakpoint
 -- 08 Afinidade: sobreposição entre géneros declarados pelo visitante e pelo autor.

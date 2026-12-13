@@ -16,8 +16,8 @@ describe("migrações numa base vazia", () => {
       }
       const views = await client.query<{ matviewname: string }>("select matviewname from pg_matviews");
       expect(views.rows.map((row) => row.matviewname)).toContain("trending_posts");
-      const functions = await client.query<{ proname: string }>("select proname from pg_proc where proname in ('trilho_sugestoes', 'guardiao_ocultar_publicacao', 'relogio_limpar')");
-      expect(functions.rows.length).toBe(3);
+      const functions = await client.query<{ proname: string }>("select proname from pg_proc where proname in ('trilho_sugestoes', 'guardiao_ocultar_publicacao', 'relogio_limpar', 'farol_pesquisar', 'pulso_pontuacao', 'afinidade_pontuacao', 'descoberta_pontuacao', 'vitrine_pontuacao', 'radar_hashtags')");
+      expect(functions.rows.length).toBe(9);
     } finally {
       await client.close();
     }
