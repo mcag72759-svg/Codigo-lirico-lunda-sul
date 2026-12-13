@@ -70,6 +70,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   // Social experiences must load for a freely registered account.
   await page.goto("/reels");
   await expect(page.getByRole("heading", { name: "Reels do Código Lírico" })).toBeVisible();
+  await page.goto("/seguindo");
+  await expect(page.getByRole("heading", { name: "A seguir" })).toBeVisible();
   await page.goto("/historias");
   await expect(page.getByRole("heading", { name: "Histórias" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "A tua história" })).toBeVisible();
