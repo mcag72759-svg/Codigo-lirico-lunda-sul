@@ -312,3 +312,29 @@ export async function setFeedFeedbackAction(postId: string): Promise<void> {
   revalidatePath("/reels");
   revalidatePath("/", "layout");
 }
+
+export async function deleteStoryAction(storyId: string): Promise<void> {
+  const user = await requireUser();
+  if (!validSocialUuid(storyId)) return;
+
+  const db = getDb();
+  const [story] = await db
+    .select({ authorId: stories.authorId })
+    .from(stories)
+    .where(eq(stories.id, storyId))
+    .limit(1);
+  if (!story || story.authorId !== user.id) return;
+
+  await db.delete(stories).where(and(eq(stories.id, storyId), eq(stories.authorId, user.id)));
+  revalidatePath("/historias");
+  revalidatePath("/", "layout");
+}
+
+export async function resetFeedFeedbackAction(): Promise<void> {
+  const user = await requireUser();
+  await getDb().delete(feedFeedback).where(eq(feedFeedback.userId, user.id));
+  revalidatePath("/preferencias-feed");
+  revalidatePath("/", "layout");
+  revalidatePath("/reels");
+  revalidatePath("/seguindo");
+}
