@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
+import { logoutAction } from "@/app/actions/auth";
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
@@ -17,6 +18,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <div className="admin-console-header-label">
             <span>ACESSO RESTRITO</span>
             <strong>ADMINISTRAÇÃO</strong>
+            <form action={logoutAction}>
+              <button type="submit" className="btn ghost small">Terminar sessão</button>
+            </form>
           </div>
         </div>
       </header>
