@@ -1,0 +1,20 @@
+name: Reconstruction YAML check
+
+on:
+  push:
+    branches:
+      - clls-rebuild-src-transfer-2026-12-12
+
+permissions:
+  contents: read
+
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Parse workflow files
+        run: |
+          set -eu
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/reconstruct-zip-source.yml", aliases: true); puts "reconstruct YAML valid"'
+          ruby -e 'require "yaml"; YAML.load_file(".github/workflows/rebuild-diagnostic.yml", aliases: true); puts "diagnostic YAML valid"'
