@@ -9,7 +9,7 @@ export function ScrollAwareShell({ header, footer, children }: Props) {
 
   useEffect(() => {
     let lastY = window.scrollY;
-    let timer: ReturnType<typeof window.setTimeout> | undefined;
+    let timer: number | undefined;
     const reveal = () => setHidden(false);
     const onScroll = () => {
       const nextY = window.scrollY;
