@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { comments, postReactions, posts, users } from "@/db/schema";
+import { comments, postReactions, postReposts, posts, users } from "@/db/schema";
 import { REACTION_KINDS, type ReactionKind } from "@/lib/constants";
 import { rankFeedCandidates, rankSearchCandidates, scoreAgenda, scoreOportunidade, scoreCena, scoreRadar } from "@/lib/algorithms/engine";
 
@@ -43,6 +43,8 @@ export type PostItem = {
   viewerReaction: ReactionKind | null;
   viewerSaved: boolean;
   viewerAlreadySaw: boolean;
+  repostCount: number;
+  viewerReposted: boolean;
 };
 
 export type CommentItem = {
@@ -146,7 +148,12 @@ async function selectPosts(options: {
     })
     .from(posts)
     .innerJoin(users, eq(users.id, posts.authorId))
-    .where(and(eq(posts.status, "publicado"), eq(users.status, "ativo"), notBlockedBy(viewerId), options.where))
+    .where(and(
+      eq(posts.status, "publicado"),
+      eq(users.status, "ativo"),
+      notBlockedBy(viewerId),
+      options.where,
+    ))
     .orderBy(...options.order)
     .limit(options.limit ?? PAGE_SIZE)
     .offset(options.offset ?? 0);
@@ -204,18 +211,67 @@ async function selectPosts(options: {
     viewerReaction: (row.viewerReaction as ReactionKind | null) ?? null,
     viewerSaved: Boolean(row.viewerSaved),
     viewerAlreadySaw: Boolean(row.viewerAlreadySaw),
+    repostCount: 0,
+    viewerReposted: false,
   }));
+}
+
+function isMissingSocialTable(error: unknown): boolean {
+  return typeof error === "object" && error !== null &&
+    "code" in error && (error as { code?: string }).code === "42P01";
+}
+
+async function attachRepostStats(items: PostItem[], viewerId: string | null): Promise<PostItem[]> {
+  if (items.length === 0) return items;
+  try {
+    const rows = await getDb()
+      .select({
+        postId: postReposts.postId,
+        total: sql<number>`count(*)::int`,
+        viewerReposted: viewerId
+          ? sql<boolean>`coalesce(bool_or(${postReposts.userId} = ${viewerId}), false)`
+          : sql<boolean>`false`,
+      })
+      .from(postReposts)
+      .where(inArray(postReposts.postId, items.map((item) => item.id)))
+      .groupBy(postReposts.postId);
+    const byPost = new Map(rows.map((row) => [row.postId, row]));
+    return items.map((item) => {
+      const stats = byPost.get(item.id);
+      return { ...item, repostCount: Number(stats?.total ?? 0), viewerReposted: Boolean(stats?.viewerReposted) };
+    });
+  } catch (error) {
+    // Compatibilidade temporária apenas com bases anteriores à migração aditiva.
+    if (!isMissingSocialTable(error)) throw error;
+    return items;
+  }
 }
 
 export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
   const [viewer] = await getDb().select({ genres: users.genres, location: users.location }).from(users).where(eq(users.id, viewerId)).limit(1);
-  const candidates = await selectPosts({
-    viewerId,
-    where: sql`${posts.createdAt} > now() - interval '30 days'`,
-    order: [sql`${feedScore(viewerId)} desc`, desc(posts.createdAt)],
-    limit: PAGE_SIZE * 4,
-    offset: page * PAGE_SIZE,
-  });
+  const baseWhere = sql`${posts.createdAt} > now() - interval '30 days'`;
+  let candidates: PostItem[];
+  try {
+    candidates = await selectPosts({
+      viewerId,
+      where: and(baseWhere, sql`not exists (
+        select 1 from feed_feedback ff where ff.user_id = ${viewerId} and ff.post_id = ${posts.id}
+      )`),
+      order: [sql`${feedScore(viewerId)} desc`, desc(posts.createdAt)],
+      limit: PAGE_SIZE * 4,
+      offset: page * PAGE_SIZE,
+    });
+  } catch (error) {
+    if (!isMissingSocialTable(error)) throw error;
+    candidates = await selectPosts({
+      viewerId,
+      where: baseWhere,
+      order: [sql`${feedScore(viewerId)} desc`, desc(posts.createdAt)],
+      limit: PAGE_SIZE * 4,
+      offset: page * PAGE_SIZE,
+    });
+  }
+  candidates = await attachRepostStats(candidates, viewerId);
   if (candidates.length === 0) return [];
 
   const now = Date.now();
@@ -304,15 +360,70 @@ export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
   }).slice(0, PAGE_SIZE);
 }
 
-export async function getVideos(viewerId: string | null, page = 0): Promise<PostItem[]> {
-  const candidates = await selectPosts({
-    viewerId,
-    where: or(eq(posts.kind, "video"), eq(posts.mediaKind, "video")),
-    order: [sql`${feedScore(viewerId)} desc`, desc(posts.createdAt)],
-    limit: 40,
-    offset: page * 10,
-  });
-  return rankFeedCandidates(candidates).slice(0, 10);
+export async function getFollowingFeed(viewerId: string, page = 0): Promise<PostItem[]> {
+  const baseWhere = and(
+    sql`exists (select 1 from follows f where f.follower_id = ${viewerId} and f.followed_id = ${posts.authorId})`,
+    sql`${posts.createdAt} > now() - interval '30 days'`,
+  );
+  let candidates: PostItem[];
+  try {
+    candidates = await selectPosts({
+      viewerId,
+      where: and(baseWhere, sql`not exists (
+        select 1 from feed_feedback ff where ff.user_id = ${viewerId} and ff.post_id = ${posts.id}
+      )`),
+      order: [sql`${feedScore(viewerId)} desc`, desc(posts.createdAt)],
+      limit: PAGE_SIZE * 4,
+      offset: page * PAGE_SIZE,
+    });
+  } catch (error) {
+    if (!isMissingSocialTable(error)) throw error;
+    candidates = await selectPosts({
+      viewerId,
+      where: baseWhere,
+      order: [sql`${feedScore(viewerId)} desc`, desc(posts.createdAt)],
+      limit: PAGE_SIZE * 4,
+      offset: page * PAGE_SIZE,
+    });
+  }
+  const ranked = rankFeedCandidates(candidates).slice(0, PAGE_SIZE);
+  return attachRepostStats(ranked, viewerId);
+}
+export async function getVideos(
+  viewerId: string | null,
+  page = 0,
+  followingOnly = false,
+): Promise<PostItem[]> {
+  if (followingOnly && !viewerId) return [];
+  const baseWhere = and(
+    or(eq(posts.kind, "video"), eq(posts.mediaKind, "video")),
+    followingOnly && viewerId
+      ? sql`exists (select 1 from follows f where f.follower_id = ${viewerId} and f.followed_id = ${posts.authorId})`
+      : undefined,
+  );
+  let candidates: PostItem[];
+  try {
+    candidates = await selectPosts({
+      viewerId,
+      where: and(baseWhere, viewerId ? sql`not exists (
+        select 1 from feed_feedback ff where ff.user_id = ${viewerId} and ff.post_id = ${posts.id}
+      )` : undefined),
+      order: [sql`${feedScore(viewerId)} desc`, desc(posts.createdAt)],
+      limit: 40,
+      offset: page * 10,
+    });
+  } catch (error) {
+    if (!isMissingSocialTable(error)) throw error;
+    candidates = await selectPosts({
+      viewerId,
+      where: baseWhere,
+      order: [sql`${feedScore(viewerId)} desc`, desc(posts.createdAt)],
+      limit: 40,
+      offset: page * 10,
+    });
+  }
+  const ranked = rankFeedCandidates(candidates).slice(0, 10);
+  return attachRepostStats(ranked, viewerId);
 }
 
 // Eco: lê a vista materializada trending_posts, que o cron atualiza.
@@ -325,7 +436,8 @@ export async function getTrendingPosts(viewerId: string | null, limit = 5): Prom
   const ids = rows.map((row) => row.postId);
   const items = await selectPosts({ viewerId, where: inArray(posts.id, ids), order: [desc(posts.createdAt)], limit });
   const rank = new Map(ids.map((id, index) => [id, index]));
-  return items.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
+  const sorted = items.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
+  return attachRepostStats(sorted, viewerId);
 }
 
 export const OPPORTUNITY_KINDS = ["oportunidade", "evento", "anuncio", "parceria"] as const;
@@ -356,26 +468,29 @@ export async function getOpportunities(viewerId: string | null, kind?: string): 
 
 export async function getPostById(postId: string, viewerId: string | null): Promise<PostItem | null> {
   const [post] = await selectPosts({ viewerId, where: eq(posts.id, postId), order: [desc(posts.createdAt)], limit: 1 });
-  return post ?? null;
+  if (!post) return null;
+  return (await attachRepostStats([post], viewerId))[0] ?? null;
 }
 
 export async function getAuthorPosts(authorId: string, viewerId: string | null, page = 0): Promise<PostItem[]> {
-  return selectPosts({
+  const items = await selectPosts({
     viewerId,
     where: eq(posts.authorId, authorId),
     order: [desc(posts.createdAt)],
     limit: PAGE_SIZE,
     offset: page * PAGE_SIZE,
   });
+  return attachRepostStats(items, viewerId);
 }
 
 export async function getSavedPosts(viewerId: string): Promise<PostItem[]> {
-  return selectPosts({
+  const items = await selectPosts({
     viewerId,
     where: sql`exists (select 1 from bookmarks b where b.post_id = ${posts.id} and b.user_id = ${viewerId})`,
     order: [desc(posts.createdAt)],
     limit: 60,
   });
+  return attachRepostStats(items, viewerId);
 }
 
 function likePattern(query: string): string {
@@ -394,7 +509,7 @@ export async function searchPosts(query: string, viewerId: string | null): Promi
     order: [desc(posts.createdAt)],
     limit: 60,
   });
-  return rankSearchCandidates(items, term).slice(0, 30);
+  return attachRepostStats(rankSearchCandidates(items, term).slice(0, 30), viewerId);
 }
 
 export async function getTrendingHashtags(limit = 12): Promise<Array<{ tag: string; total: number; score: number }>> {

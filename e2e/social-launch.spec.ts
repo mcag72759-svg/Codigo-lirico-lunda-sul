@@ -67,6 +67,21 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
 
+  // Social experiences must load for a freely registered account.
+  await page.goto("/reels");
+  await expect(page.getByRole("heading", { name: "Reels do Código Lírico" })).toBeVisible();
+  await page.goto("/seguindo");
+  await expect(page.getByRole("heading", { name: "A seguir" })).toBeVisible();
+  await page.goto("/historias");
+  await expect(page.getByRole("heading", { name: "Histórias", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "A tua história" })).toBeVisible();
+  await page.goto("/estudio");
+  await expect(page.getByRole("heading", { name: "Estúdio do Criador" })).toBeVisible();
+  await page.goto("/preferencias-feed");
+  await expect(page.getByRole("heading", { name: "Preferências do feed" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Repor recomendações" })).toBeDisabled();
+  await page.goto("/");
+
   // Create a post via the real React Server Action.
   await page.getByLabel("Texto da publicação").fill(postBody);
   await page.getByRole("button", { name: "Publicar" }).click();

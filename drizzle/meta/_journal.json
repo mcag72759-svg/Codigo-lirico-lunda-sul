@@ -50,6 +50,13 @@
       "when": 1797134400000,
       "tag": "0006_notificacoes_recuperacao",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797182500000,
+      "tag": "0007_social_experience",
+      "breakpoints": true
     }
   ]
 }

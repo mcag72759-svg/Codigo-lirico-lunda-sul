@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { deletePostAction, toggleBookmarkAction } from "@/app/actions/posts";
+import { setFeedFeedbackAction } from "@/app/actions/social";
 import { Icon } from "@/components/icons";
 import { ReportForm } from "@/components/report-form";
 
@@ -18,6 +19,7 @@ export function PostMenu({ postId, canDelete, saved, redirectAfterDelete }: Prop
   const [reporting, setReporting] = useState(false);
   const [isSaved, setIsSaved] = useState(saved);
   const [copied, setCopied] = useState(false);
+  const [feedbackSaved, setFeedbackSaved] = useState(false);
   const [, startTransition] = useTransition();
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -70,6 +72,20 @@ export function PostMenu({ postId, canDelete, saved, redirectAfterDelete }: Prop
           </button>
           <button type="button" role="menuitem" onClick={copyLink}>
             <Icon name="copy" size={18} /> {copied ? "Ligação copiada" : "Copiar ligação"}
+          </button>
+          <button type="button" role="menuitem" onClick={() => {
+            setOpen(false);
+            startTransition(async () => {
+              try {
+                await setFeedFeedbackAction(postId);
+                setFeedbackSaved(true);
+                router.refresh();
+              } catch {
+                setFeedbackSaved(false);
+              }
+            });
+          }}>
+            {feedbackSaved ? "Preferência guardada" : "Não me interessa"}
           </button>
           <button type="button" role="menuitem" onClick={() => setReporting(!reporting)}>
             <Icon name="flag" size={18} /> Denunciar

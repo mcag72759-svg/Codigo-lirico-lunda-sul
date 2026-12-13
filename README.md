@@ -1,100 +1,85 @@
 # Código Lírico — Lunda Sul
 
-Plataforma cultural e comunidade digital para artistas independentes, começando pela Lunda Sul, Angola. Criada por MC AG EIGI.
+Rede social e plataforma cultural para músicos, beatmakers, produtores, criadores digitais e público, com raízes na Lunda Sul e alcance nacional/internacional. Produto independente criado por MC AG EIGI.
 
-## Objetivo
+## Experiência do produto
 
-Reunir num único espaço perfis de artistas, candidaturas, publicações multimédia, seguidores, mensagens, eventos, oportunidades culturais, parcerias e administração da comunidade.
+O Código Lírico combina uma comunidade de publicações e perfis, inspirada na organização social do Facebook, com descoberta de vídeo vertical no estilo de consumo do TikTok — mantendo identidade própria, foco musical/cultural e visual preto/prata.
 
-## Arquitetura inicial
+- **Início — Para ti:** feed personalizado, publicações, reacções, comentários, guardados e partilha.
+- **A seguir:** feed separado das contas que o utilizador escolheu seguir.
+- **Reels:** vídeos verticais com reprodução por visibilidade, som controlável, reacções, comentários, reposts, partilha e preferência “Não me interessa”.
+- **Histórias:** fotografias e vídeos visíveis apenas a seguidores, com expiração automática após 24 horas e registo de visualizações.
+- **Pesquisa e descoberta:** pesquisa de publicações, hashtags, artistas e criadores.
+- **Perfis:** identidade artística, biografia, géneros, localização, trabalhos e seguidores.
+- **Mensagens:** conversas directas e de negociação, com contagem de mensagens não lidas.
+- **Oportunidades:** eventos, parcerias e oportunidades culturais.
+- **Estúdio do Criador:** métricas privadas dos últimos 30 dias para publicações, visualizações, reacções, comentários e reposts.
+- **Segurança comunitária:** bloqueios, denúncias, moderação, auditoria e conteúdo público sujeito às regras da plataforma.
 
-- **Aplicação:** Next.js + TypeScript, preparada para web responsiva e instalação como PWA.
-- **Base de dados:** Neon PostgreSQL.
-- **Acesso a dados:** Drizzle ORM, apenas no servidor.
-- **Publicação:** Vercel.
-- **Qualidade:** GitHub Actions para testes, lint, verificação TypeScript e build.
-- **Dependências:** Dependabot para atualizações e alertas.
+## Contas e acesso
 
-## Dados existentes
+A criação de conta normal é **pública e gratuita**. Não exige convite, código administrativo, aprovação manual nem pagamento. O registo permite escolher Músico, Beatmaker, Criador de conteúdos digitais, Produtora musical ou Visitante. Uma conta normal fica activa após o registo válido e início de sessão.
 
-A base Neon associada ao projeto já contém tabelas de artistas, candidaturas, sessões, conteúdos publicados, comunidade, mensagens, eventos, oportunidades, administração e auditoria. A implementação deve reutilizar o esquema e os registos existentes. Não executar resets nem migrações destrutivas.
+O painel administrativo é separado da experiência pública. O acesso usa `ADMIN_PRIVATE_PATH`, guardado como variável sensível na Vercel, e uma assinatura HMAC derivada de `SETUP_TOKEN`. Os caminhos públicos `/admin` e `/configurar` respondem com 404 quando não são chamados através da rota privada. O caminho secreto nunca deve ser incluído no Git, em metadados, documentação pública ou menu da aplicação.
 
-O ficheiro `src/lib/db/schema.ts` começa por mapear as tabelas centrais utilizadas pela aplicação. A introspecção e o alinhamento integral do esquema devem ser concluídos antes de aplicar migrações.
+## Algoritmos
 
-## Segurança obrigatória
+O catálogo PostgreSQL contém **30 algoritmos activos**, complementados pelo motor TypeScript de reserva. Cobrem relevância social, tendência, relações, descoberta, afinidade, diversidade, oportunidades, qualidade, reputação, segurança e exploração de novos criadores. A preferência “Não me interessa” é persistida por utilizador e publicação. Bloqueios mútuos excluem conteúdo das listas sociais.
 
-1. A ligação à base de dados nunca é exposta ao browser.
-2. A autenticação e a autorização são verificadas no servidor em cada operação protegida.
-3. A interface não é uma fronteira de segurança: esconder botões não substitui a verificação de permissões.
-4. Operações administrativas devem ser auditáveis.
-5. Segredos, palavras-passe e tokens não podem ser guardados no Git.
-6. Migrações são revistas e testadas antes de chegar à base de dados de produção.
+A CI testa o catálogo completo e exige que os 30 algoritmos devolvam pontuações numéricas.
+
+## PWA e dispositivos móveis
+
+A aplicação é instalável como PWA. Inclui manifesto, service worker versionado, atalhos para Reels, Histórias, A seguir e Estúdio, cache dos recursos estáticos e página offline. APIs, administração e navegação autenticada não são guardadas na cache pública. A aplicação deve continuar leve para Android de entrada e ligações móveis instáveis.
+
+O service worker sabe apresentar notificações Web Push recebidas. O envio real em segundo plano exige chaves VAPID e um serviço de envio no servidor; não deve ser anunciado como activo enquanto essas credenciais e o emissor não estiverem configurados.
+
+## Arquitectura
+
+- Next.js 16 App Router, React 19 e TypeScript strict.
+- PostgreSQL na Neon, acesso no servidor com Drizzle ORM.
+- Upload directo autenticado para Vercel Blob.
+- Deploy de produção na Vercel, região GRU.
+- GitHub Actions: auditoria de dependências, detector de segredos, lint, TypeScript, testes unitários, migrações e integração PostgreSQL, build e E2E com Chromium.
+
+## Migrações e segurança de dados
+
+As migrações são aditivas. **Nunca executar reset, DROP ou truncation na base de produção.** Antes de cada publicação, confirmar a branch e a base Neon usadas por `DATABASE_URL`, consultar o histórico Drizzle, confirmar o catálogo dos 30 algoritmos e executar as migrações apenas na base de produção identificada.
+
+Migração social actual: `drizzle/0007_social_experience.sql`. Cria `stories`, `story_views`, `post_reposts` e `feed_feedback`, com chaves estrangeiras, índices e restrições. A migração está aplicada na branch Neon de produção `clls-production-release-2026-12-13`, base `codigo_lirico_reconstruction`.
+
+Segredos nunca devem ser copiados para o repositório ou para logs. Sessões usam cookies HttpOnly; verificações de autorização ocorrem no servidor; o painel privado usa comparação HMAC em tempo constante.
+
+## Serviços externos que exigem credenciais
+
+- **SMS/OTP:** o envio real depende de uma conta aprovada e de `INTERWEB_API_KEY`. Sem essa chave, não afirmar que códigos SMS estão a ser enviados.
+- **Web Push em segundo plano:** requer VAPID e serviço de envio configurados.
+- **Recuperação por e-mail:** requer um fornecedor de e-mail configurado.
+- **Vercel Blob:** `BLOB_READ_WRITE_TOKEN` é necessário para uploads de fotografias, vídeos e áudio.
 
 ## Desenvolvimento
 
-Requisitos: Node.js 20.9+ e npm.
+Requisitos: Node.js 22 e npm.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Configurar `DATABASE_URL` apenas no ambiente de servidor para executar operações de base de dados e Drizzle Kit. Nunca colocar valores reais de segredos em ficheiros versionados.
+Variáveis de ambiente são configuradas localmente em `.env.local` ou no painel da Vercel. Nunca colocar valores reais em `.env.example`.
 
-## Verificações
+## Verificações locais
 
 ```bash
-npm test
 npm run lint
 npm run typecheck
+npm test
+npm run db:migrate
+npm run test:integration
+npm run typecheck:e2e
 npm run build
-```
+npx playwright test
+``
 
-## Estado
-
-A estrutura inicial está em desenvolvimento na branch `codex/platform-foundation`. Ainda não é uma versão de produção nem representa a conclusão das funcionalidades sociais, de autenticação ou de administração.
-
-
-## Publicações administrativas
-
-- A área de composição está em `/admin/publicar`.
-- A API administrativa é `POST /api/admin/content`; verifica uma sessão ativa em `platform_admin_sessions`, confirma que a conta está ativa e exige a permissão `content.publish` (ou `*`).
-- O token de sessão é procurado no cookie `cl_admin_session`; o valor guardado na base de dados deve ser o SHA-256 desse token. O cookie deve ser emitido pelo futuro fluxo de autenticação como `HttpOnly`, `Secure` em produção e `SameSite=Lax` ou mais restritivo.
-- Cada publicação é gravada em `published_content` e gera um registo em `platform_audit_log`.
-- Os últimos 12 conteúdos são apresentados na página inicial através de `GET /api/content`.
-- Tipos suportados: artigo, música, vídeo, comunicado, poesia, evento, oportunidade e galeria. Os links externos só aceitam HTTPS.
-
-**Limite actual:** a interface e a verificação de sessão da publicação estão preparadas, mas o fluxo de início de sessão que emite o cookie `cl_admin_session` ainda tem de ser integrado com o método de autenticação e os hashes já existentes. Não criar uma nova palavra-passe nem substituir o mecanismo actual sem validar primeiro os dados existentes.
-
-## Redes sociais do criador
-
-Configurar os endereços oficiais no ambiente da Vercel (e localmente, se necessário):
-- `NEXT_PUBLIC_SOCIAL_FACEBOOK_URL`
-- `NEXT_PUBLIC_SOCIAL_X_URL`
-- `NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL`
-- `NEXT_PUBLIC_SOCIAL_YOUTUBE_URL`
-
-Sem um endereço configurado, a rede aparece identificada como pendente em vez de apontar para um perfil inventado.
-
-
-## Área administrativa e publicações
-
-- Entrada administrativa: `/admin/publicar`.
-- Login: `POST /api/admin/login`; usa a conta activa em `platform_admins`, valida a palavra-passe com o segredo administrativo existente no ambiente (quando configurado) ou com o hash scrypt guardado na base de dados, e cria uma sessão aleatória.
-- Sessão: cookie `cl_admin_session`, HttpOnly, SameSite=Lax, Secure em produção, com validade de sete dias. A base guarda apenas SHA-256 do token.
-- Limite de tentativas: oito tentativas falhadas por endereço de origem em quinze minutos; o endereço é guardado apenas como hash.
-- Publicações: `POST /api/admin/content`; listar/gerir: `GET /api/admin/content`; apagar: `DELETE /api/admin/content`. Todas as operações de gestão exigem sessão e permissões.
-- Feed público: `GET /api/content`, junta as publicações antigas de música/podcast às novas publicações editoriais.
-- Tipos editoriais: artigo, música, vídeo, comunicado, poesia, evento, oportunidade e galeria. Os links de media e externos só aceitam HTTPS.
-- Novas tabelas: `platform_publications` e `platform_admin_login_attempts`; a migração aditiva está em `drizzle/0001_admin_publications.sql`.
-
-**Limite de armazenamento:** esta versão aceita URLs HTTPS para áudio, vídeo e imagens; não aceita upload de ficheiros binários ainda. O token de armazenamento existente foi sinalizado pela Vercel com um alerta de exposição e deve ser rodado antes de voltar a ser usado. Não publicar o token nem incluí-lo no código.
-
-## Redes sociais de MC AG EIGI
-
-A página apresenta Facebook (Aguinaldo AG Eigi), YouTube (MC AG EIGI), TikTok (MC AG EIGI), X/Twitter (MC AG) e Instagram (Aguinaldo AG mudico). Como foram fornecidos nomes de exibição e não URLs de perfil, os acessos actuais abrem a pesquisa da plataforma — não fingem ser links directos para contas verificadas. Substituir pelos URLs exactos dos perfis quando forem confirmados.
-
-## Segurança e dependências
-
-- A CI executa auditoria de dependências, testes, lint, typecheck e build.
-- O projecto foi actualizado para versões corrigidas do Next.js, React, Drizzle ORM e Vitest. Drizzle Kit foi removido temporariamente até existir uma versão segura compatível com a cadeia de ferramentas.
+A pipeline de publicação deve passar todos os controlos antes da integração em `main` e do deploy de produção.

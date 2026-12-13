@@ -1,13 +1,14 @@
 "use server";
 
-import { and, eq, isNull, or } from "drizzle-orm";
+import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
-import { blocks, commentLikes, comments, follows, notifications, posts, reports } from "@/db/schema";
+import { blocks, commentLikes, comments, feedFeedback, follows, notifications, postReposts, posts, reports, stories, storyViews } from "@/db/schema";
 import { type ActionState } from "@/lib/action-state";
 import { can, getStaffMember, requireUser } from "@/lib/auth/guards";
 import { writeAudit } from "@/lib/audit";
 import { notify } from "@/lib/notify";
+import { isStoredMediaUrl } from "@/lib/media";
 import { isBlockedBetween } from "@/lib/queries/people";
 import { commentSchema, firstIssue, reportSchema } from "@/lib/validation";
 
@@ -197,4 +198,143 @@ export async function markNotificationsReadAction(): Promise<void> {
     .set({ readAt: new Date() })
     .where(and(eq(notifications.recipientId, user.id), isNull(notifications.readAt)));
   revalidatePath("/", "layout");
+}
+
+
+function validSocialUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
+
+// Histórias duram exactamente 24 horas e são sempre visíveis apenas aos seguidores.
+export async function createStoryAction(input: {
+  mediaUrl?: string;
+  mediaKind?: string;
+  caption?: string;
+}): Promise<ActionState> {
+  const user = await requireUser();
+  const mediaUrl = typeof input?.mediaUrl === "string" ? input.mediaUrl : "";
+  const mediaKind = input?.mediaKind;
+  const caption = typeof input?.caption === "string" ? input.caption.trim() : "";
+
+  if (!isStoredMediaUrl(mediaUrl)) {
+    return { error: "O ficheiro não foi carregado correctamente." };
+  }
+  if (mediaKind !== "imagem" && mediaKind !== "video") return { error: "Escolhe uma imagem ou um vídeo." };
+  if (caption.length > 300) return { error: "A legenda não pode ultrapassar 300 caracteres." };
+
+  const now = new Date();
+  const db = getDb();
+  const [active] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(stories)
+    .where(and(eq(stories.authorId, user.id), gt(stories.expiresAt, now)));
+  if (Number(active?.total ?? 0) >= 10) {
+    return { error: "Já tens 10 histórias activas. Aguarda que algumas expirem antes de publicar mais." };
+  }
+  await db.delete(stories).where(sql`${stories.expiresAt} < ${new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)}`);
+  await db.insert(stories).values({
+    authorId: user.id,
+    mediaUrl,
+    mediaKind,
+    caption,
+    audience: "seguidores",
+    expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+  });
+
+  revalidatePath("/historias");
+  revalidatePath("/", "layout");
+  return { success: "História publicada. Só os teus seguidores podem vê-la." };
+}
+
+export async function markStoryViewedAction(storyId: string): Promise<void> {
+  const user = await requireUser();
+  if (!validSocialUuid(storyId)) return;
+
+  const db = getDb();
+  const [story] = await db
+    .select({ authorId: stories.authorId })
+    .from(stories)
+    .where(and(eq(stories.id, storyId), gt(stories.expiresAt, new Date())))
+    .limit(1);
+  if (!story || story.authorId === user.id) return;
+
+  if (story.authorId !== user.id) {
+    if (await isBlockedBetween(user.id, story.authorId)) return;
+    const [following] = await db.select({ followerId: follows.followerId })
+      .from(follows)
+      .where(and(eq(follows.followerId, user.id), eq(follows.followedId, story.authorId)))
+      .limit(1);
+    if (!following) return;
+  }
+
+  await db.insert(storyViews).values({ storyId, viewerId: user.id }).onConflictDoNothing();
+}
+
+export async function toggleRepostAction(postId: string): Promise<void> {
+  const user = await requireUser();
+  if (!validSocialUuid(postId)) return;
+
+  const db = getDb();
+  const [target] = await db
+    .select({ authorId: posts.authorId, status: posts.status })
+    .from(posts)
+    .where(eq(posts.id, postId))
+    .limit(1);
+  if (!target || target.status !== "publicado" || await isBlockedBetween(user.id, target.authorId)) return;
+
+  const where = and(eq(postReposts.postId, postId), eq(postReposts.userId, user.id));
+  const [existing] = await db.select({ postId: postReposts.postId }).from(postReposts).where(where).limit(1);
+  if (existing) {
+    await db.delete(postReposts).where(where);
+  } else {
+    await db.insert(postReposts).values({ postId, userId: user.id }).onConflictDoNothing();
+  }
+
+  revalidatePath("/reels");
+  revalidatePath("/", "layout");
+}
+
+export async function setFeedFeedbackAction(postId: string): Promise<void> {
+  const user = await requireUser();
+  if (!validSocialUuid(postId)) return;
+
+  const db = getDb();
+  const [target] = await db.select({ status: posts.status }).from(posts).where(eq(posts.id, postId)).limit(1);
+  if (!target || target.status !== "publicado") return;
+
+  await db.insert(feedFeedback)
+    .values({ userId: user.id, postId, feedback: "nao_interessado" })
+    .onConflictDoUpdate({
+      target: [feedFeedback.userId, feedFeedback.postId],
+      set: { feedback: "nao_interessado", createdAt: new Date() },
+    });
+
+  revalidatePath("/reels");
+  revalidatePath("/", "layout");
+}
+
+export async function deleteStoryAction(storyId: string): Promise<void> {
+  const user = await requireUser();
+  if (!validSocialUuid(storyId)) return;
+
+  const db = getDb();
+  const [story] = await db
+    .select({ authorId: stories.authorId })
+    .from(stories)
+    .where(eq(stories.id, storyId))
+    .limit(1);
+  if (!story || story.authorId !== user.id) return;
+
+  await db.delete(stories).where(and(eq(stories.id, storyId), eq(stories.authorId, user.id)));
+  revalidatePath("/historias");
+  revalidatePath("/", "layout");
+}
+
+export async function resetFeedFeedbackAction(): Promise<void> {
+  const user = await requireUser();
+  await getDb().delete(feedFeedback).where(eq(feedFeedback.userId, user.id));
+  revalidatePath("/preferencias-feed");
+  revalidatePath("/", "layout");
+  revalidatePath("/reels");
+  revalidatePath("/seguindo");
 }

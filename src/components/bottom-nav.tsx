@@ -8,7 +8,7 @@ type Props = { unreadMessages: number; profileHref: string };
 
 const ITEMS = [
   { href: "/", label: "Início", icon: "home" as const, match: "/" },
-  { href: "/pessoas", label: "Pessoas", icon: "users" as const, match: "/pessoas" },
+  { href: "/reels", label: "Reels", icon: "play" as const, match: "/reels" },
   { href: "/#publicar", label: "Publicar", icon: "plus" as const, match: "/#publicar" },
   { href: "/mensagens", label: "Mensagens", icon: "message" as const, match: "/mensagens" },
   { href: "/perfil", label: "Perfil", icon: "user" as const, match: "/perfil" },

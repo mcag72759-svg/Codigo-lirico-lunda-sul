@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons";
 import { MediaView } from "@/components/media-view";
 import { PostMenu } from "@/components/post-menu";
 import { ReactionButton } from "@/components/reaction-button";
+import { RepostButton } from "@/components/repost-button";
 import { SubmitButton } from "@/components/submit-button";
 import { ViewTracker } from "@/components/view-tracker";
 import {
@@ -99,6 +100,11 @@ export function PostCard({ post, me, detail = false }: Props) {
         <Link className="action" href={`/publicacao/${post.id}`}>
           <Icon name="message" size={18} /> Comentar
         </Link>
+        {me ? (
+          <RepostButton postId={post.id} reposted={post.viewerReposted} count={post.repostCount} />
+        ) : (
+          <Link className="action" href="/entrar">Repostar</Link>
+        )}
         {me ? (
           <form action={toggleBookmarkAction.bind(null, post.id)} className="action-form">
             <SubmitButton className={`action${post.viewerSaved ? " on" : ""}`}>

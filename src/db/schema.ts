@@ -237,6 +237,72 @@ export const postViews = pgTable(
   (t) => [primaryKey({ columns: [t.postId, t.viewerKey, t.day] }), index("post_views_day_idx").on(t.day)],
 );
 
+export const stories = pgTable(
+  "stories",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    authorId: uuid("author_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    mediaUrl: text("media_url").notNull(),
+    mediaKind: text("media_kind").notNull(),
+    caption: text("caption").notNull().default(""),
+    audience: text("audience").notNull().default("seguidores"),
+    createdAt,
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull().default(sql`now() + interval '24 hours'`),
+  },
+  (t) => [
+    index("stories_active_idx").on(t.expiresAt, t.createdAt),
+    index("stories_author_idx").on(t.authorId, t.createdAt),
+    check("stories_media_kind_values", sql`${t.mediaKind} in ('imagem', 'video')`),
+    check("stories_audience_values", sql`${t.audience} = 'seguidores'`),
+    check("stories_caption_length", sql`char_length(${t.caption}) <= 300`),
+    check("stories_expiry_window", sql`${t.expiresAt} > ${t.createdAt} and ${t.expiresAt} <= ${t.createdAt} + interval '24 hours'`),
+  ],
+);
+
+export const storyViews = pgTable(
+  "story_views",
+  {
+    storyId: uuid("story_id").notNull().references(() => stories.id, { onDelete: "cascade" }),
+    viewerId: uuid("viewer_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    viewedAt: timestamp("viewed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.storyId, t.viewerId] }),
+    index("story_views_viewer_idx").on(t.viewerId, t.viewedAt),
+  ],
+);
+
+export const postReposts = pgTable(
+  "post_reposts",
+  {
+    postId: uuid("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    comment: text("comment").notNull().default(""),
+    createdAt,
+  },
+  (t) => [
+    primaryKey({ columns: [t.postId, t.userId] }),
+    index("post_reposts_post_idx").on(t.postId, t.createdAt),
+    index("post_reposts_user_idx").on(t.userId, t.createdAt),
+    check("post_reposts_comment_length", sql`char_length(${t.comment}) <= 280`),
+  ],
+);
+
+export const feedFeedback = pgTable(
+  "feed_feedback",
+  {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    postId: uuid("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+    feedback: text("feedback").notNull().default("nao_interessado"),
+    createdAt,
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.postId] }),
+    index("feed_feedback_user_idx").on(t.userId, t.createdAt),
+    check("feed_feedback_kind_values", sql`${t.feedback} = 'nao_interessado'`),
+  ],
+);
+
 export const reports = pgTable(
   "reports",
   {
