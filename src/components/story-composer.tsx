@@ -51,6 +51,10 @@ export function StoryComposer({ userId }: { userId: string }) {
         mediaKind: kind,
         caption: caption.trim(),
       });
+      if (!result) {
+        setMessage("Não foi possível confirmar a publicação. Actualiza a página e verifica as histórias.");
+        return;
+      }
       if (result.error) {
         setMessage(result.error);
         return;
