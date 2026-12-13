@@ -1,21 +1,49 @@
 "use client";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
 import { Avatar } from "@/components/avatar";
-import { Icon, type IconName } from "@/components/icons";
+import { Icon } from "@/components/icons";
+import { PwaInstallButton } from "@/components/pwa-install-button";
 
-type Props = { displayName: string; username: string; avatarUrl: string | null; isStaff: boolean };
+type Props = {
+  displayName: string;
+  username: string;
+  avatarUrl: string | null;
+  unreadNotifications: number;
+};
 
-const LINKS: { href: string; label: string; icon: IconName }[] = [
-  { href: "/painel", label: "Painel do criador", icon: "chart" },
-  { href: "/guardados", label: "Guardados", icon: "bookmark" },
-  { href: "/pesquisa", label: "Pesquisar", icon: "search" },
-  { href: "/definicoes", label: "Definições e privacidade", icon: "settings" },
-  { href: "/ajuda", label: "Ajuda e regras", icon: "help" },
+const GROUPS = [
+  {
+    label: "Explorar",
+    links: [
+      { href: "/", label: "Início", icon: "home" as const },
+      { href: "/pessoas", label: "Pessoas", icon: "users" as const },
+      { href: "/videos", label: "Vídeos", icon: "play" as const },
+      { href: "/oportunidades", label: "Oportunidades", icon: "store" as const },
+      { href: "/notificacoes", label: "Notificações", icon: "bell" as const },
+    ],
+  },
+  {
+    label: "Espaço do criador",
+    links: [
+      { href: "/painel", label: "Painel profissional", icon: "chart" as const },
+      { href: "/guardados", label: "Guardados", icon: "bookmark" as const },
+      { href: "/mensagens", label: "Mensagens", icon: "message" as const },
+    ],
+  },
+  {
+    label: "Conta e apoio",
+    links: [
+      { href: "/pesquisa", label: "Pesquisar", icon: "search" as const },
+      { href: "/definicoes", label: "Definições e privacidade", icon: "settings" as const },
+      { href: "/ajuda", label: "Ajuda e regras", icon: "help" as const },
+    ],
+  },
 ];
 
-export function DrawerMenu({ displayName, username, avatarUrl, isStaff }: Props) {
+export function DrawerMenu({ displayName, username, avatarUrl, unreadNotifications }: Props) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -35,40 +63,57 @@ export function DrawerMenu({ displayName, username, avatarUrl, isStaff }: Props)
 
   return (
     <>
-      <button type="button" className="icon-btn" aria-label="Abrir menu" aria-expanded={open} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className="icon-btn"
+        aria-label="Abrir menu"
+        aria-expanded={open}
+        aria-controls="clls-main-menu"
+        onClick={() => setOpen(true)}
+      >
         <Icon name="menu" />
       </button>
 
       {open && (
-        <div className="drawer-root" role="dialog" aria-modal="true" aria-label="Menu">
+        <div className="drawer-root" role="presentation">
           <button type="button" className="drawer-scrim" aria-label="Fechar menu" onClick={close} />
-          <aside className="drawer">
+          <aside className="drawer" id="clls-main-menu" role="dialog" aria-modal="true" aria-label="Menu principal">
             <div className="drawer-head">
-              <button type="button" className="icon-btn" aria-label="Fechar" onClick={close}>
+              <strong>Menu</strong>
+              <button type="button" className="icon-btn" aria-label="Fechar menu" onClick={close}>
                 <Icon name="x" />
               </button>
             </div>
 
-            <Link href={`/perfil/${username}`} className="drawer-profile" onClick={close}>
+            <Link href={"/perfil/" + username} className="drawer-profile" onClick={close}>
               <Avatar src={avatarUrl} name={displayName} size={48} />
               <span>
                 <strong>{displayName}</strong>
                 <small>@{username}</small>
               </span>
+              <span className="drawer-profile-arrow" aria-hidden="true">›</span>
             </Link>
 
-            <nav className="drawer-nav">
-              {LINKS.map((link) => (
-                <Link key={link.href} href={link.href} className="drawer-link" onClick={close}>
-                  <Icon name={link.icon} /> {link.label}
-                </Link>
-              ))}
-              {isStaff && (
-                <Link href="/admin" className="drawer-link" onClick={close}>
-                  <Icon name="shield" /> Administração
-                </Link>
-              )}
-            </nav>
+            {GROUPS.map((group) => (
+              <section className="drawer-group" key={group.label}>
+                <h2 className="drawer-group-title">{group.label}</h2>
+                <nav className="drawer-nav" aria-label={group.label}>
+                  {group.links.map((link) => (
+                    <Link key={link.href} href={link.href} className="drawer-link" onClick={close}>
+                      <Icon name={link.icon} />
+                      <span>{link.label}</span>
+                      {link.label === "Notificações" && unreadNotifications > 0 && (
+                        <span className="drawer-count">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>
+                      )}
+                    </Link>
+                  ))}
+                </nav>
+              </section>
+            ))}
+
+            <div className="drawer-install">
+              <PwaInstallButton />
+            </div>
 
             <form action={logoutAction}>
               <button type="submit" className="drawer-link danger">
