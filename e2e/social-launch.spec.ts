@@ -6,7 +6,7 @@ function requiredEnv(name: string): string {
   return value;
 }
 
-test("owner setup, registration, login, publishing, six reactions, comments, reports, admin, private route and PWA", async ({ page, request, browser }) => {
+test("owner setup, registration, login, publishing, six reactions, comments, reports, admin, private route and PWA", async ({ page, request }) => {
   test.setTimeout(240_000);
   const adminPath = requiredEnv("ADMIN_PRIVATE_PATH");
   const setupToken = requiredEnv("SETUP_TOKEN");
