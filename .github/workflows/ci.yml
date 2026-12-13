@@ -9,6 +9,7 @@ on:
       - clls-rebuild-src-transfer-2026-12-12
       - clls-social-nav-pwa-e2e-2026-12-13
       - fix/vercel-build-e2e-types-2026-12-13
+      - fix/notifications-pwa-pagination-2026-12-13
 
 permissions:
   contents: read
