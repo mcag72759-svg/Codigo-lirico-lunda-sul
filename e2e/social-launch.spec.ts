@@ -142,7 +142,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   // The recipient signs in, reads the persisted message and sends a reply.
   await page.getByRole("button", { name: "Abrir menu" }).click();
   await page.getByRole("button", { name: "Terminar sessão" }).click();
-  await expect(page).toHaveURL(/\\/entrar/);
+  await expect(page).toHaveURL(/\/entrar/);
   await page.getByLabel("Telemóvel ou e-mail").fill(artistEmail);
   await page.getByLabel("Palavra-passe").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
@@ -158,7 +158,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   // Return to the viewer account for the existing report-flow test.
   await page.getByRole("button", { name: "Abrir menu" }).click();
   await page.getByRole("button", { name: "Terminar sessão" }).click();
-  await expect(page).toHaveURL(/\\/entrar/);
+  await expect(page).toHaveURL(/\/entrar/);
   await page.getByLabel("Telemóvel ou e-mail").fill(viewerEmail);
   await page.getByLabel("Palavra-passe").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
