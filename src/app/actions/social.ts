@@ -224,6 +224,13 @@ export async function createStoryAction(input: {
 
   const now = new Date();
   const db = getDb();
+  const [active] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(stories)
+    .where(and(eq(stories.authorId, user.id), gt(stories.expiresAt, now)));
+  if (Number(active?.total ?? 0) >= 10) {
+    return { error: "Já tens 10 histórias activas. Aguarda que algumas expirem antes de publicar mais." };
+  }
   await db.delete(stories).where(sql`${stories.expiresAt} < ${new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)}`);
   await db.insert(stories).values({
     authorId: user.id,
@@ -249,7 +256,7 @@ export async function markStoryViewedAction(storyId: string): Promise<void> {
     .from(stories)
     .where(and(eq(stories.id, storyId), gt(stories.expiresAt, new Date())))
     .limit(1);
-  if (!story) return;
+  if (!story || story.authorId === user.id) return;
 
   if (story.authorId !== user.id) {
     if (await isBlockedBetween(user.id, story.authorId)) return;
