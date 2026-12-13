@@ -38,7 +38,21 @@ LANGUAGE sql STABLE AS $$
         ) THEN 45 ELSE 0 END
       + CASE WHEN strpos(lower(coalesce(p.title, '')), q.term) > 0 THEN 25 ELSE 0 END
       + CASE WHEN strpos(lower(coalesce(p.title, '') || ' ' || p.body), q.term) > 0 THEN 15 ELSE 0 END
-      + pulso_pontuacao(p.id) * 0.1
+      + (
+          SELECT coalesce(sum(
+            CASE pr.kind
+              WHEN 'gostei' THEN 1.0
+              WHEN 'adoro' THEN 1.4
+              WHEN 'apoio' THEN 1.5
+              WHEN 'haha' THEN 0.8
+              WHEN 'uau' THEN 1.1
+              WHEN 'triste' THEN 0.25
+              ELSE 0.0
+            END
+          ), 0)::numeric * 0.1
+          FROM post_reactions pr
+          WHERE pr.post_id = p.id
+        )
     )::numeric AS score
   FROM posts p
   JOIN users author ON author.id = p.author_id
