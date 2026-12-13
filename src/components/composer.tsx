@@ -16,7 +16,6 @@ const ACCEPT_BY_KIND: Partial<Record<PostKind, string>> = {
 
 type Props = { userId: string; defaultKind?: PostKind };
 
-// Caixa de nova publicação: tipo em chips, texto, ficheiro, ligação e, se for evento, data e local.
 export function Composer({ userId, defaultKind = "publicacao" }: Props) {
   const [kind, setKind] = useState<PostKind>(defaultKind);
   const [pickerKey, setPickerKey] = useState(0);
@@ -33,11 +32,10 @@ export function Composer({ userId, defaultKind = "publicacao" }: Props) {
   }
 
   const [state, formAction] = useActionState(submit, undefined);
-
   const needsEvent = kind === "evento" || kind === "oportunidade";
 
   return (
-    <section className="card composer" aria-label="Nova publicação">
+    <section id="publicar" className="card composer" aria-label="Criar publicação">
       <form ref={formRef} action={formAction} className="stack">
         <div className="chips" role="radiogroup" aria-label="Tipo de publicação">
           {POST_KINDS.map((option) => (
@@ -59,7 +57,7 @@ export function Composer({ userId, defaultKind = "publicacao" }: Props) {
           name="body"
           rows={3}
           maxLength={5000}
-          placeholder="Partilhe a sua obra, ideia ou oportunidade…"
+          placeholder="O que gostarias de partilhar com a comunidade?"
           aria-label="Texto da publicação"
         />
 
