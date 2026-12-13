@@ -85,6 +85,9 @@ jobs:
       - name: Install Playwright Test
         run: npm install --no-save --package-lock=false @playwright/test@1.65.2
 
+      - name: Type check browser tests
+        run: npx tsc --noEmit -p tsconfig.e2e.json
+
       - name: Audit dependencies
         run: npm audit --audit-level=high
 
