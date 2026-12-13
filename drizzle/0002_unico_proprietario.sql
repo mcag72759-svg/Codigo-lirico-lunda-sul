@@ -1,1 +1,1 @@
-CREATE UNIQUE INDEX "staff_um_proprietario" ON "staff" ("role") WHERE "role" = 'proprietario';
+CREATE UNIQUE INDEX IF NOT EXISTS "staff_um_proprietario" ON "staff" ("role") WHERE "role" = 'proprietario';
