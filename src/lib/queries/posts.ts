@@ -360,6 +360,35 @@ export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
   }).slice(0, PAGE_SIZE);
 }
 
+export async function getFollowingFeed(viewerId: string, page = 0): Promise<PostItem[]> {
+  const baseWhere = and(
+    sql`exists (select 1 from follows f where f.follower_id = ${viewerId} and f.followed_id = ${posts.authorId})`,
+    sql`${posts.createdAt} > now() - interval '30 days'`,
+  );
+  let candidates: PostItem[];
+  try {
+    candidates = await selectPosts({
+      viewerId,
+      where: and(baseWhere, sql`not exists (
+        select 1 from feed_feedback ff where ff.user_id = ${viewerId} and ff.post_id = ${posts.id}
+      )`),
+      order: [sql`${feedScore(viewerId)} desc`, desc(posts.createdAt)],
+      limit: PAGE_SIZE * 4,
+      offset: page * PAGE_SIZE,
+    });
+  } catch (error) {
+    if (!isMissingSocialTable(error)) throw error;
+    candidates = await selectPosts({
+      viewerId,
+      where: baseWhere,
+      order: [sql`${feedScore(viewerId)} desc`, desc(posts.createdAt)],
+      limit: PAGE_SIZE * 4,
+      offset: page * PAGE_SIZE,
+    });
+  }
+  const ranked = rankFeedCandidates(candidates).slice(0, PAGE_SIZE);
+  return attachRepostStats(ranked, viewerId);
+}
 export async function getVideos(
   viewerId: string | null,
   page = 0,
@@ -383,7 +412,8 @@ export async function getVideos(
       limit: 40,
       offset: page * 10,
     });
-  } catch {
+  } catch (error) {
+    if (!isMissingSocialTable(error)) throw error;
     candidates = await selectPosts({
       viewerId,
       where: baseWhere,
