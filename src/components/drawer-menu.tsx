@@ -20,7 +20,8 @@ const GROUPS = [
     links: [
       { href: "/", label: "Início", icon: "home" as const },
       { href: "/pessoas", label: "Pessoas", icon: "users" as const },
-      { href: "/videos", label: "Vídeos", icon: "play" as const },
+      { href: "/reels", label: "Reels", icon: "play" as const },
+      { href: "/historias", label: "Histórias", icon: "image" as const },
       { href: "/oportunidades", label: "Oportunidades", icon: "store" as const },
       { href: "/notificacoes", label: "Notificações", icon: "bell" as const },
     ],
@@ -29,6 +30,7 @@ const GROUPS = [
     label: "Espaço do criador",
     links: [
       { href: "/painel", label: "Painel profissional", icon: "chart" as const },
+      { href: "/estudio", label: "Estúdio do Criador", icon: "chart" as const },
       { href: "/guardados", label: "Guardados", icon: "bookmark" as const },
       { href: "/mensagens", label: "Mensagens", icon: "message" as const },
     ],
