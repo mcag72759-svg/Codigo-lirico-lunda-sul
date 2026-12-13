@@ -32,10 +32,16 @@ describe("tokens e IP", () => {
     expect(hashToken(token)).not.toContain(token);
   });
   it("o hash de IP depende do segredo e não mostra o IP", () => {
-    process.env.IP_HASH_SECRET = "a".repeat(32);
-    const hash = hashIp("192.0.2.10");
-    expect(hash).not.toContain("192.0.2.10");
-    expect(hashIp("192.0.2.10")).toBe(hash);
-    expect(hashIp("192.0.2.11")).not.toBe(hash);
+    const previousSecret = process.env.IP_HASH_SECRET;
+    process.env.IP_HASH_SECRET = randomToken(32);
+    try {
+      const hash = hashIp("192.0.2.10");
+      expect(hash).not.toContain("192.0.2.10");
+      expect(hashIp("192.0.2.10")).toBe(hash);
+      expect(hashIp("192.0.2.11")).not.toBe(hash);
+    } finally {
+      if (previousSecret === undefined) delete process.env.IP_HASH_SECRET;
+      else process.env.IP_HASH_SECRET = previousSecret;
+    }
   });
 });
