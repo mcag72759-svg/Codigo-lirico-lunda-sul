@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
@@ -86,8 +87,8 @@ export function StoriesViewer({ stories, currentUserId }: { stories: StoryItem[]
       </section>
 
       {story && group && (
-        <div className="story-overlay" role="dialog" aria-modal="true" aria-label={`História de ${group.author.displayName}`} onClick={() => setActive(null)}>
-          <section className="story-viewer" onClick={(event) => event.stopPropagation()}>
+        <div className="story-overlay" role="presentation">
+          <section className="story-viewer" role="dialog" aria-modal="true" aria-label={`História de ${group.author.displayName}`}>
             <div className="story-progress" aria-label={`História ${active!.item + 1} de ${group.stories.length}`}>
               {group.stories.map((item, index) => <span key={item.id} className={index <= active!.item ? "filled" : ""} />)}
             </div>
