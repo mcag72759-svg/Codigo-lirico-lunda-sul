@@ -81,3 +81,4 @@ c3512c5dfce520f6f94aad412f634105e42d6e3e74105909c3cb8a1de356d432  src/lib/querie
 4ae8b562cbefae2c6d1a17e4901dbcdeaf310ea160689eb2155714c4e03c17aa  src/lib/site-mode.ts
 91ea24f8141d9f914225e70d7a7d7854346f95ef5e9696a59dedbb22c5031ef8  src/lib/validation.ts
 1ab0aa95b7755c4e3e94efd83a7ec5c77c72996672e590985d5f68485461e829  src/lib/viewer.ts
+# CI manifest unchanged; rerun after workflow permission fix
