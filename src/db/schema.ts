@@ -49,6 +49,8 @@ export const users = pgTable(
     displayName: text("display_name").notNull(),
     email: text("email"),
     phone: text("phone"),
+    emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+    phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
     passwordHash: text("password_hash").notNull(),
     accountType: text("account_type").notNull().default("visitante"),
     status: text("status").notNull().default("ativo"),
