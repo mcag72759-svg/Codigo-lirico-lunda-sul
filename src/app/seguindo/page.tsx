@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/app-header";
 import { BottomNav } from "@/components/bottom-nav";
@@ -34,7 +35,7 @@ export default async function FollowingPage() {
           <section className="card empty-state">
             <h2>O teu feed começa com uma boa descoberta</h2>
             <p className="muted">Segue músicos, beatmakers e criadores para veres as novas publicações deles aqui.</p>
-            <a className="btn primary" href="/pessoas">Descobrir pessoas</a>
+            <Link className="btn primary" href="/pessoas">Descobrir pessoas</Link>
           </section>
         )}
       </main>
