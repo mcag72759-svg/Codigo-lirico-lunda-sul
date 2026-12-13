@@ -37,7 +37,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
 
   // Create the single owner through the private HMAC route; no second token is typed into the form.
   await page.goto(adminPath + "/setup");
-  await expect(page.getByRole("heading", { name: "Configuração inicial" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Criar conta do administrador" })).toBeVisible();
+  await expect(page.getByText("ÁREA ADMINISTRATIVA · ACESSO RESTRITO")).toBeVisible();
   await expect(page.getByLabel("Token de configuração")).toHaveCount(0);
   await page.getByLabel("Nome", { exact: true }).fill("Owner E2E " + stamp);
   await page.getByLabel("Telemóvel ou e-mail").fill(ownerEmail);
@@ -56,6 +57,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page).toHaveURL(/\/entrar/);
   await page.goto("/criar-conta");
   await expect(page.getByLabel("Nome de utilizador")).toHaveCount(0);
+  await expect(page.locator('input[name="username"]')).toHaveCount(0);
   await page.getByLabel("Nome", { exact: true }).fill("Artista E2E " + stamp);
   await page.getByLabel("Telemóvel ou e-mail").fill(artistEmail);
   await page.getByLabel("Palavra-passe").fill(password);
@@ -119,6 +121,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page).toHaveURL(/\/entrar/);
   await page.goto("/criar-conta");
   await expect(page.getByLabel("Nome de utilizador")).toHaveCount(0);
+  await expect(page.locator('input[name="username"]')).toHaveCount(0);
   await page.getByLabel("Nome", { exact: true }).fill("Visitante E2E " + stamp);
   await page.getByLabel("Telemóvel ou e-mail").fill(viewerEmail);
   await page.getByLabel("Palavra-passe").fill(password);
@@ -186,6 +189,10 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
   await page.goto(adminPath);
   await expect(page.getByRole("heading", { name: "Administração" })).toBeVisible();
+  await expect(page.getByText("CENTRO DE CONTROLO · ÁREA ADMINISTRATIVA")).toBeVisible();
+  await expect(page.locator(".admin-console-header")).toBeVisible();
+  await expect(page.locator(".app-header")).toHaveCount(0);
+  await expect(page.locator(".bottom-nav")).toHaveCount(0);
   await page.getByRole("link", { name: "Denúncias" }).click();
   const reportCard = page.locator("li.card").filter({ hasText: "Spam ou engano" });
   await expect(reportCard).toBeVisible();
