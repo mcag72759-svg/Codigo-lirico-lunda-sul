@@ -8,6 +8,7 @@ on:
       - main
       - clls-rebuild-src-transfer-2026-12-12
       - clls-social-nav-pwa-e2e-2026-12-13
+      - fix/vercel-build-playwright-types
 
 permissions:
   contents: read
