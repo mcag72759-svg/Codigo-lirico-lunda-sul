@@ -22,6 +22,8 @@ const SECTIONS: Section[] = [
 
 type Params = { seccao?: string; q?: string; estado?: string };
 
+export const metadata = { title: "Administração | Código Lírico" };
+
 export default async function AdminPage({ searchParams }: { searchParams: Promise<Params> }) {
   const user = await requireUser();
   const member = await getStaffMember(user.id);
@@ -34,9 +36,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <h1>Administração</h1>
+      <section className="admin-console-intro">
+        <div>
+          <p className="admin-console-eyebrow">CENTRO DE CONTROLO · ÁREA ADMINISTRATIVA</p>
+          <h1>Administração</h1>
+          <p className="muted">Gestão central da plataforma, dos utilizadores, da moderação e da equipa.</p>
+        </div>
+        <span className="admin-console-private">Acesso privado</span>
+      </section>
 
-      <nav className="tabs" aria-label="Secções de administração">
+      <nav className="tabs admin-console-tabs" aria-label="Secções de administração">
         {visible.map((section) => (
           <Link key={section.id} href={adminPath + "?seccao=" + section.id} className={`tab${section.id === current.id ? " active" : ""}`}>
             {section.label}

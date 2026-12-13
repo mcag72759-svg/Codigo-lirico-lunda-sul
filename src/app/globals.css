@@ -613,3 +613,28 @@ details.card summary { cursor: pointer; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   .reel-card *, .story-overlay * { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }
+
+/* Consola de administração: independente da navegação social/artística. */
+.admin-console-shell { min-height: 100dvh; background: radial-gradient(ellipse at top, #222 0, var(--bg) 52%); }
+.admin-console-header { background: #151515; border-bottom: 1px solid #444; }
+.admin-console-header-inner { max-width: 1120px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.admin-console-brand { gap: 11px; }
+.admin-console-brand > span { display: flex; flex-direction: column; line-height: 1.2; }
+.admin-console-brand small { color: var(--muted); font-size: .75rem; font-weight: 500; margin-top: 3px; }
+.admin-console-header-label { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.admin-console-header-label span, .admin-console-eyebrow, .admin-setup-eyebrow { color: #d3a0a0; letter-spacing: .12em; font-size: .7rem; font-weight: 800; }
+.admin-console-header-label strong { color: var(--silver); letter-spacing: .08em; font-size: .9rem; }
+.admin-console-main { width: min(100% - 32px, 1080px); margin: 0 auto; padding: 30px 0 56px; }
+.admin-console-intro { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; padding: 20px; margin-bottom: 18px; border: 1px solid #484040; border-radius: 16px; background: linear-gradient(120deg, #241919, #181818 60%); }
+.admin-console-intro h1 { margin: 7px 0; font-size: clamp(1.5rem, 4vw, 2rem); }
+.admin-console-intro p { margin-bottom: 0; }
+.admin-console-private { flex: 0 0 auto; border: 1px solid #624343; background: #301b1b; color: #f1caca; border-radius: 999px; padding: 7px 12px; font-size: .78rem; font-weight: 700; }
+.admin-console-tabs { margin-bottom: 18px; }
+.admin-console-footer { border-top: 1px solid var(--border); padding: 16px 20px; text-align: center; color: var(--muted); font-size: .78rem; }
+.admin-setup-card { border-color: #624343; }
+.admin-setup-eyebrow { margin: 0; }
+@media (max-width: 560px) {
+  .admin-console-header-inner { padding: 12px 16px; }
+  .admin-console-main { padding-top: 18px; }
+  .admin-console-intro { align-items: flex-start; flex-direction: column; padding: 16px; }
+}
