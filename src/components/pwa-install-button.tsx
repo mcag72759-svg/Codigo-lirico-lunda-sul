@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 
 type InstallPromptEvent = Event & {
@@ -9,15 +9,24 @@ type InstallPromptEvent = Event & {
 };
 
 export function PwaInstallButton() {
+  const promptRef = useRef<InstallPromptEvent | null>(null);
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
+    const legacyNavigator = navigator as Navigator & { standalone?: boolean };
+    if (window.matchMedia("(display-mode: standalone)").matches || legacyNavigator.standalone === true) {
+      setInstalled(true);
+    }
+
     const onPrompt = (event: Event) => {
       event.preventDefault();
-      setInstallEvent(event as InstallPromptEvent);
+      const promptEvent = event as InstallPromptEvent;
+      promptRef.current = promptEvent;
+      setInstallEvent(promptEvent);
     };
     const onInstalled = () => {
+      promptRef.current = null;
       setInstalled(true);
       setInstallEvent(null);
     };
@@ -30,11 +39,20 @@ export function PwaInstallButton() {
   }, []);
 
   async function install() {
-    if (!installEvent) return;
-    await installEvent.prompt();
-    const result = await installEvent.userChoice;
-    if (result.outcome === "accepted") setInstalled(true);
+    const pending = promptRef.current;
+    if (!pending) return;
+
+    // The browser's install prompt event is one-use: consume it before awaiting.
+    promptRef.current = null;
     setInstallEvent(null);
+
+    try {
+      await pending.prompt();
+      const result = await pending.userChoice;
+      if (result.outcome === "accepted") setInstalled(true);
+    } catch {
+      // The manual "Adicionar ao ecrã inicial" route remains available.
+    }
   }
 
   if (installed) return <p className="small muted" role="status">Aplicação instalada.</p>;
