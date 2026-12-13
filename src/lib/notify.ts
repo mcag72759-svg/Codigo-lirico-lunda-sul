@@ -50,7 +50,7 @@ export async function notify(input: {
   try {
     await sendInterwebSms(
       recipient.phone,
-      "Código Lírico: " + input.body.slice(0, 300),
+      "Código Lírico: " + input.body.slice(0, 145),
     );
   } catch {
     // A falha do fornecedor SMS não pode impedir a reacção, mensagem ou publicação principal.
