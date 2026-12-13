@@ -24,6 +24,8 @@ export default async function EntrarPage() {
       </ActionForm>
       <p className="small muted">
         Ainda não tem conta? <Link href="/criar-conta">Criar conta</Link>
+        {" · "}
+        <Link href="/recuperar-conta">Esqueci-me da palavra-passe</Link>
       </p>
     </section>
   );
