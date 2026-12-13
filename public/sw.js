@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "clls-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v1";
+const CACHE_NAME = CACHE_PREFIX + "v2";
 const PRECACHE_URLS = ["/offline", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -24,11 +24,13 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/owner-console/") || url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return;
+  // Never cache APIs, sessions, private administration or authenticated navigation.
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/owner-console/") ||
+      url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).catch(async () => {
+      fetch(request, { cache: "no-store" }).catch(async () => {
         const cache = await caches.open(CACHE_NAME);
         return (await cache.match("/offline")) || Response.error();
       })
@@ -53,11 +55,49 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
+// The browser may deliver a Web Push payload even while the app is closed.
+// Sending push still requires a server-side Web Push provider and configured VAPID keys.
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = { body: event.data ? event.data.text() : "" };
+  }
+
+  const title = typeof payload.title === "string" ? payload.title.slice(0, 80) : "Código Lírico";
+  const body = typeof payload.body === "string" ? payload.body.slice(0, 220) : "Tens uma nova actualização.";
+  const rawTarget = typeof payload.url === "string" ? payload.url : "/notificacoes";
+  let target = "/notificacoes";
+  try {
+    const parsed = new URL(rawTarget, self.location.origin);
+    if (parsed.origin === self.location.origin) target = parsed.pathname + parsed.search + parsed.hash;
+  } catch {
+    target = "/notificacoes";
+  }
+
+  event.waitUntil(self.registration.showNotification(title, {
+    body,
+    icon: "/icon.svg",
+    badge: "/icon.svg",
+    tag: typeof payload.tag === "string" ? payload.tag.slice(0, 80) : "clls-push",
+    data: { url: target },
+  }));
+});
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = event.notification.data && typeof event.notification.data.url === "string"
+  const rawTarget = event.notification.data && typeof event.notification.data.url === "string"
     ? event.notification.data.url
     : "/notificacoes";
+  let target = "/notificacoes";
+  try {
+    const parsed = new URL(rawTarget, self.location.origin);
+    if (parsed.origin === self.location.origin) target = parsed.pathname + parsed.search + parsed.hash;
+  } catch {
+    target = "/notificacoes";
+  }
+
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
       for (const client of clients) {
