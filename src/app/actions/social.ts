@@ -3,11 +3,12 @@
 import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
-import { blocks, commentLikes, comments, feedFeedback, follows, notifications, postReposts, posts, reports, stories, storyViews, users } from "@/db/schema";
+import { blocks, commentLikes, comments, feedFeedback, follows, notifications, postReposts, posts, reports, stories, storyViews } from "@/db/schema";
 import { type ActionState } from "@/lib/action-state";
 import { can, getStaffMember, requireUser } from "@/lib/auth/guards";
 import { writeAudit } from "@/lib/audit";
 import { notify } from "@/lib/notify";
+import { isStoredMediaUrl } from "@/lib/media";
 import { isBlockedBetween } from "@/lib/queries/people";
 import { commentSchema, firstIssue, reportSchema } from "@/lib/validation";
 
@@ -215,7 +216,7 @@ export async function createStoryAction(input: {
   const mediaKind = input?.mediaKind;
   const caption = typeof input?.caption === "string" ? input.caption.trim() : "";
 
-  if (!/^https:\/\//.test(mediaUrl) || !mediaUrl.includes(".public.blob.vercel-storage.com")) {
+  if (!isStoredMediaUrl(mediaUrl)) {
     return { error: "O ficheiro não foi carregado correctamente." };
   }
   if (mediaKind !== "imagem" && mediaKind !== "video") return { error: "Escolhe uma imagem ou um vídeo." };
