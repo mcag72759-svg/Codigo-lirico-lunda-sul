@@ -12,6 +12,56 @@ describe("PostgreSQL migrations", () => {
     const indexes = await sql`select indexname from pg_indexes where schemaname = 'public' and indexname = 'staff_um_proprietario'`;
     expect(indexes).toHaveLength(1);
   });
+
+  it("creates notification preferences, recovery challenges and SMS rate-limit records", async () => {
+    const [user] = await sql`
+      INSERT INTO users (username, display_name, email, password_hash, account_type)
+      VALUES (
+        'notify_' || substr(md5(random()::text || clock_timestamp()::text), 1, 12),
+        'Teste Notificações',
+        'notify-' || md5(random()::text || clock_timestamp()::text) || '@example.test',
+        'hash-de-teste',
+        'visitante'
+      )
+      RETURNING id
+    `;
+    const userId = String(user.id);
+
+    try {
+      const [preferences] = await sql`
+        INSERT INTO notification_preferences (user_id)
+        VALUES (${userId}::uuid)
+        RETURNING in_app_enabled, sound_enabled, sms_enabled, push_enabled
+      `;
+      expect(preferences.in_app_enabled).toBe(true);
+      expect(preferences.sound_enabled).toBe(false);
+      expect(preferences.sms_enabled).toBe(false);
+      expect(preferences.push_enabled).toBe(false);
+
+      const [challenge] = await sql`
+        INSERT INTO account_recovery_challenges (
+          user_id, purpose, channel, provider, provider_challenge_id, expires_at
+        )
+        VALUES (
+          ${userId}::uuid, 'verify_contact', 'sms', 'interweb', 'otp_test_123456789012',
+          now() + interval '10 minutes'
+        )
+        RETURNING purpose, attempts
+      `;
+      expect(challenge.purpose).toBe("verify_contact");
+      expect(challenge.attempts).toBe(0);
+
+      const [attempt] = await sql`
+        INSERT INTO communication_attempts (identifier_hash, ip_hash, action)
+        VALUES ('identifier-test', 'ip-test', 'phone_verification')
+        RETURNING action
+      `;
+      expect(attempt.action).toBe("phone_verification");
+    } finally {
+      await sql`DELETE FROM users WHERE id = ${userId}::uuid`;
+    }
+  });
+
   it("keeps exactly the six public reactions in the database constraint", async () => {
     const rows = await sql`select pg_get_constraintdef(oid) as definition from pg_constraint where conname = 'post_reactions_kind_values'`;
     expect(rows).toHaveLength(1);
