@@ -1,30 +1,33 @@
+"use client";
+
 import Link from "next/link";
 import { DrawerMenu } from "@/components/drawer-menu";
 import { Icon } from "@/components/icons";
 import { Logo } from "@/components/logo";
 import type { CurrentUser } from "@/lib/auth/session";
 
-type Props = { user: CurrentUser | null; isStaff: boolean };
+type Props = { user: CurrentUser | null; unreadNotifications: number };
 
-export function AppHeader({ user, isStaff }: Props) {
+export function AppHeader({ user, unreadNotifications }: Props) {
   return (
     <header className="app-header">
       <div className="app-header-inner">
-        <Link href="/" className="brand" aria-label="Início">
+        <Link href="/" className="brand" aria-label="Código Lírico — Início">
           <Logo size={28} />
           <span className="brand-name">Código Lírico</span>
         </Link>
-
         <div className="header-actions">
           {user ? (
             <>
               <Link href="/pesquisa" className="icon-btn" aria-label="Pesquisar">
                 <Icon name="search" />
               </Link>
-              <Link href="/mensagens" className="icon-btn" aria-label="Mensagens">
-                <Icon name="message" />
-              </Link>
-              <DrawerMenu displayName={user.displayName} username={user.username} avatarUrl={user.avatarUrl} isStaff={isStaff} />
+              <DrawerMenu
+                displayName={user.displayName}
+                username={user.username}
+                avatarUrl={user.avatarUrl}
+                unreadNotifications={unreadNotifications}
+              />
             </>
           ) : (
             <>
