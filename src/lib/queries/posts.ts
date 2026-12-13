@@ -396,7 +396,8 @@ export async function getTrendingPosts(viewerId: string | null, limit = 5): Prom
   const ids = rows.map((row) => row.postId);
   const items = await selectPosts({ viewerId, where: inArray(posts.id, ids), order: [desc(posts.createdAt)], limit });
   const rank = new Map(ids.map((id, index) => [id, index]));
-  return items.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
+  const sorted = items.sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
+  return attachRepostStats(sorted, viewerId);
 }
 
 export const OPPORTUNITY_KINDS = ["oportunidade", "evento", "anuncio", "parceria"] as const;
@@ -427,26 +428,29 @@ export async function getOpportunities(viewerId: string | null, kind?: string): 
 
 export async function getPostById(postId: string, viewerId: string | null): Promise<PostItem | null> {
   const [post] = await selectPosts({ viewerId, where: eq(posts.id, postId), order: [desc(posts.createdAt)], limit: 1 });
-  return post ?? null;
+  if (!post) return null;
+  return (await attachRepostStats([post], viewerId))[0] ?? null;
 }
 
 export async function getAuthorPosts(authorId: string, viewerId: string | null, page = 0): Promise<PostItem[]> {
-  return selectPosts({
+  const items = await selectPosts({
     viewerId,
     where: eq(posts.authorId, authorId),
     order: [desc(posts.createdAt)],
     limit: PAGE_SIZE,
     offset: page * PAGE_SIZE,
   });
+  return attachRepostStats(items, viewerId);
 }
 
 export async function getSavedPosts(viewerId: string): Promise<PostItem[]> {
-  return selectPosts({
+  const items = await selectPosts({
     viewerId,
     where: sql`exists (select 1 from bookmarks b where b.post_id = ${posts.id} and b.user_id = ${viewerId})`,
     order: [desc(posts.createdAt)],
     limit: 60,
   });
+  return attachRepostStats(items, viewerId);
 }
 
 function likePattern(query: string): string {
@@ -465,7 +469,7 @@ export async function searchPosts(query: string, viewerId: string | null): Promi
     order: [desc(posts.createdAt)],
     limit: 60,
   });
-  return rankSearchCandidates(items, term).slice(0, 30);
+  return attachRepostStats(rankSearchCandidates(items, term).slice(0, 30), viewerId);
 }
 
 export async function getTrendingHashtags(limit = 12): Promise<Array<{ tag: string; total: number; score: number }>> {
