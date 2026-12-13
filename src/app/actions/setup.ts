@@ -1,6 +1,7 @@
 "use server";
 
-import { timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { staff, users } from "@/db/schema";
@@ -16,13 +17,19 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 
 const setupSchema = registerSchema.omit({ accountType: true }).extend({
-  token: z.string().min(1, "Indique o token de configuração."),
+  token: z.string().optional().default(""),
 });
 
-function tokenMatches(given: string): boolean {
-  const expected = env.setupToken();
-  if (!expected) return false;
-  const a = Buffer.from(given);
+async function hasPrivateSetupGate(): Promise<boolean> {
+  const privatePath = env.adminPrivatePath();
+  const secret = env.setupToken();
+  const received = (await headers()).get("x-clls-private-admin");
+  if (!privatePath || !secret || secret.length < 32 || !received) return false;
+
+  const expected = createHmac("sha256", secret)
+    .update("codigo-lirico:private-admin:" + privatePath)
+    .digest("hex");
+  const a = Buffer.from(received);
   const b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
 }
@@ -31,7 +38,11 @@ export async function createOwnerAction(_prev: ActionState, formData: FormData):
   const parsed = setupSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstIssue(parsed) };
 
-  if (!tokenMatches(parsed.data.token)) return { error: "Token de configuração inválido." };
+  // The proxy adds this HMAC header only when the request uses the private owner URL.
+  // A typed setup token remains accepted for controlled recovery, but is not required in the form.
+  if (!tokenMatches(parsed.data.token) && !(await hasPrivateSetupGate())) {
+    return { error: "Abre a configuração pela ligação privada do proprietário." };
+  }
 
   const contact = parseContact(parsed.data.contact);
   if (!contact) return { error: "Indique um telemóvel angolano de 9 dígitos ou um e-mail válido." };
