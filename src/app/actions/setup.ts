@@ -13,12 +13,9 @@ import { hashIp, hashPassword } from "@/lib/security/crypto";
 import { parseContact } from "@/lib/normalize";
 import { ROLE_DEFAULT_PERMISSIONS } from "@/lib/constants";
 import { firstIssue, registerSchema } from "@/lib/validation";
-import { z } from "zod";
 import { eq } from "drizzle-orm";
 
-const setupSchema = registerSchema.omit({ accountType: true }).extend({
-  token: z.string().optional().default(""),
-});
+const setupSchema = registerSchema.omit({ accountType: true });
 
 async function hasPrivateSetupGate(): Promise<boolean> {
   const privatePath = env.adminPrivatePath();
@@ -39,8 +36,7 @@ export async function createOwnerAction(_prev: ActionState, formData: FormData):
   if (!parsed.success) return { error: firstIssue(parsed) };
 
   // The proxy adds this HMAC header only when the request uses the private owner URL.
-  // A typed setup token remains accepted for controlled recovery, but is not required in the form.
-  if (!tokenMatches(parsed.data.token) && !(await hasPrivateSetupGate())) {
+  if (!(await hasPrivateSetupGate())) {
     return { error: "Abre a configuração pela ligação privada do proprietário." };
   }
 
