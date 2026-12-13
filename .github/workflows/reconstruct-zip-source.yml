@@ -50,7 +50,9 @@ jobs:
         run: |
           set -euo pipefail
           for key in IP_HASH_SECRET SETUP_TOKEN CRON_SECRET; do
-            printf '%s=%s\n' "$key" "$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+            value="$(openssl rand -hex 32)"
+            echo "::add-mask::$value"
+            printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
           done
 
       - name: Reassemble transport and verify ZIP source
@@ -119,9 +121,8 @@ jobs:
           p.write_text(s)
           p = Path("src/components/reaction-button.tsx")
           p.write_text(p.read_text().replace("das 7 reações", "das 6 reações"))
-          for name in ["drizzle/0000_fundacao.sql", "drizzle/meta/0000_snapshot.json", "drizzle/meta/0001_snapshot.json"]:
-              p = Path(name)
-              p.write_text(p.read_text().replace("'uau', 'triste', 'raiva')", "'uau', 'triste')"))
+          p = Path("drizzle/0000_fundacao.sql")
+          p.write_text(p.read_text().replace("'uau', 'triste', 'raiva')", "'uau', 'triste')"))
           p = Path("tests/algorithms.test.ts")
           p.write_text(p.read_text().replace("scorePulso({ raiva: 3 })", "scorePulso({ triste: 3 })"))
 
@@ -230,21 +231,6 @@ jobs:
           p.write_text(s)
           PY
 
-          python3 <<'PY'
-          from pathlib import Path
-          import json, uuid
-          snapshot = json.loads(Path("drizzle/meta/0001_snapshot.json").read_text())
-          snapshot["prevId"] = snapshot["id"]
-          snapshot["id"] = str(uuid.uuid4())
-          snapshot["tables"]["public.staff"]["indexes"]["staff_um_proprietario"] = {
-              "name": "staff_um_proprietario",
-              "columns": [{"expression": "role", "isExpression": False, "asc": True, "nulls": "last"}],
-              "isUnique": True, "with": {}, "method": "btree", "concurrently": False,
-              "where": "\\"role\\" = 'proprietario'"
-          }
-          Path("drizzle/meta/0002_snapshot.json").write_text(json.dumps(snapshot, ensure_ascii=False, indent=2) + "\n")
-          PY
-
           node <<'NODE'
           const fs = require("node:fs");
           const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
@@ -330,7 +316,9 @@ jobs:
                 - name: Generate ephemeral secrets
                   run: |
                     for key in IP_HASH_SECRET SETUP_TOKEN CRON_SECRET; do
-                      printf '%s=%s\n' "$key" "$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+                      value="$(openssl rand -hex 32)"
+                      echo "::add-mask::$value"
+                      printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
                     done
                 - name: Scan current source for secrets
                   run: |
