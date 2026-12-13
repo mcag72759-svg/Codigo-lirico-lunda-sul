@@ -35,6 +35,8 @@ export async function setUserStatusAction(userId: string, action: "suspender" | 
   if ((await getStaffMember(userId))?.role === "proprietario") return;
 
   const db = getDb();
+  const [target] = await db.select({ status: users.status }).from(users).where(eq(users.id, userId)).limit(1);
+  if (!target || target.status === "removido") return;
   if (action === "suspender") {
     const until = Number.isFinite(days) && days > 0 ? new Date(Date.now() + days * 24 * 60 * 60 * 1000) : null;
     await db.update(users).set({ status: "suspenso", suspendedUntil: until, updatedAt: new Date() }).where(eq(users.id, userId));
@@ -55,6 +57,8 @@ export async function setUserStatusAction(userId: string, action: "suspender" | 
 
 export async function verifyUserAction(userId: string, verified: boolean): Promise<void> {
   const { user } = await requireStaff("gerir_utilizadores");
+  const [target] = await getDb().select({ status: users.status }).from(users).where(eq(users.id, userId)).limit(1);
+  if (!target || target.status === "removido") return;
   await getDb().update(users).set({ verified, updatedAt: new Date() }).where(eq(users.id, userId));
   await writeAudit({
     actorId: user.id,
@@ -71,6 +75,8 @@ export async function warnUserAction(_prev: ActionState, formData: FormData): Pr
   const parsed = warningSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstIssue(parsed) };
   if (parsed.data.userId === user.id) return { error: "Não pode avisar a própria conta." };
+  const [target] = await getDb().select({ status: users.status }).from(users).where(eq(users.id, parsed.data.userId)).limit(1);
+  if (!target || target.status === "removido") return { error: "A conta não existe ou já foi removida." };
 
   await getDb().insert(warnings).values({ userId: parsed.data.userId, issuedBy: user.id, reason: parsed.data.reason });
   await notify({
