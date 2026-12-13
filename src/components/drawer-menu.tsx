@@ -18,7 +18,8 @@ const GROUPS = [
   {
     label: "Explorar",
     links: [
-      { href: "/", label: "Início", icon: "home" as const },
+      { href: "/", label: "Início · Para ti", icon: "home" as const },
+      { href: "/seguindo", label: "A seguir", icon: "users" as const },
       { href: "/pessoas", label: "Pessoas", icon: "users" as const },
       { href: "/reels", label: "Reels", icon: "play" as const },
       { href: "/historias", label: "Histórias", icon: "image" as const },
