@@ -16,8 +16,8 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
-    viewport: { width: 390, height: 844 },
     ...devices["Desktop Chrome"],
+    viewport: { width: 390, height: 844 },
   },
   webServer: {
     command: "npm run start -- --hostname 127.0.0.1",
