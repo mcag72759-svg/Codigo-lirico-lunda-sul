@@ -1,9 +1,9 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
-import { posts, reports, staff, users, warnings } from "@/db/schema";
+import { comments, posts, reports, sessions, staff, users, warnings } from "@/db/schema";
 import { type ActionState } from "@/lib/action-state";
 import { getStaffMember, requireStaff } from "@/lib/auth/guards";
 import { clientIp } from "@/lib/auth/session";
@@ -90,6 +90,61 @@ export async function warnUserAction(_prev: ActionState, formData: FormData): Pr
   });
   revalidatePath("/admin");
   return { success: "Aviso registado e enviado à pessoa." };
+}
+
+// Remoção lógica de uma conta: corta o acesso, revoga sessões e retira o conteúdo do espaço público.
+export async function removeUserAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { user } = await requireStaff("gerir_utilizadores");
+  const userId = String(formData.get("userId") ?? "").trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+    return { error: "Conta inválida." };
+  }
+  if (userId === user.id) return { error: "Não pode remover a própria conta." };
+  if (!(await confirmPassword(user.id, String(formData.get("confirmacao") ?? "")))) {
+    return { error: "Confirme a sua palavra-passe para remover a conta." };
+  }
+
+  const targetStaff = await getStaffMember(userId);
+  if (targetStaff?.role === "proprietario") {
+    return { error: "A conta do proprietário não pode ser removida por esta acção." };
+  }
+
+  const [target] = await getDb()
+    .select({ id: users.id, status: users.status })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!target) return { error: "Utilizador não encontrado." };
+  if (target.status === "removido") return { success: "Esta conta já estava removida." };
+
+  const now = new Date();
+  await getDb().transaction(async (tx) => {
+    await tx.update(users)
+      .set({ status: "removido", suspendedUntil: null, updatedAt: now })
+      .where(eq(users.id, userId));
+    await tx.update(sessions)
+      .set({ revokedAt: now })
+      .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt)));
+    await tx.update(posts)
+      .set({ status: "removido", updatedAt: now })
+      .where(eq(posts.authorId, userId));
+    await tx.update(comments)
+      .set({ status: "removido", updatedAt: now })
+      .where(eq(comments.authorId, userId));
+    await tx.delete(staff).where(eq(staff.userId, userId));
+  });
+
+  await writeAudit({
+    actorId: user.id,
+    action: "utilizador.remover",
+    targetType: "utilizador",
+    targetId: userId,
+    details: { conteudo_ocultado: true, sessoes_revogadas: true },
+    ipHash: await actorIp(),
+  });
+  revalidatePath("/", "layout");
+  revalidatePath("/admin");
+  return { success: "Conta removida do serviço; sessões terminadas e publicações/comentários retirados do espaço público." };
 }
 
 // Vigilância: a equipa pode ocultar, repor ou remover qualquer publicação.
