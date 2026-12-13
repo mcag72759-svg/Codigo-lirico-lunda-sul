@@ -82,6 +82,9 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      - name: Install Playwright Test
+        run: npm install --no-save --package-lock=false @playwright/test@1.65.2
+
       - name: Audit dependencies
         run: npm audit --audit-level=high
 
@@ -103,10 +106,8 @@ jobs:
       - name: Production build
         run: npm run build
 
-      - name: Install Playwright Test and Chromium
-        run: |
-          npm install --no-save --package-lock=false @playwright/test@1.65.2
-          npx playwright install --with-deps chromium
+      - name: Install Chromium browser
+        run: npx playwright install --with-deps chromium
 
       - name: Browser end-to-end tests
         run: npx playwright test
