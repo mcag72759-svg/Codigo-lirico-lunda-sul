@@ -9,7 +9,6 @@ function requiredEnv(name: string): string {
 test("owner setup, registration, login, publishing, six reactions, comments, reports, admin, private route and PWA", async ({ page, request }) => {
   test.setTimeout(240_000);
   const adminPath = requiredEnv("ADMIN_PRIVATE_PATH");
-  const setupToken = requiredEnv("SETUP_TOKEN");
   const stamp = Date.now().toString();
   const password = "E2E-Password-2026!Safe";
   const ownerEmail = "owner-" + stamp + "@example.test";
@@ -38,10 +37,10 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("button", { name: "Enviar código SMS" }).click();
   await expect(page.getByText("Se existir uma conta ativa com este telemóvel verificado, enviaremos um código. Verifique as mensagens do telemóvel.")).toBeVisible();
 
-  // Create the single owner through the private route and the one-time token.
+  // Create the single owner through the private HMAC route; no second token is typed into the form.
   await page.goto(adminPath + "/setup");
   await expect(page.getByRole("heading", { name: "Configuração inicial" })).toBeVisible();
-  await page.getByLabel("Token de configuração").fill(setupToken);
+  await expect(page.getByLabel("Token de configuração")).toHaveCount(0);
   await page.getByLabel("Nome", { exact: true }).fill("Owner E2E " + stamp);
   await page.getByLabel("Nome de utilizador").fill("owner_" + stamp);
   await page.getByLabel("Telemóvel ou e-mail").fill(ownerEmail);

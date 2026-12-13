@@ -1,6 +1,6 @@
 "use server";
 
-import { timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
 import { staff, users } from "@/db/schema";
@@ -16,12 +16,17 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 
 const setupSchema = registerSchema.omit({ accountType: true }).extend({
-  token: z.string().min(1, "Indique o token de configuração."),
+  privateGate: z.string().length(64, "A sessão privada de configuração é inválida."),
 });
 
-function tokenMatches(given: string): boolean {
-  const expected = env.setupToken();
-  if (!expected) return false;
+function privateGateMatches(given: string): boolean {
+  const privatePath = env.adminPrivatePath();
+  const secret = env.setupToken();
+  if (!privatePath || !secret || secret.length < 32) return false;
+
+  const expected = createHmac("sha256", secret)
+    .update("codigo-lirico:private-admin:" + privatePath)
+    .digest("hex");
   const a = Buffer.from(given);
   const b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
@@ -31,7 +36,10 @@ export async function createOwnerAction(_prev: ActionState, formData: FormData):
   const parsed = setupSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstIssue(parsed) };
 
-  if (!tokenMatches(parsed.data.token)) return { error: "Token de configuração inválido." };
+  // This HMAC is emitted only by the private owner setup page and checked again server-side.
+  if (!privateGateMatches(parsed.data.privateGate)) {
+    return { error: "Abre a configuração pela ligação privada do proprietário." };
+  }
 
   const contact = parseContact(parsed.data.contact);
   if (!contact) return { error: "Indique um telemóvel angolano de 9 dígitos ou um e-mail válido." };
