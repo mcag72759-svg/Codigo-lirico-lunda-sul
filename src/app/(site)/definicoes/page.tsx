@@ -10,6 +10,7 @@ import { Avatar } from "@/components/avatar";
 import { MediaPicker } from "@/components/media-picker";
 import { SubmitButton } from "@/components/submit-button";
 import { NotificationSoundUnlock } from "@/components/notification-sound-unlock";
+import { BrowserNotificationPermission } from "@/components/browser-notification-permission";
 import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
 import { requireUser } from "@/lib/auth/guards";
@@ -110,6 +111,7 @@ export default async function DefinicoesPage() {
           </label>
         </ActionForm>
         <NotificationSoundUnlock />
+        <BrowserNotificationPermission />
         <div className="small muted">O som depende das permissões do navegador e do volume do dispositivo. Os alertas SMS dependem de um fornecedor configurado e podem ter custo.</div>
       </section>
 
