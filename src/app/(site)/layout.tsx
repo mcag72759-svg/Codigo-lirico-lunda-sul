@@ -4,7 +4,8 @@ import { logoutAction } from "@/app/actions/auth";
 import { AppHeader } from "@/components/app-header";
 import { BottomNav } from "@/components/bottom-nav";
 import { ScrollAwareShell } from "@/components/scroll-aware-shell";
-import { getUnreadMessageCount, getUnreadNotificationCount } from "@/lib/queries/inbox";
+import { NotificationSound } from "@/components/notification-sound";
+import { getNotificationPreferences, getUnreadMessageCount, getUnreadNotificationCount } from "@/lib/queries/inbox";
 import { getSiteMode } from "@/lib/site-mode";
 import { getViewer } from "@/lib/viewer";
 
@@ -34,15 +35,20 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
     );
   }
 
-  const [unreadNotifications, unreadMessages] = user
-    ? await Promise.all([getUnreadNotificationCount(user.id), getUnreadMessageCount(user.id)])
-    : [0, 0];
+  const [unreadNotifications, unreadMessages, preferences] = user
+    ? await Promise.all([
+        getUnreadNotificationCount(user.id),
+        getUnreadMessageCount(user.id),
+        getNotificationPreferences(user.id),
+      ])
+    : [0, 0, { inAppEnabled: true, soundEnabled: false, smsEnabled: false }];
 
   return (
     <ScrollAwareShell
       header={<AppHeader user={user} unreadNotifications={unreadNotifications} />}
       footer={user ? <BottomNav unreadMessages={unreadMessages} profileHref={"/perfil/" + user.username} /> : null}
     >
+      <NotificationSound soundEnabled={Boolean(preferences.soundEnabled)} />
       <main className="container page">{children}</main>
     </ScrollAwareShell>
   );
