@@ -45,3 +45,15 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
 );
 --> statement-breakpoint
 CREATE INDEX IF NOT EXISTS push_subscriptions_user_idx ON push_subscriptions (user_id);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS communication_attempts (
+  id bigserial PRIMARY KEY,
+  identifier_hash text NOT NULL,
+  ip_hash text NOT NULL,
+  action text NOT NULL CHECK (action IN ('phone_verification', 'password_reset')),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS communication_attempt_identifier_idx ON communication_attempts (identifier_hash, action, created_at);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS communication_attempt_ip_idx ON communication_attempts (ip_hash, action, created_at);
