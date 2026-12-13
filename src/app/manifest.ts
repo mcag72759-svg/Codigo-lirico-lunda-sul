@@ -16,6 +16,11 @@ export default function manifest(): MetadataRoute.Manifest {
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "maskable" }
+    ],
+    shortcuts: [
+      { name: "Reels", short_name: "Reels", description: "Descobre vídeos curtos de artistas.", url: "/reels", icons: [{ src: "/icon.svg", sizes: "any" }] },
+      { name: "Histórias", short_name: "Histórias", description: "Vê as histórias de quem segues.", url: "/historias", icons: [{ src: "/icon.svg", sizes: "any" }] },
+      { name: "Estúdio do Criador", short_name: "Estúdio", description: "Consulta as métricas das tuas publicações.", url: "/estudio", icons: [{ src: "/icon.svg", sizes: "any" }] }
     ]
   };
 }
