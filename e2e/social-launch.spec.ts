@@ -30,6 +30,13 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   // The normal public admin/configuration URLs are deliberately not exposed.
   expect((await request.get("/admin")).status()).toBe(404);
   expect((await request.get("/configurar")).status()).toBe(404);
+  expect((await request.get("/recuperar-conta")).status()).toBe(200);
+
+  // A recovery request without a matching verified phone always gets the generic response.
+  await page.goto("/recuperar-conta");
+  await page.getByLabel("Telemóvel registado").first().fill("+244912345678");
+  await page.getByRole("button", { name: "Enviar código SMS" }).click();
+  await expect(page.getByText("Se existir uma conta ativa com este telemóvel verificado, enviaremos um código. Verifique as mensagens do telemóvel.")).toBeVisible();
 
   // Create the single owner through the private route and the one-time token.
   await page.goto(adminPath + "/setup");
@@ -66,6 +73,12 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByText("Publicado.", { exact: true })).toBeVisible();
   const postCard = page.locator("article.post").filter({ hasText: postBody });
   await expect(postCard).toBeVisible();
+
+  // Mobile navigation hides while scrolling down and returns when scrolling stops.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(page.locator(".scroll-chrome")).toHaveClass(/is-hidden/);
+  await expect(page.locator(".app-header")).toHaveCSS("transform", /matrix/);
+  await expect(page.locator(".scroll-chrome")).not.toHaveClass(/is-hidden/, { timeout: 2_000 });
 
   // All six reaction types use the same component and persisted reaction row.
   for (const reaction of ["Gostei", "Adoro", "Apoio", "Haha", "Uau", "Triste"]) {
@@ -122,6 +135,15 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   // The single-owner setup route is closed after the first owner was created.
   await page.goto(adminPath + "/setup");
   await expect(page.getByRole("heading", { name: "Já configurado" })).toBeVisible();
+
+  // Preferences persist in PostgreSQL; no external SMS or paid service is called for an unknown number.
+  await page.goto("/definicoes");
+  await expect(page.getByRole("heading", { name: "Notificações e som" })).toBeVisible();
+  const soundCheckbox = page.getByLabel("Som quando chega uma nova notificação");
+  await soundCheckbox.check();
+  await page.getByRole("button", { name: "Guardar preferências" }).click();
+  await expect(page.getByText("Preferências de notificação guardadas.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Ativar e testar som" }).click();
 
   // PWA manifest and service worker are actually served and registered.
   const manifestResponse = await request.get("/manifest.webmanifest");
