@@ -1,9 +1,11 @@
 import "server-only";
+import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { notifications } from "@/db/schema";
+import { notificationPreferences, notifications, users } from "@/db/schema";
 import type { NotificationKind } from "@/lib/constants";
+import { sendInterwebSms } from "@/lib/communications/interweb-sms";
 
-// Não notifica a própria pessoa e limita o texto ao tamanho da coluna.
+// Guarda a notificação interna e respeita a preferência SMS apenas para números verificados.
 export async function notify(input: {
   recipientId: string;
   actorId: string;
@@ -13,12 +15,44 @@ export async function notify(input: {
   href?: string | null;
 }): Promise<void> {
   if (input.recipientId === input.actorId) return;
-  await getDb().insert(notifications).values({
-    recipientId: input.recipientId,
-    actorId: input.actorId,
-    kind: input.kind,
-    body: input.body.slice(0, 300),
-    postId: input.postId ?? null,
-    href: input.href ?? null,
-  });
+
+  const db = getDb();
+  const [preference] = await db
+    .select({
+      inAppEnabled: notificationPreferences.inAppEnabled,
+      smsEnabled: notificationPreferences.smsEnabled,
+    })
+    .from(notificationPreferences)
+    .where(eq(notificationPreferences.userId, input.recipientId))
+    .limit(1);
+
+  if (preference?.inAppEnabled !== false) {
+    await db.insert(notifications).values({
+      recipientId: input.recipientId,
+      actorId: input.actorId,
+      kind: input.kind,
+      body: input.body.slice(0, 300),
+      postId: input.postId ?? null,
+      href: input.href ?? null,
+    });
+  }
+
+  if (!preference?.smsEnabled) return;
+
+  const [recipient] = await db
+    .select({ phone: users.phone, phoneVerifiedAt: users.phoneVerifiedAt, displayName: users.displayName })
+    .from(users)
+    .where(eq(users.id, input.recipientId))
+    .limit(1);
+
+  if (!recipient?.phone || !recipient.phoneVerifiedAt) return;
+
+  try {
+    await sendInterwebSms(
+      recipient.phone,
+      "Código Lírico: " + input.body.slice(0, 300),
+    );
+  } catch {
+    // A falha do fornecedor SMS não pode impedir a reacção, mensagem ou publicação principal.
+  }
 }
