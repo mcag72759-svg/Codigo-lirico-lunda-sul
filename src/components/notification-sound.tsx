@@ -34,7 +34,11 @@ export function NotificationSound({ soundEnabled }: Props) {
     };
 
     const onUnlock = () => unlock();
-    const onTest = () => { unlock(); playTone(); };
+    const onTest = () => {
+      unlock();
+      const context = contextRef.current;
+      if (context) void context.resume().then(playTone);
+    };
     window.addEventListener("clls-notification-sound-unlock", onUnlock);
     window.addEventListener("clls-notification-sound-test", onTest);
 
