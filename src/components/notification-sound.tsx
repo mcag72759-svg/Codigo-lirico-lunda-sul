@@ -3,11 +3,13 @@
 import { useEffect, useRef } from "react";
 
 type Props = { soundEnabled: boolean };
+type NotificationItem = { id: string; body: string; href: string | null; createdAt: string };
 
 export function NotificationSound({ soundEnabled }: Props) {
   const contextRef = useRef<AudioContext | null>(null);
   const lastSeenRef = useRef(new Date().toISOString());
-  const seenRef = useRef<Set<string>>(new Set());
+  const lastSeenIdRef = useRef<string | null>(null);
+  const pollingRef = useRef(false);
 
   useEffect(() => {
     const unlock = () => {
@@ -50,30 +52,47 @@ export function NotificationSound({ soundEnabled }: Props) {
     }
 
     let stopped = false;
-    const timer = window.setInterval(() => { if (!stopped) void poll(); }, 20_000);
-
     const poll = async () => {
-      try {
-        const response = await fetch("/api/notifications/poll?after=" + encodeURIComponent(lastSeenRef.current), {
-          cache: "no-store",
-          credentials: "same-origin",
-        });
-        if (!response.ok) return;
-        const payload = await response.json() as {
-          items?: Array<{ id: string; body: string; href: string | null; createdAt: string }>;
-          checkedAt?: string;
-        };
-        const fresh = (payload.items ?? []).filter((item) => !seenRef.current.has(item.id));
-        for (const item of fresh) seenRef.current.add(item.id);
-        if (payload.checkedAt) lastSeenRef.current = payload.checkedAt;
-        else if (fresh.length) lastSeenRef.current = fresh[fresh.length - 1].createdAt;
+      if (stopped || pollingRef.current) return;
+      pollingRef.current = true;
+      const received: NotificationItem[] = [];
 
-        if (fresh.length > 0) {
+      try {
+        // Drain several pages per poll. The API cursor includes timestamp + ID,
+        // so equal timestamps and batches larger than one page are not skipped.
+        for (let page = 0; page < 5 && !stopped; page += 1) {
+          const params = new URLSearchParams({ after: lastSeenRef.current });
+          if (lastSeenIdRef.current) params.set("afterId", lastSeenIdRef.current);
+
+          const response = await fetch("/api/notifications/poll?" + params.toString(), {
+            cache: "no-store",
+            credentials: "same-origin",
+          });
+          if (!response.ok) break;
+
+          const payload = await response.json() as {
+            items?: NotificationItem[];
+            hasMore?: boolean;
+          };
+          const items = payload.items ?? [];
+          if (items.length === 0) break;
+
+          received.push(...items);
+          const last = items[items.length - 1];
+          lastSeenRef.current = last.createdAt;
+          lastSeenIdRef.current = last.id;
+
+          if (!payload.hasMore) break;
+        }
+
+        if (received.length > 0 && !stopped) {
+          // One sound per poll, even when several notification pages were drained.
           playTone();
+
           if (document.hidden && "Notification" in window && Notification.permission === "granted") {
             const registration = await navigator.serviceWorker?.getRegistration("/");
             if (registration) {
-              const item = fresh[fresh.length - 1];
+              const item = received[received.length - 1];
               await registration.showNotification("Código Lírico", {
                 body: item.body,
                 icon: "/icon.svg",
@@ -86,10 +105,13 @@ export function NotificationSound({ soundEnabled }: Props) {
         }
       } catch {
         // Falhas temporárias de rede não interrompem a navegação.
+      } finally {
+        pollingRef.current = false;
       }
     };
 
     void poll();
+    const timer = window.setInterval(() => { void poll(); }, 20_000);
 
     return () => {
       stopped = true;
