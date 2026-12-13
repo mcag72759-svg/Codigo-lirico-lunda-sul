@@ -80,7 +80,7 @@ jobs:
           rm -rf src drizzle tests
           cp -a "$source_root/src" ./src
           cp -a "$source_root/drizzle" ./drizzle
-          mkdir -p tests
+          mkdir -p tests drizzle/meta
           cp -a transfer/extra-tests/tests/. ./tests/
           cp transfer/extra-tests/vitest.config.mts ./vitest.config.mts
           cp transfer/extra-tests/drizzle/meta/_journal.json ./drizzle/meta/_journal.json
