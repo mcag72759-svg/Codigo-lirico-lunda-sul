@@ -109,6 +109,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Palavra-passe").fill(password);
   await page.getByLabel("Tipo de conta").selectOption("visitante");
   await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
   await page.goto(detailPath.value);
   await page.getByRole("button", { name: "Mais opções" }).click();
   await page.getByRole("menuitem", { name: "Denunciar" }).click();
