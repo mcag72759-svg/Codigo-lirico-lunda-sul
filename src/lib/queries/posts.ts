@@ -16,6 +16,7 @@ export type AuthorInfo = {
   location?: string | null;
   openToWork?: boolean;
   followers?: number;
+  mutualFollows?: number;
   accountAgeDays?: number;
   lastLoginAt?: Date | null;
   profileCompleteness?: number;
@@ -36,6 +37,7 @@ export type PostItem = {
   createdAt: Date;
   author: AuthorInfo;
   reactionCount: number;
+  viewCount?: number;
   commentCount: number;
   reactions: Partial<Record<ReactionKind, number>>;
   viewerReaction: ReactionKind | null;
@@ -110,6 +112,10 @@ async function selectPosts(options: {
       authorLocation: users.location,
       authorOpenToWork: users.openToWork,
       authorFollowers: sql<number>`(select count(*)::int from follows f where f.followed_id = ${users.id})`,
+      authorMutualFollows: viewerId
+        ? sql<number>`(select count(*)::int from follows vf join follows af on af.followed_id = vf.followed_id where vf.follower_id = ${viewerId} and af.follower_id = ${users.id})`
+        : sql<number>`0`,
+      viewCount: sql<number>`(select count(*)::int from post_views v where v.post_id = ${posts.id} and v.day >= current_date - 7)`,
       authorAccountAgeDays: sql<number>`greatest(0, extract(epoch from (now() - ${users.createdAt})) / 86400)::int`,
       authorLastLoginAt: users.lastLoginAt,
       authorProfileCompleteness: sql<number>`(case when ${users.bio} is not null and btrim(${users.bio}) <> '' then 20 else 0 end + case when ${users.location} is not null then 10 else 0 end + case when cardinality(${users.genres}) > 0 then 15 else 0 end + case when ${users.avatarUrl} is not null then 15 else 0 end + case when ${users.coverUrl} is not null then 10 else 0 end + case when ${users.artisticName} is not null then 15 else 0 end + case when ${users.websiteUrl} is not null then 5 else 0 end)`,
@@ -175,6 +181,7 @@ async function selectPosts(options: {
       location: row.authorLocation,
       openToWork: row.authorOpenToWork,
       followers: row.authorFollowers,
+      mutualFollows: row.authorMutualFollows,
       accountAgeDays: row.authorAccountAgeDays,
       lastLoginAt: row.authorLastLoginAt,
       profileCompleteness: row.authorProfileCompleteness,
@@ -182,6 +189,7 @@ async function selectPosts(options: {
       viewerFollows: Boolean(row.authorViewerFollows),
     },
     reactionCount: row.reactionCount,
+    viewCount: row.viewCount,
     commentCount: row.commentCount,
     reactions: byPost.get(row.id) ?? {},
     viewerReaction: (row.viewerReaction as ReactionKind | null) ?? null,
@@ -199,9 +207,90 @@ export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
     limit: PAGE_SIZE * 4,
     offset: page * PAGE_SIZE,
   });
-  return rankFeedCandidates(candidates, Date.now(), {
-    genres: viewer?.genres ?? [],
-    location: viewer?.location ?? null,
+  if (candidates.length === 0) return [];
+
+  const now = Date.now();
+  const viewerGenres = viewer?.genres ?? [];
+  const viewerLocation = viewer?.location ?? null;
+  const features = candidates.map((post) => {
+    const ageHours = Math.max(0, (now - post.createdAt.getTime()) / 3_600_000);
+    const tags = [...((post.title ?? "") + " " + post.body).matchAll(/#([\\p{L}\\p{N}_]+)/gu)].map((match) => match[1]);
+    const sameLocation = Boolean(viewerLocation && post.author.location &&
+      viewerLocation.toLocaleLowerCase() === post.author.location.toLocaleLowerCase());
+    const eventHours = post.eventAt ? (post.eventAt.getTime() - now) / 3_600_000 : 999999;
+    const inactiveDays = post.author.lastLoginAt
+      ? Math.max(0, (now - new Date(post.author.lastLoginAt).getTime()) / 86_400_000)
+      : 365;
+    return {
+      id: post.id,
+      authorId: post.author.id,
+      ageHours,
+      ageDays: ageHours / 24,
+      reactionCount: post.reactionCount,
+      reactions: post.reactions,
+      commentCount: post.commentCount,
+      viewCount: post.viewCount ?? 0,
+      followsAuthor: Boolean(post.author.viewerFollows),
+      kind: post.kind,
+      mediaKind: post.mediaKind,
+      hasMedia: Boolean(post.mediaUrl),
+      title: post.title,
+      body: post.body,
+      viewerGenres,
+      postGenres: post.author.genres ?? [],
+      preferredKinds: [],
+      profileCompleteness: post.author.profileCompleteness ?? 0,
+      verified: post.author.verified,
+      followers: post.author.followers ?? 0,
+      sameLocation,
+      viewerScope: "global",
+      eventHours,
+      mutualFollows: post.author.mutualFollows ?? 0,
+      duplicateSimilarity: 0,
+      reports: post.author.openReports ?? 0,
+      accountAgeDays: post.author.accountAgeDays ?? 365,
+      creatorInactiveDays: inactiveDays,
+      viewerAlreadySaw: post.viewerAlreadySaw,
+      viewerSavedKind: post.viewerSaved,
+      openToWork: Boolean(post.author.openToWork),
+      creatorSkills: post.author.genres ?? [],
+      opportunitySkills: tags,
+      unreadMessages: 0,
+      lastMessageAgeHours: 720,
+      notificationKind: "",
+      notificationAgeHours: 0,
+      failedAttemptsInWindow: 0,
+      actionsPerMinute: 0,
+      explorationRatio: 0.35,
+    };
+  });
+
+  try {
+    const scoreRows = await getDb().execute(sql`
+      WITH candidates AS (
+        SELECT value,
+          (row_number() OVER (PARTITION BY value ->> 'authorId' ORDER BY value ->> 'ageHours' ASC) - 1)::int AS author_repeats
+        FROM jsonb_array_elements(${JSON.stringify(features)}::jsonb) AS entries(value)
+      )
+      SELECT
+        value ->> 'id' AS post_id,
+        social_feed_rank(value || jsonb_build_object('postsByAuthorInFeed', author_repeats)) AS score
+      FROM candidates
+      ORDER BY score DESC, value ->> 'ageHours' ASC
+    `) as unknown as Array<{ post_id: string; score: number | string }>;
+    const order = new Map(scoreRows.map((row, index) => [row.post_id, index]));
+    if (order.size === candidates.length) {
+      return [...candidates]
+        .sort((a, b) => (order.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.id) ?? Number.MAX_SAFE_INTEGER))
+        .slice(0, PAGE_SIZE);
+    }
+  } catch (error) {
+    console.error("Ranking SQL indisponível; usado motor TypeScript de reserva.", error);
+  }
+
+  return rankFeedCandidates(candidates, now, {
+    genres: viewerGenres,
+    location: viewerLocation,
     scope: "global",
   }).slice(0, PAGE_SIZE);
 }
