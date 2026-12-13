@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { notificationPreferences, notifications, users } from "@/db/schema";
 import type { NotificationKind } from "@/lib/constants";
