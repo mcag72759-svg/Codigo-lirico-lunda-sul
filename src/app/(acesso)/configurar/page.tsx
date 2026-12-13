@@ -8,7 +8,7 @@ import { staff } from "@/db/schema";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Configuração inicial" };
 
-// Cria a primeira conta proprietária. Só funciona uma vez e exige o SETUP_TOKEN do ambiente.
+// Cria a primeira conta proprietária. Só funciona uma vez e só é acessível pela rota privada.
 export default async function ConfigurarPage() {
   const [owner] = await getDb()
     .select({ userId: staff.userId })
@@ -29,12 +29,8 @@ export default async function ConfigurarPage() {
   return (
     <section className="card stack">
       <h1>Configuração inicial</h1>
-      <p className="muted small">Cria a conta proprietária da plataforma. Esta etapa só pode ser feita uma vez.</p>
+      <p className="muted small">Cria a conta proprietária da plataforma. Esta etapa só pode ser feita uma vez e só abre através da ligação privada do administrador.</p>
       <ActionForm action={createOwnerAction} submitLabel="Criar proprietário" pendingLabel="A criar…">
-        <label className="field">
-          <span>Token de configuração</span>
-          <input name="token" type="password" autoComplete="off" required />
-        </label>
         <label className="field">
           <span>Nome</span>
           <input name="displayName" required maxLength={80} />
