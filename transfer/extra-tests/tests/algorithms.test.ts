@@ -29,7 +29,7 @@ describe("motor dos 30 algoritmos sociais", () => {
     const old = { ...fresh, createdAt: new Date("2026-12-01T12:00:00.000Z") };
     expect(scoreCoracaoDePrata(fresh)).toBeGreaterThan(scoreCoracaoDePrata(old));
     expect(scoreEco(fresh)).toBeGreaterThan(0);
-    expect(scorePulso({ adoro: 2, apoio: 1 })).toBeGreaterThan(scorePulso({ raiva: 3 }));
+    expect(scorePulso({ adoro: 2, apoio: 1 })).toBeGreaterThan(scorePulso({ triste: 3 }));
     expect(scoreMare(0)).toBeGreaterThan(scoreMare(48));
   });
   it("Trilho e Ponte aumentam com ligações mútuas", () => {
