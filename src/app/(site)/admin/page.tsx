@@ -6,6 +6,7 @@ import { can, getStaffMember, requireUser } from "@/lib/auth/guards";
 import type { StaffPermission } from "@/lib/constants";
 import { formatCount } from "@/lib/format";
 import { getAdminOverview } from "@/lib/queries/admin";
+import { env } from "@/lib/env";
 
 type Section = { id: string; label: string; permission: StaffPermission | null };
 
@@ -27,6 +28,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (!member) redirect("/");
 
   const params = await searchParams;
+  const adminPath = env.adminPrivatePath() ?? "/admin";
   const visible = SECTIONS.filter((section) => section.permission === null || can(member, section.permission));
   const current = visible.find((section) => section.id === params.seccao) ?? visible[0];
 
@@ -36,7 +38,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
       <nav className="tabs" aria-label="Secções de administração">
         {visible.map((section) => (
-          <Link key={section.id} href={`/admin?seccao=${section.id}`} className={`tab${section.id === current.id ? " active" : ""}`}>
+          <Link key={section.id} href={adminPath + "?seccao=" + section.id} className={`tab${section.id === current.id ? " active" : ""}`}>
             {section.label}
           </Link>
         ))}
