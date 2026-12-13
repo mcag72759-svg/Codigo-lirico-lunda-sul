@@ -1,15 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export function BrowserNotificationPermission() {
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
 
-  useEffect(() => {
-    setPermission("Notification" in window ? Notification.permission : "unsupported");
-  }, []);
-
-  async function enable() {
+    async function enable() {
     if (!("Notification" in window)) {
       setPermission("unsupported");
       return;
