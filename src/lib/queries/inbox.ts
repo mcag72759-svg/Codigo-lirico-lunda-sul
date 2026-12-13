@@ -2,7 +2,7 @@ import "server-only";
 import { and, count, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { cache } from "react";
 import { getDb } from "@/db/client";
-import { conversationMembers, conversations, messages, notifications, users } from "@/db/schema";
+import { conversationMembers, conversations, messages, notificationPreferences, notifications, users } from "@/db/schema";
 import { scoreConversa, scoreMensageiro } from "@/lib/algorithms/engine";
 
 export const getUnreadNotificationCount = cache(async (userId: string): Promise<number> => {
@@ -131,4 +131,17 @@ export async function getMessages(conversationId: string) {
     .orderBy(desc(messages.createdAt))
     .limit(100);
   return rows.reverse();
+}
+
+export async function getNotificationPreferences(userId: string) {
+  const [row] = await getDb()
+    .select({
+      inAppEnabled: notificationPreferences.inAppEnabled,
+      soundEnabled: notificationPreferences.soundEnabled,
+      smsEnabled: notificationPreferences.smsEnabled,
+    })
+    .from(notificationPreferences)
+    .where(eq(notificationPreferences.userId, userId))
+    .limit(1);
+  return row ?? { inAppEnabled: true, soundEnabled: false, smsEnabled: false };
 }
