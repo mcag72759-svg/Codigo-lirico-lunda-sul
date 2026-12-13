@@ -66,6 +66,11 @@ As preferências de género e o estado de seguir/guardar são usados apenas quan
 
 ## Estado da implementação na base de dados
 
-Implementados directamente no PostgreSQL: **10/10** — Eco (`trending_posts`), Trilho (`trilho_sugestoes`), Guardião (trigger `reports_guardiao`), Relógio (`relogio_limpar`), Farol (`farol_pesquisar`), Pulso (`pulso_pontuacao`), Afinidade (`afinidade_pontuacao`), Descoberta (`descoberta_pontuacao`), Vitrine (`vitrine_pontuacao`) e Radar (`radar_hashtags`). As seis funções acrescentadas pela migração `drizzle/0004_algoritmos_sql.sql` têm cobertura de integração PostgreSQL em `tests/integration/postgres.test.ts`.
+Implementados directamente no PostgreSQL: **30/30** — Eco (`trending_posts`), Trilho (`trilho_sugestoes`), Guardião (trigger `reports_guardiao`), Relógio (`relogio_limpar`), Farol (`farol_pesquisar`), Pulso (`pulso_pontuacao`), Afinidade (`afinidade_pontuacao`), Descoberta (`descoberta_pontuacao`), Vitrine (`vitrine_pontuacao`) e Radar (`radar_hashtags`). As seis funções acrescentadas pela migração `drizzle/0004_algoritmos_sql.sql` têm cobertura de integração PostgreSQL em `tests/integration/postgres.test.ts`.
 
 As seis funções adicionais preservam a mesma finalidade das respectivas funções TypeScript. Farol respeita bloqueios nos dois sentidos; Pulso pondera as seis reacções permitidas; Afinidade usa apenas géneros declarados; Descoberta reduz a pontuação de publicações já vistas; Vitrine considera sete campos públicos de perfil e o estado de verificação; Radar exige pelo menos duas publicações públicas com a mesma hashtag. As funções são cobertas por teste PostgreSQL de integração.
+
+
+## Catálogo SQL configurável (migração 0005)
+
+A migração `drizzle/0005_algoritmos_sociais_30.sql` cria `social_algorithm_catalog` com 30 entradas activas, categoria, descrição, peso configurável e configuração JSON. A função `social_algorithm_score(slug, features)` calcula cada algoritmo no PostgreSQL e `social_feed_rank(features)` agrega os pesos de ranking/descoberta. O ranking real de Início chama `social_feed_rank` com sinais disponíveis da publicação, relações, preferências e actualidade; se o SQL ficar temporariamente indisponível, o motor TypeScript mantém um caminho de reserva. A cobertura de integração verifica 30 entradas, 30 pontuações numéricas e uma pontuação combinada.
