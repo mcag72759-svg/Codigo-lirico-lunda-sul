@@ -46,13 +46,11 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("button", { name: "Criar proprietário" }).click();
   await expect(page.getByRole("heading", { name: "Administração" })).toBeVisible();
 
-  // The admin link must not appear in the public/global menu.
-  await page.getByRole("button", { name: "Abrir menu" }).click();
-  await expect(page.getByRole("link", { name: "Administração" })).toHaveCount(0);
-  await page.getByRole("dialog", { name: "Menu principal" }).getByRole("button", { name: "Fechar menu" }).click();
+  // The administrative layout is separate from the artist navigation and offers its own logout.
+  await expect(page.locator(".app-header")).toHaveCount(0);
+  await expect(page.locator(".bottom-nav")).toHaveCount(0);
 
   // Logout owner; register a normal artist account.
-  await page.getByRole("button", { name: "Abrir menu" }).click();
   await page.getByRole("button", { name: "Terminar sessão" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.goto("/criar-conta");
