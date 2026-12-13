@@ -111,7 +111,7 @@ describe("algoritmos SQL", () => {
       expect(blockedFarol).toHaveLength(0);
       expect(secondPostId).not.toBe(postId);
     } finally {
-      await sql`DELETE FROM users WHERE id = ANY(${sql.array(ids, 'uuid')})`;
+      for (const id of ids) await sql`DELETE FROM users WHERE id = ${id}::uuid`;
     }
   });
 });
