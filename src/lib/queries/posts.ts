@@ -216,24 +216,33 @@ async function selectPosts(options: {
   }));
 }
 
+function isMissingSocialTable(error: unknown): boolean {
+  return typeof error === "object" && error !== null &&
+    "code" in error && (error as { code?: string }).code === "42P01";
+}
+
 async function attachRepostStats(items: PostItem[], viewerId: string | null): Promise<PostItem[]> {
   if (items.length === 0) return items;
   try {
-    const rows = await getDb().execute(sql`
-      select post_id as "postId",
-        count(*)::int as total,
-        coalesce(bool_or(user_id = ${viewerId}), false) as "viewerReposted"
-      from post_reposts
-      where post_id = any(${items.map((item) => item.id)}::uuid[])
-      group by post_id
-    `) as unknown as Array<{ postId: string; total: number; viewerReposted: boolean }>;
+    const rows = await getDb()
+      .select({
+        postId: postReposts.postId,
+        total: sql<number>`count(*)::int`,
+        viewerReposted: viewerId
+          ? sql<boolean>`coalesce(bool_or(${postReposts.userId} = ${viewerId}), false)`
+          : sql<boolean>`false`,
+      })
+      .from(postReposts)
+      .where(inArray(postReposts.postId, items.map((item) => item.id)))
+      .groupBy(postReposts.postId);
     const byPost = new Map(rows.map((row) => [row.postId, row]));
     return items.map((item) => {
       const stats = byPost.get(item.id);
       return { ...item, repostCount: Number(stats?.total ?? 0), viewerReposted: Boolean(stats?.viewerReposted) };
     });
-  } catch {
-    // A versão anterior do esquema continua a servir o feed até a migração aditiva ser aplicada.
+  } catch (error) {
+    // Compatibilidade temporária apenas com bases anteriores à migração aditiva.
+    if (!isMissingSocialTable(error)) throw error;
     return items;
   }
 }
@@ -252,7 +261,8 @@ export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
       limit: PAGE_SIZE * 4,
       offset: page * PAGE_SIZE,
     });
-  } catch {
+  } catch (error) {
+    if (!isMissingSocialTable(error)) throw error;
     candidates = await selectPosts({
       viewerId,
       where: baseWhere,
