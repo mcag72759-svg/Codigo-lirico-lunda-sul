@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { stories, storyViews, users } from "@/db/schema";
+import { stories, users } from "@/db/schema";
 
 export type StoryItem = {
   id: string;
