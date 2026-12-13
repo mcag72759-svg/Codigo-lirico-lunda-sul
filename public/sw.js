@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "clls-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v2";
+const CACHE_NAME = CACHE_PREFIX + "v3";
 const PRECACHE_URLS = ["/offline", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -25,7 +25,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   // Never cache APIs, sessions, private administration or authenticated navigation.
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/owner-console/") ||
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/administracao/") ||
       url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return;
 
   if (request.mode === "navigate") {
