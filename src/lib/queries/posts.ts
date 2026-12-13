@@ -43,6 +43,8 @@ export type PostItem = {
   viewerReaction: ReactionKind | null;
   viewerSaved: boolean;
   viewerAlreadySaw: boolean;
+  repostCount: number;
+  viewerReposted: boolean;
 };
 
 export type CommentItem = {
@@ -95,6 +97,7 @@ async function selectPosts(options: {
   order: SQL[];
   limit?: number;
   offset?: number;
+  excludeFeedback?: boolean;
 }): Promise<PostItem[]> {
   const db = getDb();
   const viewerId = options.viewerId;
@@ -143,10 +146,22 @@ async function selectPosts(options: {
       viewerSaved: viewerId
         ? sql<boolean>`exists (select 1 from bookmarks b where b.post_id = ${posts.id} and b.user_id = ${viewerId})`
         : sql<boolean>`false`,
+      repostCount: sql<number>`(select count(*)::int from post_reposts r where r.post_id = ${posts.id})`,
+      viewerReposted: viewerId
+        ? sql<boolean>`exists (select 1 from post_reposts r where r.post_id = ${posts.id} and r.user_id = ${viewerId})`
+        : sql<boolean>`false`,
     })
     .from(posts)
     .innerJoin(users, eq(users.id, posts.authorId))
-    .where(and(eq(posts.status, "publicado"), eq(users.status, "ativo"), notBlockedBy(viewerId), options.where))
+    .where(and(
+      eq(posts.status, "publicado"),
+      eq(users.status, "ativo"),
+      notBlockedBy(viewerId),
+      options.excludeFeedback && viewerId
+        ? sql`not exists (select 1 from feed_feedback ff where ff.user_id = ${viewerId} and ff.post_id = ${posts.id})`
+        : undefined,
+      options.where,
+    ))
     .orderBy(...options.order)
     .limit(options.limit ?? PAGE_SIZE)
     .offset(options.offset ?? 0);
@@ -204,6 +219,8 @@ async function selectPosts(options: {
     viewerReaction: (row.viewerReaction as ReactionKind | null) ?? null,
     viewerSaved: Boolean(row.viewerSaved),
     viewerAlreadySaw: Boolean(row.viewerAlreadySaw),
+    repostCount: row.repostCount,
+    viewerReposted: Boolean(row.viewerReposted),
   }));
 }
 
@@ -212,6 +229,7 @@ export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
   const candidates = await selectPosts({
     viewerId,
     where: sql`${posts.createdAt} > now() - interval '30 days'`,
+    excludeFeedback: true,
     order: [sql`${feedScore(viewerId)} desc`, desc(posts.createdAt)],
     limit: PAGE_SIZE * 4,
     offset: page * PAGE_SIZE,
@@ -304,10 +322,21 @@ export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
   }).slice(0, PAGE_SIZE);
 }
 
-export async function getVideos(viewerId: string | null, page = 0): Promise<PostItem[]> {
+export async function getVideos(
+  viewerId: string | null,
+  page = 0,
+  followingOnly = false,
+): Promise<PostItem[]> {
+  if (followingOnly && !viewerId) return [];
   const candidates = await selectPosts({
     viewerId,
-    where: or(eq(posts.kind, "video"), eq(posts.mediaKind, "video")),
+    excludeFeedback: true,
+    where: and(
+      or(eq(posts.kind, "video"), eq(posts.mediaKind, "video")),
+      followingOnly && viewerId
+        ? sql`exists (select 1 from follows f where f.follower_id = ${viewerId} and f.followed_id = ${posts.authorId})`
+        : undefined,
+    ),
     order: [sql`${feedScore(viewerId)} desc`, desc(posts.createdAt)],
     limit: 40,
     offset: page * 10,
