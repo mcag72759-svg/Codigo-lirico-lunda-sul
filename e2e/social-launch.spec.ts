@@ -124,6 +124,46 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Tipo de conta").selectOption("visitante");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
+
+  // Send a real direct message from the visitor account to the registered artist.
+  const firstMessage = "Mensagem E2E do visitante " + stamp;
+  const replyMessage = "Resposta E2E do artista " + stamp;
+  await page.goto("/mensagens");
+  await page.getByText("Nova conversa", { exact: true }).click();
+  await page.getByLabel("Nome de utilizador da pessoa").fill(artistUsername);
+  await page.getByLabel("Tipo").selectOption("direta");
+  await page.getByRole("button", { name: "Abrir conversa" }).click();
+  await expect(page.getByRole("heading", { name: "Artista E2E " + stamp })).toBeVisible();
+  await page.getByRole("textbox", { name: "Mensagem" }).fill(firstMessage);
+  await page.getByRole("button", { name: "Enviar" }).click();
+  await expect(page.getByText("Enviada.", { exact: true })).toBeVisible();
+  await expect(page.getByText(firstMessage, { exact: true })).toBeVisible();
+
+  // The recipient signs in, reads the persisted message and sends a reply.
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page.getByRole("button", { name: "Terminar sessão" }).click();
+  await expect(page).toHaveURL(/\\/entrar/);
+  await page.getByLabel("Telemóvel ou e-mail").fill(artistEmail);
+  await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
+  await page.goto("/mensagens");
+  await page.getByRole("link", { name: new RegExp("Visitante E2E " + stamp) }).click();
+  await expect(page.getByText(firstMessage, { exact: true })).toBeVisible();
+  await page.getByRole("textbox", { name: "Mensagem" }).fill(replyMessage);
+  await page.getByRole("button", { name: "Enviar" }).click();
+  await expect(page.getByText("Enviada.", { exact: true })).toBeVisible();
+  await expect(page.getByText(replyMessage, { exact: true })).toBeVisible();
+
+  // Return to the viewer account for the existing report-flow test.
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page.getByRole("button", { name: "Terminar sessão" }).click();
+  await expect(page).toHaveURL(/\\/entrar/);
+  await page.getByLabel("Telemóvel ou e-mail").fill(viewerEmail);
+  await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
+
   await page.goto(detailPath.value);
   await page.getByRole("button", { name: "Mais opções" }).click();
   await page.getByRole("menuitem", { name: "Denunciar" }).click();
