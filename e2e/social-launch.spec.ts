@@ -137,6 +137,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("textbox", { name: "Mensagem" }).fill(firstMessage);
   await page.getByRole("button", { name: "Enviar" }).click();
   await expect(page.getByText("Enviada.", { exact: true })).toBeVisible();
+  // Server Actions update the persisted thread; reload to assert database persistence.
+  await page.reload();
   await expect(page.getByText(firstMessage, { exact: true })).toBeVisible();
 
   // The recipient signs in, reads the persisted message and sends a reply.
@@ -153,6 +155,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("textbox", { name: "Mensagem" }).fill(replyMessage);
   await page.getByRole("button", { name: "Enviar" }).click();
   await expect(page.getByText("Enviada.", { exact: true })).toBeVisible();
+  await page.reload();
   await expect(page.getByText(replyMessage, { exact: true })).toBeVisible();
 
   // Return to the viewer account for the existing report-flow test.
