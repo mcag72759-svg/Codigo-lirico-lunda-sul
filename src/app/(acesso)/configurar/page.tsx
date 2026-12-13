@@ -1,4 +1,6 @@
+import { createHmac } from "node:crypto";
 import Link from "next/link";
+import { env } from "@/lib/env";
 import { eq } from "drizzle-orm";
 import { createOwnerAction } from "@/app/actions/setup";
 import { ActionForm } from "@/components/action-form";
@@ -16,6 +18,12 @@ export default async function ConfigurarPage() {
     .where(eq(staff.role, "proprietario"))
     .limit(1);
 
+  const privatePath = env.adminPrivatePath();
+  const setupSecret = env.setupToken();
+  const privateGate = privatePath && setupSecret && setupSecret.length >= 32
+    ? createHmac("sha256", setupSecret).update("codigo-lirico:private-admin:" + privatePath).digest("hex")
+    : "";
+
   if (owner) {
     return (
       <section className="card stack">
@@ -31,6 +39,7 @@ export default async function ConfigurarPage() {
       <h1>Configuração inicial</h1>
       <p className="muted small">Cria a conta proprietária da plataforma. Esta etapa só pode ser feita uma vez e só abre através da ligação privada do administrador.</p>
       <ActionForm action={createOwnerAction} submitLabel="Criar proprietário" pendingLabel="A criar…">
+        <input type="hidden" name="privateGate" value={privateGate} />
         <label className="field">
           <span>Nome</span>
           <input name="displayName" required maxLength={80} />
