@@ -25,9 +25,10 @@ export default async function ReelsPage({
       <AppHeader user={user} unreadNotifications={nav.unreadNotifications} />
       <main className="reels-page">
         <header className="reels-heading">
-          <div>
-            <p className="eyebrow">Vídeo curto · Comunidade criativa</p>
+          <div className="reels-heading-copy">
+            <p className="eyebrow">Vídeos curtos · Comunidade criativa</p>
             <h1>Reels do Código Lírico</h1>
+            <p className="muted small">Música, bastidores, poesia e descobertas da comunidade.</p>
           </div>
           <Link href="/#publicar" className="btn primary small">Publicar vídeo</Link>
         </header>

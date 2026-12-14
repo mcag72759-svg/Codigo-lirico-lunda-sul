@@ -96,16 +96,26 @@ export function ReelsFeed({ posts, user }: { posts: PostItem[]; user: Viewer }) 
           </button>
 
           <div className="reel-copy">
-            <Link href={`/perfil/${post.author.username}`} className="reel-author">
-              <Avatar src={post.author.avatarUrl} name={post.author.displayName} size={38} />
-              <span>{post.author.displayName}{post.author.verified ? " ✓" : ""}</span>
-            </Link>
-            {user && user.id !== post.author.id && (
-              <ReelFollowButton userId={post.author.id} following={Boolean(post.author.viewerFollows)} />
-            )}
+            <div className="reel-author-row">
+              <Link href={`/perfil/${post.author.username}`} className="reel-author">
+                <Avatar src={post.author.avatarUrl} name={post.author.displayName} size={42} />
+                <span className="reel-author-info">
+                  <strong>
+                    {post.author.displayName}
+                    {post.author.verified && <span className="reel-verified" aria-label="Conta verificada">✔</span>}
+                  </strong>
+                  <small>@{post.author.username}</small>
+                </span>
+              </Link>
+              {user && user.id !== post.author.id && (
+                <ReelFollowButton userId={post.author.id} following={Boolean(post.author.viewerFollows)} />
+              )}
+            </div>
             {post.title && <h2>{post.title}</h2>}
             {post.body && <p>{post.body}</p>}
-            <span className="reel-meta">{timeAgo(post.createdAt)} · {formatCount(post.viewCount ?? 0)} visualizações</span>
+            <span className="reel-meta">
+              {timeAgo(post.createdAt)} <span aria-hidden="true">·</span> {formatCount(post.viewCount ?? 0)} visualizações
+            </span>
           </div>
 
           <aside className="reel-actions" aria-label="Interacções com o vídeo">

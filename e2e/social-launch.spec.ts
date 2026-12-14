@@ -100,6 +100,46 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   const postCard = page.locator("article.post").filter({ hasText: postBody });
   await expect(postCard).toBeVisible();
 
+  // Touch interaction: a short tap likes immediately without opening the picker.
+  const reactionTrigger = postCard.locator(".reaction-trigger");
+  await reactionTrigger.evaluate(async (element) => {
+    const target = element as HTMLButtonElement;
+    const rect = target.getBoundingClientRect();
+    const point = { pointerId: 81, pointerType: "touch", isPrimary: true, button: 0, buttons: 1, clientX: rect.x + 12, clientY: rect.y + 12 };
+    target.dispatchEvent(new PointerEvent("pointerdown", { ...point, bubbles: true }));
+    await new Promise((resolve) => window.setTimeout(resolve, 140));
+    target.dispatchEvent(new PointerEvent("pointerup", { ...point, buttons: 0, bubbles: true }));
+    target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  });
+  await expect(reactionTrigger).toContainText("Gostei");
+  await expect(page.getByRole("menuitem", { name: "Adoro", exact: true })).toHaveCount(0);
+
+  // A brief 340ms hold opens the picker; release must not also toggle the default reaction.
+  await reactionTrigger.evaluate(async (element) => {
+    const target = element as HTMLButtonElement;
+    const rect = target.getBoundingClientRect();
+    const point = { pointerId: 82, pointerType: "touch", isPrimary: true, button: 0, buttons: 1, clientX: rect.x + 12, clientY: rect.y + 12 };
+    target.dispatchEvent(new PointerEvent("pointerdown", { ...point, bubbles: true }));
+    await new Promise((resolve) => window.setTimeout(resolve, 390));
+    target.dispatchEvent(new PointerEvent("pointerup", { ...point, buttons: 0, bubbles: true }));
+    target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  });
+  await expect(page.getByRole("menuitem", { name: "Adoro", exact: true })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Adoro", exact: true }).click();
+  await expect(reactionTrigger).toContainText("Adoro");
+
+  // Moving the finger cancels the long press so scrolling never opens the picker accidentally.
+  await reactionTrigger.evaluate(async (element) => {
+    const target = element as HTMLButtonElement;
+    const rect = target.getBoundingClientRect();
+    const point = { pointerId: 83, pointerType: "touch", isPrimary: true, button: 0, buttons: 1, clientX: rect.x + 12, clientY: rect.y + 12 };
+    target.dispatchEvent(new PointerEvent("pointerdown", { ...point, bubbles: true }));
+    target.dispatchEvent(new PointerEvent("pointermove", { ...point, clientX: rect.x + 35, bubbles: true }));
+    await new Promise((resolve) => window.setTimeout(resolve, 390));
+    target.dispatchEvent(new PointerEvent("pointercancel", { ...point, buttons: 0, bubbles: true }));
+  });
+  await expect(page.getByRole("menuitem", { name: "Apoio", exact: true })).toHaveCount(0);
+
   // Mobile navigation hides while scrolling down and returns when scrolling stops.
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect(page.locator(".scroll-chrome")).toHaveClass(/is-hidden/);
@@ -109,6 +149,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   // All six reaction types use the same component and persisted reaction row.
   for (const reaction of ["Gostei", "Adoro", "Apoio", "Haha", "Uau", "Triste"]) {
     const current = postCard.getByRole("button").filter({ hasText: /Gostar|Gostei|Adoro|Apoio|Haha|Uau|Triste/ }).first();
+    await page.mouse.move(0, 0);
     await page.mouse.move(0, 0);
     await current.hover();
     const reactionOption = page.getByRole("menuitem", { name: reaction, exact: true });
