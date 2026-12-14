@@ -348,7 +348,7 @@ export function rankSearchCandidates<T extends PostItem>(items: T[], query: stri
   });
 }
 
-export const ALGORITHM_MANIFEST: ReadonlyArray<{ id: number; name: AlgorithmName; purpose: string; mode: "ranking" | "safety" | "maintenance" | "discovery" }> = [
+export const ALGORITHM_MANIFEST: ReadonlyArray<{ id: number; name: string; purpose: string; mode: "ranking" | "safety" | "maintenance" | "discovery"; slug?: string; weight?: number }> = [
   { id: 1, name: "CoracaoDePrata", purpose: "Classifica o feed por relevância social e actualidade.", mode: "ranking" },
   { id: 2, name: "Eco", purpose: "Calcula tendências recentes por interacções e visualizações.", mode: "ranking" },
   { id: 3, name: "Trilho", purpose: "Sugere pessoas com ligações sociais em comum.", mode: "discovery" },
@@ -379,4 +379,12 @@ export const ALGORITHM_MANIFEST: ReadonlyArray<{ id: number; name: AlgorithmName
   { id: 28, name: "NovosTalentos", purpose: "Reserva exposição inicial a novos criadores.", mode: "discovery" },
   { id: 29, name: "Alcance", purpose: "Distribui conteúdo de acordo com o âmbito escolhido.", mode: "discovery" },
   { id: 30, name: "Ciclo", purpose: "Equilibra exploração e familiaridade no feed.", mode: "ranking" },
+  ...AI100_MANIFEST.map((algorithm) => ({
+    id: algorithm.id,
+    name: algorithm.name,
+    purpose: algorithm.purpose,
+    mode: algorithm.mode,
+    slug: algorithm.slug,
+    weight: algorithm.weight,
+  })),
 ];
