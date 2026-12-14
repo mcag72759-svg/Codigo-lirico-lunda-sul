@@ -144,9 +144,13 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   });
   await expect(page.getByRole("menuitem", { name: "Apoio", exact: true })).toHaveCount(0);
 
-  // Mobile navigation hides while scrolling down and returns when scrolling stops.
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await expect(page.locator(".scroll-chrome")).toHaveClass(/is-hidden/);
+  // Use a real wheel gesture and confirm scroll position before testing auto-hide.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(80);
+  await page.mouse.move(190, 420);
+  await page.mouse.wheel(0, 600);
+  await page.waitForFunction(() => window.scrollY > 88);
+  await page.waitForFunction(() => document.querySelector(".scroll-chrome")?.classList.contains("is-hidden"));
   await expect(page.locator(".app-header")).toHaveCSS("transform", /matrix/);
   await expect(page.locator(".scroll-chrome")).not.toHaveClass(/is-hidden/, { timeout: 2_000 });
 
