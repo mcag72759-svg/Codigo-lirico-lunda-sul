@@ -283,7 +283,8 @@ export function scoreFeedCandidate(input: AlgorithmPostInput): number {
     + boostNovosTalentos(input.accountAgeDays, input.followers)
     + scoreAlcance(input.sameLocation, input.viewerScope)
     + scoreCiclo(input)
-    - penaltyEquilibrio(input.postsByAuthorInFeed);
+    - penaltyEquilibrio(input.postsByAuthorInFeed)
+    + scoreAI100Aggregate(input);
 }
 
 export type FeedViewerContext = { genres?: string[]; location?: string | null; scope?: AlgorithmPostInput["viewerScope"] };
