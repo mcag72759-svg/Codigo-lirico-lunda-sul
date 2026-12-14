@@ -435,7 +435,7 @@ END;
 $$;
 --> statement-breakpoint
 CREATE OR REPLACE FUNCTION social_feed_rank(p_features jsonb)
-RETURNS numeric LANGUAGE sql STABLE AS $
+RETURNS numeric LANGUAGE sql STABLE AS $fn$
   WITH ai_signals AS MATERIALIZED (
     SELECT social_ai_100_signals(p_features) AS signals
   )
@@ -451,4 +451,4 @@ RETURNS numeric LANGUAGE sql STABLE AS $
   CROSS JOIN ai_signals s
   WHERE c.enabled = true
     AND c.category IN ('ranking', 'discovery');
-$;
+$fn$;
