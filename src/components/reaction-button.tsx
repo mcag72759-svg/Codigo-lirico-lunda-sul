@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useId, useOptimistic, useRef, useState, useTransition, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useRouter } from "next/navigation";
 import { reactAction } from "@/app/actions/posts";
 import { REACTION_EMOJI, REACTION_KINDS, REACTION_LABELS, type ReactionKind } from "@/lib/constants";
@@ -21,14 +21,10 @@ export function ReactionButton({ postId, viewerReaction }: Props) {
   const suppressClick = useRef(false);
   const suppressResetTimer = useRef<number | undefined>(undefined);
   const focusFirstMenuItem = useRef(false);
-  const [current, setCurrent] = useState<ReactionKind | null>(viewerReaction);
+  const [current, setCurrent] = useOptimistic<ReactionKind | null>(viewerReaction);
   const [open, setOpen] = useState(false);
   const [pulse, setPulse] = useState<ReactionKind | null>(null);
   const [pending, startTransition] = useTransition();
-
-  useEffect(() => {
-    setCurrent(viewerReaction);
-  }, [viewerReaction]);
 
   useEffect(() => {
     if (!open) return;
@@ -119,18 +115,17 @@ export function ReactionButton({ postId, viewerReaction }: Props) {
   }
 
   function send(kind: ReactionKind) {
-    const previous = current;
-    const next = previous === kind ? null : kind;
-    setCurrent(next);
+    const next = current === kind ? null : kind;
     setOpen(false);
     setPulse(kind);
 
     startTransition(async () => {
+      setCurrent(next);
       try {
         await reactAction(postId, kind);
         router.refresh();
       } catch {
-        setCurrent(previous);
+        // useOptimistic reverts to the server value when the transition fails.
       }
     });
   }

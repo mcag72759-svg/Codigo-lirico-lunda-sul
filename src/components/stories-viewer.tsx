@@ -29,9 +29,11 @@ export function StoriesViewer({ stories, currentUserId, currentUserName, current
   const ownGroupIndex = groups.findIndex((item) => item.author.id === currentUserId);
   const ownGroup = ownGroupIndex >= 0 ? groups[ownGroupIndex] : null;
 
+  const storyId = story?.id;
+
   useEffect(() => {
-    if (story) void markStoryViewedAction(story.id).catch(() => undefined);
-  }, [story?.id]);
+    if (storyId) void markStoryViewedAction(storyId).catch(() => undefined);
+  }, [storyId]);
 
   function removeOwnStory() {
     if (!story || story.author.id !== currentUserId || pending) return;
