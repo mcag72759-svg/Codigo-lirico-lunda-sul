@@ -216,5 +216,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   expect(manifestResponse.status()).toBe(200);
   const manifest = await manifestResponse.json();
   expect(manifest.display).toBe("standalone");
+  const workerResponse = await request.get("/sw.js");
+  expect(workerResponse.status()).toBe(200);
+  expect(await workerResponse.text()).toContain("clls-shell-v3");
   await expect.poll(async () => page.evaluate(async () => Boolean(await navigator.serviceWorker.getRegistration("/")))).toBe(true);
 });
