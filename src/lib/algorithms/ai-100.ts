@@ -328,7 +328,6 @@ const DEFINITIONS: readonly AlgorithmDefinition[] = [
   { slug: "video_primeiro", name: "Vídeo primeiro", purpose: "Equilibra formato vídeo e actualidade.", mode: "discovery", score: (s) => s.videoFirst },
   { slug: "imagem_primeiro", name: "Imagem primeiro", purpose: "Combina imagem com uma descrição mínima.", mode: "discovery", score: (s) => s.imageFirst },
   { slug: "formato_misto", name: "Formato misto", purpose: "Valoriza publicação que junta texto e media.", mode: "ranking", score: (s) => s.mixedMedia },
-  { slug: "categoria_artista", name: "Categoria artista", purpose: "Reconhece perfis de música e criação.", mode: "discovery", score: (s) => s.artistCategory },
   { slug: "formato_preferido", name: "Formato preferido", purpose: "Respeita os formatos escolhidos pela pessoa.", mode: "discovery", score: (s) => s.formatMatch },
   { slug: "musica_evento", name: "Música e evento", purpose: "Relaciona anúncios musicais com eventos e lançamentos.", mode: "discovery", score: (s) => s.musicEvent },
   { slug: "tipo_oportunidade", name: "Tipo oportunidade", purpose: "Reconhece ofertas e parcerias relevantes.", mode: "discovery", score: (s) => s.opportunityKind },
