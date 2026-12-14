@@ -300,8 +300,15 @@ export function rankFeedCandidates<T extends PostItem>(items: T[], now = Date.no
       const item = remaining[index];
       const score = scoreFeedCandidate({
         createdAt: item.createdAt, now, reactions: item.reactions, reactionCount: item.reactionCount,
-        commentCount: item.commentCount, kind: item.kind, mediaKind: item.mediaKind, hasMedia: Boolean(item.mediaUrl),
-        title: item.title, body: item.body, postsByAuthorInFeed: authorCounts.get(item.author.id) ?? 0,
+        commentCount: item.commentCount, repostCount: item.repostCount, viewCount: item.viewCount ?? 0,
+        kind: item.kind, mediaKind: item.mediaKind, hasMedia: Boolean(item.mediaUrl), hasLink: Boolean(item.linkUrl),
+        title: item.title, hasTitle: Boolean(item.title?.trim()), body: item.body,
+        bodyLength: item.body.trim().length,
+        wordCount: (item.body.match(/[\\p{L}\\p{N}]+/gu) ?? []).length,
+        hashtagCount: [...item.body.matchAll(/#([\\p{L}\\p{N}_]+)/gu)].length,
+        accountType: item.author.accountType,
+        eventHours: item.eventAt ? (item.eventAt.getTime() - now) / 3_600_000 : 1_000_000,
+        postsByAuthorInFeed: authorCounts.get(item.author.id) ?? 0,
         viewerGenres: viewer.genres ?? [], postGenres: item.author.genres ?? [],
         sameLocation: Boolean(viewer.location && item.author.location && viewer.location.toLocaleLowerCase() === item.author.location.toLocaleLowerCase()),
         viewerScope: viewer.scope ?? "global", followers: item.author.followers ?? 0,
