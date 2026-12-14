@@ -11,6 +11,7 @@ type Props = {
   resetOnSuccess?: boolean;
   className?: string;
   buttonClassName?: string;
+  autoComplete?: string;
 };
 
 // Formulário ligado a uma Server Action que recebe (estado anterior, FormData).
@@ -22,6 +23,7 @@ export function ActionForm({
   resetOnSuccess = false,
   className = "stack",
   buttonClassName,
+  autoComplete,
 }: Props) {
   const [state, formAction] = useActionState(action, undefined);
   const formRef = useRef<HTMLFormElement>(null);
@@ -31,7 +33,7 @@ export function ActionForm({
   }, [state, resetOnSuccess]);
 
   return (
-    <form ref={formRef} action={formAction} className={className}>
+    <form ref={formRef} action={formAction} className={className} autoComplete={autoComplete}>
       {children}
       {state?.error && <p className="notice error" role="alert">{state.error}</p>}
       {state?.success && <p className="notice success" role="status">{state.success}</p>}
