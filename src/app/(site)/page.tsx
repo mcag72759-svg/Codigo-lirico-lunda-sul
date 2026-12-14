@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { Composer } from "@/components/composer";
+import { Icon } from "@/components/icons";
+import { PeopleList } from "@/components/people-list";
 import { PostCard } from "@/components/post-card";
 import { StoriesViewer } from "@/components/stories-viewer";
 import { getFeed, getFollowingFeed, getRecentFeed, getTrendingPosts } from "@/lib/queries/posts";
+import { getSuggestions } from "@/lib/queries/people";
 import { getStoriesForViewer, type StoryItem } from "@/lib/queries/stories";
 import { getViewer } from "@/lib/viewer";
 
@@ -13,6 +16,14 @@ const FEED_TABS: { id: FeedView; label: string }[] = [
   { id: "para-ti", label: "Para ti" },
   { id: "seguindo", label: "A seguir" },
   { id: "recentes", label: "Recentes" },
+];
+
+const RAIL_LINKS = [
+  { href: "/", label: "Início", icon: "home" as const },
+  { href: "/pessoas", label: "Artistas e criadores", icon: "users" as const },
+  { href: "/reels", label: "Vídeos e actuações", icon: "play" as const },
+  { href: "/mensagens", label: "Mensagens", icon: "message" as const },
+  { href: "/oportunidades", label: "Oportunidades", icon: "calendar" as const },
 ];
 
 export const dynamic = "force-dynamic";
@@ -31,84 +42,168 @@ export default async function HomePage({
     ? params.vista
     : "para-ti";
 
-  const [items, storyResult] = await Promise.all([
+  const [items, storyResult, suggestions] = await Promise.all([
     view === "seguindo" ? getFollowingFeed(user.id, page)
       : view === "recentes" ? getRecentFeed(user.id, page)
       : getFeed(user.id, page),
     getStoriesForViewer(user.id)
       .then((stories) => ({ stories, ready: true }))
       .catch(() => ({ stories: [] as StoryItem[], ready: false })),
+    getSuggestions(user.id, 4).catch(() => []),
   ]);
 
   const me = { id: user.id, canModerate };
 
   return (
-    <>
-      <section className="page-heading home-heading">
-        <div>
-          <h1>Início</h1>
-          <p className="muted small">A comunidade artística da Lunda Sul e de Angola.</p>
-        </div>
-        <Link href="/notificacoes" className="home-notifications-link">Notificações</Link>
-      </section>
-
-      <nav className="feed-tabs" aria-label="Separadores do Início">
-        {FEED_TABS.map((tab) => (
-          <Link
-            key={tab.id}
-            href={tab.id === "para-ti" ? "/" : "/?vista=" + tab.id}
-            className={"feed-tab" + (view === tab.id ? " active" : "")}
-            aria-current={view === tab.id ? "page" : undefined}
-          >
-            {tab.label}
+    <div className="home-workspace">
+      <aside className="home-left-rail" aria-label="Navegação da comunidade">
+        <nav className="card home-rail-card">
+          <p className="eyebrow">Comunidade</p>
+          {RAIL_LINKS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={"home-rail-link" + (item.href === "/" ? " active" : "")}
+              aria-current={item.href === "/" ? "page" : undefined}
+            >
+              <Icon name={item.icon} size={19} />
+              <span>{item.label}</span>
+            </Link>
+          ))}
+          <Link href="#publicar" className="home-rail-publish">
+            <Icon name="plus" size={18} />
+            Criar publicação
           </Link>
-        ))}
-      </nav>
+        </nav>
+        <section className="home-rail-note">
+          <span className="eyebrow">Código Lírico</span>
+          <strong>Da Lunda Sul para o mundo.</strong>
+          <p>Um espaço para música, cultura, colaboração e novos talentos.</p>
+        </section>
+      </aside>
 
-      <section className="home-stories-section" aria-label="Histórias">
-        {storyResult.ready ? (
-          <StoriesViewer
-            stories={storyResult.stories}
-            currentUserId={user.id}
-            currentUserName={user.displayName}
-            currentUserAvatar={user.avatarUrl}
-          />
-        ) : (
-          <p className="muted small">As histórias não estão disponíveis neste momento.</p>
+      <section className="home-main-column" aria-label="Feed da comunidade">
+        <section className="page-heading home-heading">
+          <div>
+            <p className="eyebrow">Comunidade artística</p>
+            <h1>Início</h1>
+            <p className="muted small">Acompanha artistas, partilha trabalhos e descobre o que está a acontecer.</p>
+          </div>
+          <Link href="/notificacoes" className="home-notifications-link">
+            <Icon name="bell" size={18} />
+            Notificações
+          </Link>
+        </section>
+
+        <nav className="feed-tabs" aria-label="Separadores do Início">
+          {FEED_TABS.map((tab) => (
+            <Link
+              key={tab.id}
+              href={tab.id === "para-ti" ? "/" : "/?vista=" + tab.id}
+              className={"feed-tab" + (view === tab.id ? " active" : "")}
+              aria-current={view === tab.id ? "page" : undefined}
+            >
+              {tab.label}
+            </Link>
+          ))}
+        </nav>
+
+        <section className="home-stories-section" aria-label="Histórias">
+          {storyResult.ready ? (
+            <StoriesViewer
+              stories={storyResult.stories}
+              currentUserId={user.id}
+              currentUserName={user.displayName}
+              currentUserAvatar={user.avatarUrl}
+            />
+          ) : (
+            <p className="muted small">As histórias não estão disponíveis neste momento.</p>
+          )}
+        </section>
+
+        <Composer
+          userId={user.id}
+          displayName={user.displayName}
+          avatarUrl={user.avatarUrl}
+        />
+
+        <section className="feed-stream" aria-label={view === "para-ti" ? "Publicações recomendadas" : view === "seguindo" ? "Publicações de quem segues" : "Publicações recentes"}>
+          {items.length === 0 && (
+            <section className="card empty-feed">
+              <div className="empty-feed-symbol">
+                <Icon name={view === "seguindo" ? "users" : "home"} size={27} />
+              </div>
+              <div className="empty-feed-copy">
+                <p className="eyebrow">O teu espaço na comunidade</p>
+                <h2>{view === "seguindo" ? "Ainda não segues artistas." : "O teu feed está pronto para ganhar vida."}</h2>
+                <p className="muted">
+                  {view === "seguindo"
+                    ? "Encontra músicos, beatmakers e criadores para acompanhares as novidades."
+                    : "Segue criadores e partilha o teu trabalho. As publicações reais da comunidade vão aparecer aqui."}
+                </p>
+              </div>
+              <div className="empty-feed-actions">
+                <Link href="/pessoas" className="btn primary">
+                  <Icon name="users" size={17} />
+                  Descobrir artistas
+                </Link>
+                <Link href="/reels" className="btn">
+                  <Icon name="play" size={17} />
+                  Explorar vídeos
+                </Link>
+                <Link href="/oportunidades" className="btn">
+                  <Icon name="calendar" size={17} />
+                  Ver oportunidades
+                </Link>
+              </div>
+            </section>
+          )}
+
+          {items.map((post) => <PostCard key={post.id} post={post} me={me} />)}
+        </section>
+
+        {items.length === PAGE_SIZE && (
+          <Link
+            href={"/?vista=" + view + "&pagina=" + (page + 1)}
+            className="btn block"
+          >
+            Ver mais publicações
+          </Link>
         )}
       </section>
 
-      <Composer
-        userId={user.id}
-        displayName={user.displayName}
-        avatarUrl={user.avatarUrl}
-      />
-
-      <section className="feed-stream" aria-label={view === "para-ti" ? "Publicações recomendadas" : view === "seguindo" ? "Publicações de quem segues" : "Publicações recentes"}>
-        {items.length === 0 && (
-          <section className="card empty-feed">
-            <h2>{view === "seguindo" ? "Ainda não segues artistas" : "O teu Início está a começar"}</h2>
-            <p className="muted">
-              {view === "seguindo"
-                ? "Descobre músicos, beatmakers e produtores e acompanha as novidades deles."
-                : "Quando a comunidade publicar, as novidades vão aparecer aqui. Também podes descobrir novos criadores."}
+      <aside className="home-right-rail" aria-label="Descobrir na comunidade">
+        <section className="card home-side-card">
+          <div className="home-side-heading">
+            <div>
+              <p className="eyebrow">Novas ligações</p>
+              <h2>Artistas para conhecer</h2>
+            </div>
+            <Link href="/pessoas">Ver todos</Link>
+          </div>
+          {suggestions.length > 0 ? (
+            <PeopleList items={suggestions} />
+          ) : (
+            <p className="muted small home-no-suggestions">
+              As sugestões de perfis activos vão aparecer aqui. Explora a comunidade e encontra novos criadores.
             </p>
-            <Link href="/pessoas" className="btn primary">Descobrir artistas</Link>
-          </section>
-        )}
+          )}
+        </section>
 
-        {items.map((post) => <PostCard key={post.id} post={post} me={me} />)}
-      </section>
+        <section className="card home-side-card home-explore-card">
+          <p className="eyebrow">Explorar</p>
+          <h2>Mais da comunidade</h2>
+          <Link href="/pessoas"><Icon name="users" size={18} />Músicos e produtores</Link>
+          <Link href="/reels"><Icon name="play" size={18} />Vídeos e actuações</Link>
+          <Link href="/oportunidades"><Icon name="calendar" size={18} />Eventos e oportunidades</Link>
+        </section>
 
-      {items.length === PAGE_SIZE && (
-        <Link
-          href={"/?vista=" + view + "&pagina=" + (page + 1)}
-          className="btn block"
-        >
-          Ver mais publicações
-        </Link>
-      )}
-    </>
+        <section className="home-rail-note home-rail-note-secondary">
+          <strong>Uma comunidade para criar em conjunto.</strong>
+          <p>Descobre colaboradores, divulga o teu trabalho e acompanha a cena artística angolana.</p>
+        </section>
+      </aside>
+    </div>
   );
 }
 
