@@ -2,13 +2,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/logo";
 import { logoutAction } from "@/app/actions/auth";
+import { env } from "@/lib/env";
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <div className="admin-console-shell">
       <header className="admin-console-header">
         <div className="admin-console-header-inner">
-          <Link href="/" className="brand admin-console-brand" aria-label="Código Lírico">
+          <Link href={env.adminPrivatePath() ?? "/admin"} className="brand admin-console-brand" aria-label="Voltar à administração">
             <Logo size={38} />
             <span>
               <strong>Código Lírico</strong>
