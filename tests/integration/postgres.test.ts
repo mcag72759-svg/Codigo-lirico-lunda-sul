@@ -166,8 +166,8 @@ describe("algoritmos SQL", () => {
 });
 
 
-describe("catálogo dos 30 algoritmos sociais no PostgreSQL", () => {
-  it("mantém 30 algoritmos e calcula uma pontuação numérica para cada um", async () => {
+describe("catálogo dos 125 algoritmos sociais no PostgreSQL", () => {
+  it("mantém 125 registos e calcula no SQL os 30 motores existentes", async () => {
     const features = {
       ageHours: 2, ageDays: 1, retentionDays: 90,
       reactionCount: 10, reactions: { gostei: 2, adoro: 2, apoio: 2, haha: 1, uau: 2, triste: 1 },
@@ -185,11 +185,12 @@ describe("catálogo dos 30 algoritmos sociais no PostgreSQL", () => {
       openToWork: true, tagPostCount: 4, tagAgeHours: 2
     };
     const catalog = await sql`select slug from social_algorithm_catalog order by algorithm_id`;
-    expect(catalog).toHaveLength(30);
+    expect(catalog).toHaveLength(125);
 
     const scores = await sql`
       select slug, social_algorithm_score(slug, ${JSON.stringify(features)}::jsonb) as score
       from social_algorithm_catalog
+      where algorithm_id <= 30
       order by algorithm_id
     `;
     expect(scores).toHaveLength(30);
