@@ -44,7 +44,7 @@ Não exige API externa, chave paga, recolha de GPS, inferência de dados sensív
 | 60 | **Relevância nacional** | `relevancia_nacional` | discovery | Considera o âmbito nacional quando seleccionado. |
 | 61 | **Evento próximo** | `evento_proximo` | ranking | Dá prioridade moderada a eventos próximos. |
 | 62 | **Janela de evento** | `janela_evento` | ranking | Mantém eventos futuros relevantes até à data. |
-| 63 | **Momentum de hashtag** | `momentum_hashtag` | discovery | Combina volume de publicações e idade do tema. |
+| 63 | **Momentum de hashtag** | `momentum_hashtag` | discovery | Combina densidade de hashtags na publicação e actualidade. |
 | 64 | **Novidade pessoal** | `novidade_pessoal` | discovery | Favorece conteúdo que a pessoa ainda não viu. |
 | 65 | **Equilíbrio de exploração** | `equilibrio_exploracao` | ranking | Respeita a proporção de descoberta definida. |
 | 66 | **Formato guardado** | `formato_guardado` | discovery | Usa formatos que a pessoa decidiu guardar. |
