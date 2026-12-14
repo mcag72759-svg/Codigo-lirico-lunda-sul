@@ -109,6 +109,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   // All six reaction types use the same component and persisted reaction row.
   for (const reaction of ["Gostei", "Adoro", "Apoio", "Haha", "Uau", "Triste"]) {
     const current = postCard.getByRole("button").filter({ hasText: /Gostar|Gostei|Adoro|Apoio|Haha|Uau|Triste/ }).first();
+    await page.mouse.move(0, 0);
     await current.hover();
     const reactionOption = page.getByRole("menuitem", { name: reaction, exact: true });
     await expect(reactionOption).toBeVisible();

@@ -58,7 +58,7 @@ export function ReactionButton({ postId, viewerReaction }: Props) {
   const emoji = current ? REACTION_EMOJI[current] : "👍";
 
   return (
-    <div className="reaction-wrap" onMouseEnter={handleHover} onMouseLeave={() => setOpen(false)}>
+    <div className="reaction-wrap" onPointerEnter={handleHover} onMouseEnter={handleHover} onMouseLeave={() => setOpen(false)}>
       {open && (
         <div className="reaction-picker" role="menu" aria-label="Escolher reação">
           {REACTION_KINDS.map((kind) => (
