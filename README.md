@@ -25,9 +25,9 @@ O painel administrativo é separado da experiência pública. O acesso usa `ADMI
 
 ## Algoritmos
 
-O catálogo PostgreSQL contém **30 algoritmos activos**, complementados pelo motor TypeScript de reserva. Cobrem relevância social, tendência, relações, descoberta, afinidade, diversidade, oportunidades, qualidade, reputação, segurança e exploração de novos criadores. A preferência “Não me interessa” é persistida por utilizador e publicação. Bloqueios mútuos excluem conteúdo das listas sociais.
+O motor TypeScript contém **130 algoritmos: 30 de base + 100 adicionais**, com pontuações determinísticas e explicáveis para actualidade, relações, formatos, afinidade musical, descoberta, diversidade, oportunidades e qualidade. A personalização usa géneros e localização escolhidos no perfil e formatos inferidos de publicações guardadas pela própria pessoa. A preferência “Não me interessa” é persistida por utilizador e publicação; bloqueios mútuos excluem conteúdo das listas sociais.
 
-A CI testa o catálogo completo e exige que os 30 algoritmos devolvam pontuações numéricas.
+A CI verifica os 130 algoritmos e exige pontuações numéricas. A migração SQL `0008_algoritmos_ia_100.sql` foi ensaiada na branch de validação: 130 entradas activas e 130 pontuações numéricas. **A branch de produção ainda mantém 30 entradas SQL**; enquanto não houver recuperação comprovada, o feed usa o motor TypeScript de reserva com os 130 algoritmos. Estes módulos são inteligência algorítmica determinística, não modelos de aprendizagem automática treinados nem IA generativa.
 
 ## PWA e dispositivos móveis
 
@@ -49,9 +49,9 @@ O estado verificado da produção, limites reais da Neon, recuperação, auditor
 
 ## Migrações e segurança de dados
 
-As migrações são aditivas. **Nunca executar reset, DROP ou truncation na base de produção.** Antes de cada publicação, confirmar a branch e a base Neon usadas por `DATABASE_URL`, consultar o histórico Drizzle, confirmar o catálogo dos 30 algoritmos e executar as migrações apenas na base de produção identificada.
+As migrações são aditivas. **Nunca executar reset, DROP ou truncation na base de produção.** Antes de cada publicação, confirmar a branch e a base Neon usadas por `DATABASE_URL`, consultar o histórico Drizzle e confirmar o catálogo SQL.
 
-Migração social actual: `drizzle/0007_social_experience.sql`. Cria `stories`, `story_views`, `post_reposts` e `feed_feedback`, com chaves estrangeiras, índices e restrições. A migração está aplicada na branch Neon de produção `clls-production-release-2026-12-13`, base `codigo_lirico_reconstruction`.
+Migração social `0007_social_experience.sql`: cria `stories`, `story_views`, `post_reposts` e `feed_feedback`; está aplicada na branch Neon de produção `clls-production-release-2026-12-13`, base `codigo_lirico_reconstruction`. A migração `0008_algoritmos_ia_100.sql` acrescenta as entradas 31–130 e as funções SQL correspondentes. Foi executada e validada na branch isolada `clls-30-algorithms-validation-2026-12-13`; não foi aplicada à produção devido aos limites de recuperação documentados.
 
 Segredos nunca devem ser copiados para o repositório ou para logs. Sessões usam cookies HttpOnly; verificações de autorização ocorrem no servidor; o painel privado usa comparação HMAC em tempo constante.
 
