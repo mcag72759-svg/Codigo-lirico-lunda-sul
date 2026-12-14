@@ -283,34 +283,45 @@ export function rankFeedCandidates<T extends PostItem>(items: T[], now = Date.no
   const remaining = [...items];
   const ranked: T[] = [];
   const authorCounts = new Map<string, number>();
+  const viewerGenres = viewer.genres ?? [];
+  const viewerLocation = viewer.location?.toLocaleLowerCase();
+  const scope = viewer.scope ?? "global";
+
+  // Compute the 45 extra signals once per candidate, not once per ranking round.
+  const aiScores = new Map(items.map((item) => {
+    const authorLocation = item.author.location?.toLocaleLowerCase();
+    return [item.id, scoreAIRecommendation({
+      ageHours: Math.max(0, (now - item.createdAt.getTime()) / 3_600_000),
+      reactions: item.reactionCount, comments: item.commentCount, views: item.viewCount ?? 0,
+      shares: item.repostCount, followers: item.author.followers ?? 0,
+      profileCompleteness: (item.author.profileCompleteness ?? 0) / 100,
+      accountAgeDays: item.author.accountAgeDays ?? 365,
+      followsAuthor: item.author.viewerFollows, alreadySeen: item.viewerAlreadySaw,
+      saves: item.viewerSaved ? 1 : 0, uniqueEngagers: item.reactionCount,
+      creatorDiversity: 0.5, genreAffinity: 0.25, formatAffinity: item.viewerSaved ? 0.6 : 0.2,
+      locationAffinity: viewerLocation && authorLocation && viewerLocation === authorLocation ? 0.5 : 0.1,
+    })] as const;
+  }));
+
   while (remaining.length > 0) {
     let bestIndex = 0;
     let bestScore = Number.NEGATIVE_INFINITY;
     for (let index = 0; index < remaining.length; index += 1) {
       const item = remaining[index];
+      const authorLocation = item.author.location?.toLocaleLowerCase();
       const score = scoreFeedCandidate({
         createdAt: item.createdAt, now, reactions: item.reactions, reactionCount: item.reactionCount,
         commentCount: item.commentCount, kind: item.kind, mediaKind: item.mediaKind, hasMedia: Boolean(item.mediaUrl),
         title: item.title, body: item.body, postsByAuthorInFeed: authorCounts.get(item.author.id) ?? 0,
-        viewerGenres: viewer.genres ?? [], postGenres: item.author.genres ?? [],
-        sameLocation: Boolean(viewer.location && item.author.location && viewer.location.toLocaleLowerCase() === item.author.location.toLocaleLowerCase()),
-        viewerScope: viewer.scope ?? "global", followers: item.author.followers ?? 0,
+        viewerGenres, postGenres: item.author.genres ?? [],
+        sameLocation: Boolean(viewerLocation && authorLocation && viewerLocation === authorLocation),
+        viewerScope: scope, followers: item.author.followers ?? 0,
         accountAgeDays: item.author.accountAgeDays ?? 365, creatorInactiveDays: item.author.lastLoginAt
-          ? Math.max(0, (now - new Date(item.author.lastLoginAt).getTime()) / 86_400_000) : 365,
+          ? Math.max(0, (now - item.author.lastLoginAt.getTime()) / 86_400_000) : 365,
         profileCompleteness: item.author.profileCompleteness ?? 0, verified: item.author.verified,
         reports: item.author.openReports ?? 0, followsAuthor: item.author.viewerFollows,
         viewerAlreadySaw: item.viewerAlreadySaw, viewerSavedKind: item.viewerSaved, openToWork: item.author.openToWork,
-      }) + scoreAIRecommendation({
-        ageHours: Math.max(0, (now - new Date(item.createdAt).getTime()) / 3_600_000),
-        reactions: item.reactionCount, comments: item.commentCount, views: item.viewCount ?? 0,
-        shares: item.repostCount, followers: item.author.followers ?? 0,
-        profileCompleteness: (item.author.profileCompleteness ?? 0) / 100,
-        accountAgeDays: item.author.accountAgeDays ?? 365,
-        followsAuthor: item.author.viewerFollows, alreadySeen: item.viewerAlreadySaw,
-        saves: item.viewerSaved ? 1 : 0, uniqueEngagers: item.reactionCount,
-        creatorDiversity: 0.5, genreAffinity: 0.25, formatAffinity: item.viewerSaved ? 0.6 : 0.2,
-        locationAffinity: viewer.location && item.author.location && viewer.location === item.author.location ? 0.5 : 0.1,
-      });
+      }) + (aiScores.get(item.id) ?? 0);
       if (score > bestScore) { bestScore = score; bestIndex = index; }
     }
     const [chosen] = remaining.splice(bestIndex, 1);

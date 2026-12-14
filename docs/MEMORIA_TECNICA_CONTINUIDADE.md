@@ -205,3 +205,19 @@ Plano seguro:
 - Vercel Queues: https://vercel.com/docs/queues
 - Vercel CDN cache: https://vercel.com/docs/caching/cdn-cache
 - Vercel production checklist: https://vercel.com/docs/production-checklist
+
+ 
+## 12. Expansão do motor social — 14/12/2026
+
+- O motor base mantém os algoritmos 1–30.
+- O módulo `src/lib/algorithms/advanced.ts` define 50 regras de evento (IDs 31–80) e 45 sinais heurísticos (IDs 81–125).
+- Os 45 sinais são determinísticos, auditáveis e sem envio de dados para fornecedores; o score composto contribui com um máximo teórico de 8 pontos no ranking.
+- O cálculo dos sinais IA é pré-computado uma vez por candidato, antes da ordenação greedy, para não repetir as 45 avaliações em cada ronda de ranking.
+- As 50 regras são avaliadores de eventos e devolvem decisões tipadas. Ainda não constituem 50 tarefas autónomas executadas: cada evento, fila, consumidor idempotente e canal externo precisa de integração própria.
+- O painel privado apresenta os 125 módulos e distingue registos persistidos na base dos módulos definidos no código.
+- A migração `0008_expansao_95_algoritmos.sql` foi aplicada e testada em PostgreSQL 18 efémero no CI; não foi aplicada à produção.
+- PR #25, commit validado `b557a6a5fe0c79fbc6efef7bce1cf1463ff8684b`; CI run 49200390638 passou: secrets scan, audit, lint, TypeScript, unit, migrações, integração PostgreSQL, build e browser E2E.
+- A plataforma é PWA responsiva multi-dispositivo. Não declarar aplicações nativas Android/iOS publicadas em lojas.
+- Não declarar capacidade para milhões de utilizadores simultâneos: falta benchmark de carga autorizado, métricas reais e arquitectura de filas dimensionada.
+- Recuperação de longo prazo da base de produção continua por resolver. Não executar migrações em produção até existir backup independente, export/import verificado e ensaio de restauro.
+- IA generativa de fornecedor continua sem uso no feed; os módulos actuais são heurísticas locais. A integração AI Gateway deve ter orçamento por projecto/utilizador, limites e observabilidade antes de activar custos.
