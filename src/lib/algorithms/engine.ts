@@ -1,4 +1,5 @@
 import type { PostItem } from "@/lib/queries/posts";
+import { AI100_MANIFEST, scoreAI100Algorithms, scoreAI100Aggregate } from "@/lib/algorithms/ai-100";
 
 export type AlgorithmName =
   | "CoracaoDePrata" | "Eco" | "Trilho" | "Guardiao" | "Relogio" | "Farol" | "Pulso"
