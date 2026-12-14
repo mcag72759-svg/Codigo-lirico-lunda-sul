@@ -368,7 +368,7 @@ export const AI100_MANIFEST = DEFINITIONS.map((algorithm, index) => ({
 export function scoreAI100Algorithms(input: AI100Input): Record<string, number> {
   const signals = buildSignals(input);
   return Object.fromEntries(DEFINITIONS.map((algorithm) => [
-    \`AI_\${algorithm.slug}\`,
+    `AI_${algorithm.slug}`,
     signed(algorithm.score(signals)),
   ]));
 }
