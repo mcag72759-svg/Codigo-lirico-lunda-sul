@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "clls-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v5";
+const CACHE_NAME = CACHE_PREFIX + "v6";
 const PRECACHE_URLS = ["/offline", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -11,11 +11,23 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const tasks = [
+      caches.keys().then((keys) => Promise.all(
+        keys
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      )),
+      self.clients.claim(),
+    ];
+
+    // Start document requests while a cold service worker is booting.
+    if (self.registration.navigationPreload) {
+      tasks.push(self.registration.navigationPreload.enable().catch(() => undefined));
+    }
+
+    await Promise.all(tasks);
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
@@ -24,35 +36,52 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  // Never cache APIs, sessions, private administration or authenticated navigation.
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/administracao/") ||
-      url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return;
+
+  // Private pages and APIs must always be handled by the server and session.
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/administracao/") ||
+    url.pathname === "/admin" ||
+    url.pathname.startsWith("/admin/")
+  ) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request, { cache: "no-store" }).catch(async () => {
+    event.respondWith((async () => {
+      try {
+        // Reuse the browser's in-flight navigation request when preload is available.
+        const preloaded = await event.preloadResponse;
+        if (preloaded) return preloaded;
+        // Let normal HTTP caching rules apply. Dynamic authenticated responses remain
+        // private/no-store according to the server's response headers.
+        return await fetch(request);
+      } catch {
         const cache = await caches.open(CACHE_NAME);
         return (await cache.match("/offline")) || Response.error();
-      })
-    );
+      }
+    })());
     return;
   }
 
-  const cacheable = request.destination === "style" || request.destination === "script" ||
-    request.destination === "font" || request.destination === "image" ||
-    url.pathname.startsWith("/_next/static/") || url.pathname === "/icon.svg";
+  // Only cache versioned Next.js assets and the app icon. Never cache API,
+  // RSC payloads, user uploads or authenticated data.
+  const cacheable =
+    url.pathname.startsWith("/_next/static/") ||
+    request.destination === "font" ||
+    url.pathname === "/icon.svg";
 
   if (!cacheable) return;
 
-  event.respondWith(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      const cached = await cache.match(request);
-      if (cached) return cached;
-      const response = await fetch(request);
-      if (response.ok && response.type === "basic") await cache.put(request, response.clone());
-      return response;
-    })
-  );
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+
+    const response = await fetch(request);
+    if (response.ok && response.type === "basic") {
+      event.waitUntil(cache.put(request, response.clone()).catch(() => undefined));
+    }
+    return response;
+  })());
 });
 
 // The browser may deliver a Web Push payload even while the app is closed.

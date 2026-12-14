@@ -43,11 +43,6 @@ export default async function DefinicoesPage() {
             <input name="displayName" defaultValue={profile.displayName} required maxLength={80} />
           </label>
           <label className="field">
-            <span>Nome de utilizador</span>
-            <input name="username" defaultValue={profile.username} required minLength={3} maxLength={30} pattern="[a-z0-9_]+" autoComplete="username" />
-            <small className="muted">Podes alterar o teu identificador público. Usa letras minúsculas, números e _.</small>
-          </label>
-          <label className="field">
             <span>Nome artístico</span>
             <input name="artisticName" defaultValue={profile.artisticName ?? ""} maxLength={80} />
           </label>

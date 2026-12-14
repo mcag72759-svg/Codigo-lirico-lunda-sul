@@ -1,17 +1,17 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { logoutAction } from "@/app/actions/auth";
 import { AppHeader } from "@/components/app-header";
 import { BottomNav } from "@/components/bottom-nav";
-import { ScrollAwareShell } from "@/components/scroll-aware-shell";
 import { NotificationSound } from "@/components/notification-sound";
+import { ScrollAwareShell } from "@/components/scroll-aware-shell";
 import { getNotificationPreferences, getUnreadMessageCount, getUnreadNotificationCount } from "@/lib/queries/inbox";
 import { getSiteMode } from "@/lib/site-mode";
 import { getViewer } from "@/lib/viewer";
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {
-  const viewer = await getViewer();
-  const mode = await getSiteMode();
+  // The site-mode lookup is independent of the session lookup; do not serialize them.
+  const [viewer, mode] = await Promise.all([getViewer(), getSiteMode()]);
   const user = viewer.user;
 
   if (mode === "manutencao" && !viewer.canSite) {
@@ -35,21 +35,42 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
     );
   }
 
-  const [unreadNotifications, unreadMessages, preferences] = user
-    ? await Promise.all([
-        getUnreadNotificationCount(user.id),
-        getUnreadMessageCount(user.id),
-        getNotificationPreferences(user.id),
-      ])
-    : [0, 0, { inAppEnabled: true, soundEnabled: false, smsEnabled: false }];
-
   return (
     <ScrollAwareShell
-      header={<AppHeader user={user} unreadNotifications={unreadNotifications} />}
-      footer={user ? <BottomNav unreadMessages={unreadMessages} profileHref={"/perfil/" + user.username} /> : null}
+      header={
+        <Suspense fallback={<AppHeader user={user} unreadNotifications={0} />}>
+          <HeaderWithNotifications user={user} />
+        </Suspense>
+      }
+      footer={
+        user ? (
+          <Suspense fallback={<BottomNav unreadMessages={0} profileHref={"/perfil/" + user.username} />}>
+            <FooterWithMessages userId={user.id} username={user.username} />
+          </Suspense>
+        ) : null
+      }
     >
-      <NotificationSound soundEnabled={Boolean(preferences.soundEnabled)} />
+      {user && (
+        <Suspense fallback={null}>
+          <NotificationSoundWithPreferences userId={user.id} />
+        </Suspense>
+      )}
       <main className="container page">{children}</main>
     </ScrollAwareShell>
   );
+}
+
+async function HeaderWithNotifications({ user }: { user: Awaited<ReturnType<typeof getViewer>>["user"] }) {
+  const unreadNotifications = user ? await getUnreadNotificationCount(user.id) : 0;
+  return <AppHeader user={user} unreadNotifications={unreadNotifications} />;
+}
+
+async function FooterWithMessages({ userId, username }: { userId: string; username: string }) {
+  const unreadMessages = await getUnreadMessageCount(userId);
+  return <BottomNav unreadMessages={unreadMessages} profileHref={"/perfil/" + username} />;
+}
+
+async function NotificationSoundWithPreferences({ userId }: { userId: string }) {
+  const preferences = await getNotificationPreferences(userId);
+  return <NotificationSound soundEnabled={Boolean(preferences.soundEnabled)} />;
 }

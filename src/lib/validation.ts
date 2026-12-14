@@ -89,7 +89,6 @@ export const commentSchema = z.object({
 });
 
 export const profileSchema = z.object({
-  username: usernameField,
   displayName: z.string().trim().min(LIMITS.displayNameMin).max(LIMITS.displayNameMax),
   artisticName: optionalText(80),
   bio: optionalText(LIMITS.bioMax),

@@ -16,35 +16,28 @@ type Props = {
 
 const GROUPS = [
   {
-    label: "Comunidade",
+    label: "Explorar",
     links: [
       { href: "/", label: "Início · Para ti", icon: "home" as const },
       { href: "/seguindo", label: "A seguir", icon: "users" as const },
-      { href: "/pessoas", label: "Encontrar pessoas e artistas", icon: "users" as const },
-      { href: "/historias", label: "Histórias", icon: "image" as const },
-      { href: "/videos", label: "Vídeos", icon: "play" as const },
+      { href: "/pessoas", label: "Pessoas", icon: "users" as const },
       { href: "/reels", label: "Reels", icon: "play" as const },
-      { href: "/oportunidades", label: "Eventos e oportunidades", icon: "store" as const },
-    ],
-  },
-  {
-    label: "O teu espaço",
-    links: [
-      { href: "/perfil", label: "O meu perfil", icon: "user" as const },
-      { href: "/mensagens", label: "Mensagens", icon: "message" as const },
+      { href: "/historias", label: "Histórias", icon: "image" as const },
+      { href: "/oportunidades", label: "Oportunidades", icon: "store" as const },
       { href: "/notificacoes", label: "Notificações", icon: "bell" as const },
-      { href: "/guardados", label: "Guardados", icon: "bookmark" as const },
     ],
   },
   {
-    label: "Ferramentas do criador",
+    label: "Espaço do criador",
     links: [
       { href: "/painel", label: "Painel profissional", icon: "chart" as const },
       { href: "/estudio", label: "Estúdio do Criador", icon: "chart" as const },
+      { href: "/guardados", label: "Guardados", icon: "bookmark" as const },
+      { href: "/mensagens", label: "Mensagens", icon: "message" as const },
     ],
   },
   {
-    label: "Conta e preferências",
+    label: "Conta e apoio",
     links: [
       { href: "/pesquisa", label: "Pesquisar", icon: "search" as const },
       { href: "/preferencias-feed", label: "Preferências do feed", icon: "settings" as const },
