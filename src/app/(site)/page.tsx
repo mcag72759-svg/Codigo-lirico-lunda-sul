@@ -7,7 +7,7 @@ import { PostCard } from "@/components/post-card";
 import { StoriesViewer } from "@/components/stories-viewer";
 import { getFeed, getFollowingFeed, getRecentFeed, getTrendingPosts } from "@/lib/queries/posts";
 import { getSuggestions } from "@/lib/queries/people";
-import { getStoriesForViewer } from "@/lib/queries/stories";
+import { getStoriesForViewer, type StoryItem } from "@/lib/queries/stories";
 import { getViewer } from "@/lib/viewer";
 
 const PAGE_SIZE = 20;
@@ -200,19 +200,21 @@ async function StoriesSection({ userId, displayName, avatarUrl }: {
   displayName: string;
   avatarUrl: string | null;
 }) {
+  let stories: StoryItem[];
   try {
-    const stories = await getStoriesForViewer(userId);
-    return (
-      <StoriesViewer
-        stories={stories}
-        currentUserId={userId}
-        currentUserName={displayName}
-        currentUserAvatar={avatarUrl}
-      />
-    );
+    stories = await getStoriesForViewer(userId);
   } catch {
     return <p className="muted small">As histórias não estão disponíveis neste momento.</p>;
   }
+
+  return (
+    <StoriesViewer
+      stories={stories}
+      currentUserId={userId}
+      currentUserName={displayName}
+      currentUserAvatar={avatarUrl}
+    />
+  );
 }
 
 async function ArtistSuggestions({ userId }: { userId: string }) {
