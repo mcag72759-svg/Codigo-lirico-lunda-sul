@@ -279,7 +279,7 @@ export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
   const viewerLocation = viewer?.location ?? null;
   const features = candidates.map((post) => {
     const ageHours = Math.max(0, (now - post.createdAt.getTime()) / 3_600_000);
-    const tags = [...((post.title ?? "") + " " + post.body).matchAll(/#([\\p{L}\\p{N}_]+)/gu)].map((match) => match[1]);
+    const tags = [...((post.title ?? "") + " " + post.body).matchAll(/#([\p{L}\p{N}_]+)/gu)].map((match) => match[1]);
     const sameLocation = Boolean(viewerLocation && post.author.location &&
       viewerLocation.toLocaleLowerCase() === post.author.location.toLocaleLowerCase());
     const eventHours = post.eventAt ? (post.eventAt.getTime() - now) / 3_600_000 : 999999;
@@ -295,12 +295,21 @@ export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
       reactions: post.reactions,
       commentCount: post.commentCount,
       viewCount: post.viewCount ?? 0,
+      repostCount: post.repostCount,
       followsAuthor: Boolean(post.author.viewerFollows),
       kind: post.kind,
       mediaKind: post.mediaKind,
       hasMedia: Boolean(post.mediaUrl),
+      hasLink: Boolean(post.linkUrl),
       title: post.title,
+      hasTitle: Boolean(post.title?.trim()),
       body: post.body,
+      bodyLength: post.body.trim().length,
+      wordCount: (post.body.match(/[\p{L}\p{N}]+/gu) ?? []).length,
+      hashtagCount: tags.length,
+      tagPostCount: tags.length,
+      tagAgeHours: ageHours,
+      accountType: post.author.accountType,
       viewerGenres,
       postGenres: post.author.genres ?? [],
       preferredKinds: [],
@@ -332,7 +341,11 @@ export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
 
   try {
     const scoreRows = await getDb().execute(sql`
-      WITH candidates AS (
+      WITH catalog_status AS (
+        SELECT count(*) FILTER (WHERE enabled = true) >= 130 AS algorithms_ready
+        FROM social_algorithm_catalog
+      ),
+      candidates AS (
         SELECT value,
           (row_number() OVER (PARTITION BY value ->> 'authorId' ORDER BY (value ->> 'ageHours')::numeric ASC) - 1)::int AS author_repeats
         FROM jsonb_array_elements(${JSON.stringify(features)}::jsonb) AS entries(value)
@@ -341,6 +354,8 @@ export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
         value ->> 'id' AS post_id,
         social_feed_rank(value || jsonb_build_object('postsByAuthorInFeed', author_repeats)) AS score
       FROM candidates
+      CROSS JOIN catalog_status
+      WHERE catalog_status.algorithms_ready
       ORDER BY score DESC, (value ->> 'ageHours')::numeric ASC
     `) as unknown as Array<{ post_id: string; score: number | string }>;
     const order = new Map(scoreRows.map((row, index) => [row.post_id, index]));

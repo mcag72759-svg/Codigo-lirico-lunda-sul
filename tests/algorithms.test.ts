@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { countAI100Algorithms } from "@/lib/algorithms/ai-100";
 import {
   ALGORITHM_MANIFEST, evaluateAllAlgorithms, boostNovosTalentos, isRelogioExpired, penaltyEquilibrio,
   scoreAgenda, scoreAfinidade, scoreAlcance, scoreCiclo, scoreColmeia, scoreConversa, scoreContexto,
@@ -9,19 +10,22 @@ import {
 
 const now = new Date("2026-12-12T12:00:00.000Z");
 
-describe("motor dos 30 algoritmos sociais", () => {
-  it("documenta exactamente 30 algoritmos numerados", () => {
-    expect(ALGORITHM_MANIFEST).toHaveLength(30);
-    expect(ALGORITHM_MANIFEST.map((item) => item.id)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+describe("motor dos 130 algoritmos sociais", () => {
+  it("documenta exactamente 130 algoritmos numerados", () => {
+    expect(ALGORITHM_MANIFEST).toHaveLength(130);
+    expect(countAI100Algorithms()).toBe(100);
+    expect(ALGORITHM_MANIFEST.map((item) => item.id)).toEqual(Array.from({ length: 130 }, (_, i) => i + 1));
   });
-  it("executa os 30 algoritmos e devolve pontuações numéricas", () => {
+  it("executa os 130 algoritmos e devolve pontuações numéricas", () => {
     const scores = evaluateAllAlgorithms({ createdAt: now, now, reactionCount: 4, commentCount: 2, mutualFollows: 3,
       reports: 1, query: "lunda", matchedHashtag: true, viewerGenres: ["rap"], postGenres: ["rap"],
       profileCompleteness: 80, verified: true, followers: 10, sameLocation: true, viewerScope: "regional",
       eventAt: new Date("2026-12-13T12:00:00.000Z"), duplicateSimilarity: 0.4, openToWork: true,
       opportunitySkills: ["voz"], creatorSkills: ["voz"], unreadMessages: 2, notificationKind: "mensagem",
       accountAgeDays: 3, creatorInactiveDays: 4, actionsPerMinute: 3, failedAttemptsInWindow: 1 });
-    expect(Object.keys(scores)).toHaveLength(30);
+    expect(Object.keys(scores)).toHaveLength(130);
+    expect(scores.AI_frescor_seis_horas).toBeGreaterThan(0);
+    expect(Number.isFinite(scores.AI_bonus_descoberta)).toBe(true);
     expect(Object.values(scores).every(Number.isFinite)).toBe(true);
   });
   it("Coração de Prata, Eco, Pulso e Maré ordenam sinais e actualidade", () => {

@@ -1,4 +1,5 @@
 import type { PostItem } from "@/lib/queries/posts";
+import { AI100_MANIFEST, scoreAI100Algorithms, scoreAI100Aggregate } from "@/lib/algorithms/ai-100";
 
 export type AlgorithmName =
   | "CoracaoDePrata" | "Eco" | "Trilho" | "Guardiao" | "Relogio" | "Farol" | "Pulso"
@@ -13,6 +14,16 @@ export type AlgorithmPostInput = {
   reactions?: Partial<Record<"gostei" | "adoro" | "apoio" | "haha" | "uau" | "triste", number>>;
   reactionCount?: number;
   commentCount?: number;
+  repostCount?: number;
+  hasLink?: boolean;
+  accountType?: string;
+  eventHours?: number | null;
+  hashtagCount?: number;
+  tagPostCount?: number;
+  tagAgeHours?: number;
+  wordCount?: number;
+  bodyLength?: number;
+  hasTitle?: boolean;
   viewCount?: number;
   followsAuthor?: boolean;
   kind?: string;
@@ -253,6 +264,7 @@ export function evaluateAllAlgorithms(input: AlgorithmPostInput): Record<string,
     Reputacao: scoreReputacao(input.verified, reports), Qualidade: scoreQualidade(input),
     NovosTalentos: boostNovosTalentos(input.accountAgeDays, input.followers),
     Alcance: scoreAlcance(input.sameLocation, input.viewerScope), Ciclo: scoreCiclo(input),
+    ...scoreAI100Algorithms(input),
   };
 }
 
@@ -273,7 +285,8 @@ export function scoreFeedCandidate(input: AlgorithmPostInput): number {
     + boostNovosTalentos(input.accountAgeDays, input.followers)
     + scoreAlcance(input.sameLocation, input.viewerScope)
     + scoreCiclo(input)
-    - penaltyEquilibrio(input.postsByAuthorInFeed);
+    - penaltyEquilibrio(input.postsByAuthorInFeed)
+    + scoreAI100Aggregate(input);
 }
 
 export type FeedViewerContext = { genres?: string[]; location?: string | null; scope?: AlgorithmPostInput["viewerScope"] };
@@ -289,8 +302,17 @@ export function rankFeedCandidates<T extends PostItem>(items: T[], now = Date.no
       const item = remaining[index];
       const score = scoreFeedCandidate({
         createdAt: item.createdAt, now, reactions: item.reactions, reactionCount: item.reactionCount,
-        commentCount: item.commentCount, kind: item.kind, mediaKind: item.mediaKind, hasMedia: Boolean(item.mediaUrl),
-        title: item.title, body: item.body, postsByAuthorInFeed: authorCounts.get(item.author.id) ?? 0,
+        commentCount: item.commentCount, repostCount: item.repostCount, viewCount: item.viewCount ?? 0,
+        kind: item.kind, mediaKind: item.mediaKind, hasMedia: Boolean(item.mediaUrl), hasLink: Boolean(item.linkUrl),
+        title: item.title, hasTitle: Boolean(item.title?.trim()), body: item.body,
+        bodyLength: item.body.trim().length,
+        wordCount: (item.body.match(/[\p{L}\p{N}]+/gu) ?? []).length,
+        hashtagCount: [...item.body.matchAll(/#([\p{L}\p{N}_]+)/gu)].length,
+        tagPostCount: [...item.body.matchAll(/#([\p{L}\p{N}_]+)/gu)].length,
+        tagAgeHours: Math.max(0, (now - item.createdAt.getTime()) / 3_600_000),
+        accountType: item.author.accountType,
+        eventHours: item.eventAt ? (item.eventAt.getTime() - now) / 3_600_000 : 1_000_000,
+        postsByAuthorInFeed: authorCounts.get(item.author.id) ?? 0,
         viewerGenres: viewer.genres ?? [], postGenres: item.author.genres ?? [],
         sameLocation: Boolean(viewer.location && item.author.location && viewer.location.toLocaleLowerCase() === item.author.location.toLocaleLowerCase()),
         viewerScope: viewer.scope ?? "global", followers: item.author.followers ?? 0,
@@ -326,7 +348,7 @@ export function rankSearchCandidates<T extends PostItem>(items: T[], query: stri
   });
 }
 
-export const ALGORITHM_MANIFEST: ReadonlyArray<{ id: number; name: AlgorithmName; purpose: string; mode: "ranking" | "safety" | "maintenance" | "discovery" }> = [
+export const ALGORITHM_MANIFEST: ReadonlyArray<{ id: number; name: string; purpose: string; mode: "ranking" | "safety" | "maintenance" | "discovery"; slug?: string; weight?: number }> = [
   { id: 1, name: "CoracaoDePrata", purpose: "Classifica o feed por relevância social e actualidade.", mode: "ranking" },
   { id: 2, name: "Eco", purpose: "Calcula tendências recentes por interacções e visualizações.", mode: "ranking" },
   { id: 3, name: "Trilho", purpose: "Sugere pessoas com ligações sociais em comum.", mode: "discovery" },
@@ -357,4 +379,12 @@ export const ALGORITHM_MANIFEST: ReadonlyArray<{ id: number; name: AlgorithmName
   { id: 28, name: "NovosTalentos", purpose: "Reserva exposição inicial a novos criadores.", mode: "discovery" },
   { id: 29, name: "Alcance", purpose: "Distribui conteúdo de acordo com o âmbito escolhido.", mode: "discovery" },
   { id: 30, name: "Ciclo", purpose: "Equilibra exploração e familiaridade no feed.", mode: "ranking" },
+  ...AI100_MANIFEST.map((algorithm) => ({
+    id: algorithm.id,
+    name: algorithm.name,
+    purpose: algorithm.purpose,
+    mode: algorithm.mode,
+    slug: algorithm.slug,
+    weight: algorithm.weight,
+  })),
 ];
