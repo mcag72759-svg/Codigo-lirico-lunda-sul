@@ -341,7 +341,11 @@ export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
 
   try {
     const scoreRows = await getDb().execute(sql`
-      WITH candidates AS (
+      WITH catalog_status AS (
+        SELECT count(*) FILTER (WHERE enabled = true) >= 130 AS algorithms_ready
+        FROM social_algorithm_catalog
+      ),
+      candidates AS (
         SELECT value,
           (row_number() OVER (PARTITION BY value ->> 'authorId' ORDER BY (value ->> 'ageHours')::numeric ASC) - 1)::int AS author_repeats
         FROM jsonb_array_elements(${JSON.stringify(features)}::jsonb) AS entries(value)
@@ -350,6 +354,8 @@ export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
         value ->> 'id' AS post_id,
         social_feed_rank(value || jsonb_build_object('postsByAuthorInFeed', author_repeats)) AS score
       FROM candidates
+      CROSS JOIN catalog_status
+      WHERE catalog_status.algorithms_ready
       ORDER BY score DESC, (value ->> 'ageHours')::numeric ASC
     `) as unknown as Array<{ post_id: string; score: number | string }>;
     const order = new Map(scoreRows.map((row, index) => [row.post_id, index]));
