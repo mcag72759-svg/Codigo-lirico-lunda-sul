@@ -44,7 +44,7 @@ export function Composer({ userId, defaultKind = "publicacao" }: Props) {
                 type="radio"
                 name="kind"
                 value={option}
-                defaultChecked={option === defaultKind}
+                checked={kind === option}
                 onChange={() => setKind(option)}
               />
               {POST_KIND_LABELS[option]}

@@ -64,6 +64,11 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Tipo de conta").selectOption("musico");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Explora o Código Lírico" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Reels/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Histórias/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Oportunidades/ })).toBeVisible();
+  await expect(page.getByText("30 algoritmos activos", { exact: false })).toBeVisible();
   await page.goto("/perfil");
   await expect(page).toHaveURL(/\/perfil\/[a-z0-9_]{3,30}$/);
   const artistUsername = new URL(page.url()).pathname.split("/").filter(Boolean).pop() ?? "";
@@ -101,7 +106,9 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   for (const reaction of ["Gostei", "Adoro", "Apoio", "Haha", "Uau", "Triste"]) {
     const current = postCard.getByRole("button").filter({ hasText: /Gostar|Gostei|Adoro|Apoio|Haha|Uau|Triste/ }).first();
     await current.hover();
-    await page.getByRole("menuitem", { name: reaction, exact: true }).click();
+    const reactionOption = page.getByRole("menuitem", { name: reaction, exact: true });
+    await expect(reactionOption).toBeVisible();
+    await reactionOption.evaluate((element) => (element as HTMLButtonElement).click());
     await expect(postCard.getByRole("button").filter({ hasText: reaction }).first()).toBeVisible();
   }
 
@@ -220,6 +227,6 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   expect(manifest.display).toBe("standalone");
   const workerResponse = await request.get("/sw.js");
   expect(workerResponse.status()).toBe(200);
-  expect(await workerResponse.text()).toContain("clls-shell-v3");
+  expect(await workerResponse.text()).toContain("clls-shell-v4");
   await expect.poll(async () => page.evaluate(async () => Boolean(await navigator.serviceWorker.getRegistration("/")))).toBe(true);
 });

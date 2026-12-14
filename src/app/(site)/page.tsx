@@ -1,12 +1,24 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { Composer } from "@/components/composer";
+import { Icon } from "@/components/icons";
 import { PostCard } from "@/components/post-card";
 import { getSuggestions } from "@/lib/queries/people";
 import { getFeed, getTrendingPosts } from "@/lib/queries/posts";
 import { getViewer } from "@/lib/viewer";
 
 const PAGE_SIZE = 20;
+
+const PLATFORM_AREAS = [
+  { href: "/seguindo", label: "A seguir", description: "Publicações das pessoas que acompanhas.", icon: "users" },
+  { href: "/reels", label: "Reels", description: "Vídeos verticais, música e novos criadores.", icon: "play" },
+  { href: "/historias", label: "Histórias", description: "Momentos da comunidade durante 24 horas.", icon: "image" },
+  { href: "/pessoas", label: "Artistas", description: "Descobre músicos, beatmakers e produtores.", icon: "users" },
+  { href: "/oportunidades", label: "Oportunidades", description: "Eventos, parcerias e oportunidades culturais.", icon: "store" },
+  { href: "/mensagens", label: "Mensagens", description: "Conversas directas e contactos profissionais.", icon: "message" },
+  { href: "/estudio", label: "Estúdio", description: "Acompanha o desempenho do teu conteúdo.", icon: "chart" },
+  { href: "/pesquisa", label: "Pesquisa", description: "Encontra artistas, publicações e hashtags.", icon: "search" },
+] as const;
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ pagina?: string }> }) {
   const { user, canModerate } = await getViewer();
@@ -24,9 +36,42 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     <>
       <section className="page-heading">
         <h1>Início</h1>
-        <p className="muted small">Publicações e descobertas da comunidade artística.</p>
+        <p className="muted small">A tua comunidade artística, num só lugar.</p>
       </section>
-      <Composer userId={user.id} />
+
+      <section className="card stack platform-hub" aria-labelledby="platform-hub-title">
+        <div className="section-title">
+          <h2 id="platform-hub-title">Explora o Código Lírico</h2>
+          <Link href="/preferencias-feed" className="small">Personalizar</Link>
+        </div>
+        <p className="muted small platform-intro">
+          Da comunidade ao vídeo curto, da música às oportunidades: entra directamente na área que procuras.
+        </p>
+        <nav className="platform-grid" aria-label="Áreas da plataforma">
+          {PLATFORM_AREAS.map((area) => (
+            <Link key={area.href} href={area.href} className="platform-tile">
+              <span className="platform-tile-icon"><Icon name={area.icon} size={20} /></span>
+              <span className="platform-tile-copy">
+                <strong>{area.label}</strong>
+                <small>{area.description}</small>
+              </span>
+              <span className="platform-tile-arrow" aria-hidden="true">›</span>
+            </Link>
+          ))}
+        </nav>
+        <p className="platform-algorithms">
+          <strong>30 algoritmos activos.</strong> Trabalham em conjunto para organizar relevância, tendências,
+          descoberta, oportunidades e segurança, sem substituir as tuas escolhas.
+        </p>
+      </section>
+
+      <section className="stack" id="feed" aria-labelledby="feed-title">
+        <div className="section-title">
+          <h2 id="feed-title">Partilhar com a comunidade</h2>
+          <Link href="/seguindo" className="small">Ver A seguir</Link>
+        </div>
+        <Composer userId={user.id} />
+      </section>
 
       {suggestions.length > 0 && (
         <section className="card stack">
@@ -51,7 +96,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       )}
 
       {items.length === 0 && (
-        <p className="empty">Ainda não há publicações para si. Siga pessoas para descobrir o que partilham.</p>
+        <p className="empty">O teu feed está a começar. Segue artistas e explora a comunidade para receberes publicações relevantes.</p>
       )}
       {items.map((post) => <PostCard key={post.id} post={post} me={me} />)}
 
