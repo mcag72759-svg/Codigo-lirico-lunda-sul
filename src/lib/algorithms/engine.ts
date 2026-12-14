@@ -14,6 +14,14 @@ export type AlgorithmPostInput = {
   reactions?: Partial<Record<"gostei" | "adoro" | "apoio" | "haha" | "uau" | "triste", number>>;
   reactionCount?: number;
   commentCount?: number;
+  repostCount?: number;
+  hasLink?: boolean;
+  accountType?: string;
+  eventHours?: number | null;
+  hashtagCount?: number;
+  wordCount?: number;
+  bodyLength?: number;
+  hasTitle?: boolean;
   viewCount?: number;
   followsAuthor?: boolean;
   kind?: string;
