@@ -28,6 +28,19 @@ describe("motor dos 130 algoritmos sociais", () => {
     expect(Number.isFinite(scores.AI_bonus_descoberta)).toBe(true);
     expect(Object.values(scores).every(Number.isFinite)).toBe(true);
   });
+
+  it("usa formatos guardados como preferência de conteúdo explícita", () => {
+    const savedFormat = evaluateAllAlgorithms({
+      createdAt: now, now, kind: "video", mediaKind: "video",
+      preferredKinds: ["video"], viewerSavedKind: true,
+    });
+    const otherFormat = evaluateAllAlgorithms({
+      createdAt: now, now, kind: "video", mediaKind: "video",
+      preferredKinds: [], viewerSavedKind: false,
+    });
+    expect(savedFormat.AI_formato_preferido).toBeGreaterThan(otherFormat.AI_formato_preferido);
+    expect(savedFormat.AI_formato_guardado).toBeGreaterThan(otherFormat.AI_formato_guardado);
+  });
   it("Coração de Prata, Eco, Pulso e Maré ordenam sinais e actualidade", () => {
     const fresh = { createdAt: now, now, reactionCount: 10, commentCount: 3, followsAuthor: true };
     const old = { ...fresh, createdAt: new Date("2026-12-01T12:00:00.000Z") };
