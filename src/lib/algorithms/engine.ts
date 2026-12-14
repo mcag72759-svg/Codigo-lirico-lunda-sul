@@ -289,7 +289,7 @@ export function scoreFeedCandidate(input: AlgorithmPostInput): number {
     + scoreAI100Aggregate(input);
 }
 
-export type FeedViewerContext = { genres?: string[]; location?: string | null; scope?: AlgorithmPostInput["viewerScope"] };
+export type FeedViewerContext = { genres?: string[]; location?: string | null; scope?: AlgorithmPostInput["viewerScope"]; preferredKinds?: string[] };
 
 export function rankFeedCandidates<T extends PostItem>(items: T[], now = Date.now(), viewer: FeedViewerContext = {}): T[] {
   const remaining = [...items];
@@ -320,7 +320,8 @@ export function rankFeedCandidates<T extends PostItem>(items: T[], now = Date.no
           ? Math.max(0, (now - new Date(item.author.lastLoginAt).getTime()) / 86_400_000) : 365,
         profileCompleteness: item.author.profileCompleteness ?? 0, verified: item.author.verified,
         reports: item.author.openReports ?? 0, followsAuthor: item.author.viewerFollows,
-        viewerAlreadySaw: item.viewerAlreadySaw, viewerSavedKind: item.viewerSaved, openToWork: item.author.openToWork,
+        viewerAlreadySaw: item.viewerAlreadySaw, preferredKinds: viewer.preferredKinds ?? [],
+        viewerSavedKind: (viewer.preferredKinds ?? []).includes(item.mediaKind || item.kind), openToWork: item.author.openToWork,
       });
       if (score > bestScore) { bestScore = score; bestIndex = index; }
     }
