@@ -262,6 +262,7 @@ export function evaluateAllAlgorithms(input: AlgorithmPostInput): Record<string,
     Reputacao: scoreReputacao(input.verified, reports), Qualidade: scoreQualidade(input),
     NovosTalentos: boostNovosTalentos(input.accountAgeDays, input.followers),
     Alcance: scoreAlcance(input.sameLocation, input.viewerScope), Ciclo: scoreCiclo(input),
+    ...scoreAI100Algorithms(input),
   };
 }
 
