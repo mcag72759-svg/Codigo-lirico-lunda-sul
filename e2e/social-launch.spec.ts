@@ -63,7 +63,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Palavra-passe").fill(password);
   await page.getByLabel("Tipo de conta").selectOption("musico");
   await page.getByRole("button", { name: "Criar conta" }).click();
-  await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Separadores do Início" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Para ti", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "A seguir", exact: true })).toBeVisible();
@@ -138,7 +138,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Palavra-passe").fill(password);
   await page.getByLabel("Tipo de conta").selectOption("visitante");
   await page.getByRole("button", { name: "Criar conta" }).click();
-  await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
 
   // Send a real direct message from the visitor account to the registered artist.
   const firstMessage = "Mensagem E2E do visitante " + stamp;
@@ -163,7 +163,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Telemóvel ou e-mail").fill(artistEmail);
   await page.getByLabel("Palavra-passe").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
   await page.goto("/mensagens");
   await page.getByRole("link", { name: new RegExp("Visitante E2E " + stamp) }).click();
   await expect(page.locator(".thread .bubble").filter({ hasText: firstMessage })).toBeVisible();
@@ -180,7 +180,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Telemóvel ou e-mail").fill(viewerEmail);
   await page.getByLabel("Palavra-passe").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
 
   await page.goto(detailPath.value);
   await page.getByRole("button", { name: "Mais opções" }).click();
@@ -197,7 +197,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Telemóvel ou e-mail").fill(ownerEmail);
   await page.getByLabel("Palavra-passe").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
   await page.goto(adminPath);
   await expect(page.getByRole("heading", { name: "Administração" })).toBeVisible();
   await expect(page.getByText("CENTRO DE CONTROLO · ÁREA ADMINISTRATIVA")).toBeVisible();
