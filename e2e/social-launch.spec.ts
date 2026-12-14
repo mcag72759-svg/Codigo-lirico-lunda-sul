@@ -43,7 +43,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Nome", { exact: true }).fill("Owner E2E " + stamp);
   await page.getByLabel("Telemóvel ou e-mail").fill(ownerEmail);
   await page.getByLabel("Palavra-passe").fill(password);
-  await page.getByRole("button", { name: "Criar proprietário" }).click();
+  await page.getByRole("button", { name: "Criar administrador" }).click();
   await expect(page.getByRole("heading", { name: "Administração" })).toBeVisible();
 
   // The administrative layout is separate from the artist navigation and offers its own logout.
@@ -54,6 +54,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("button", { name: "Terminar sessão" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.goto("/criar-conta");
+  await expect(page.getByRole("heading", { name: "Criar a tua conta" })).toBeVisible();
+  await expect(page.getByText("Nome de utilizador", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Nome de utilizador")).toHaveCount(0);
   await expect(page.locator('input[name="username"]')).toHaveCount(0);
   await page.getByLabel("Nome", { exact: true }).fill("Artista E2E " + stamp);
@@ -200,7 +202,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
 
   // The single-owner setup route is closed after the first owner was created.
   await page.goto(adminPath + "/setup");
-  await expect(page.getByRole("heading", { name: "Já configurado" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Administrador já configurado" })).toBeVisible();
 
   // Preferences persist in PostgreSQL; no external SMS or paid service is called for an unknown number.
   await page.goto("/definicoes");
