@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { startConversationAction } from "@/app/actions/messages";
 import { ActionForm } from "@/components/action-form";
+import { Avatar } from "@/components/avatar";
+import { Icon } from "@/components/icons";
 import { requireUser } from "@/lib/auth/guards";
 import { CONVERSATION_KINDS } from "@/lib/constants";
 import { timeAgo } from "@/lib/format";
@@ -12,62 +14,112 @@ const TABS: { id: InboxTab; label: string }[] = [
   { id: "negociacoes", label: "Negociações" },
 ];
 
-export default async function MensagensPage({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
+export const dynamic = "force-dynamic";
+
+export default async function MensagensPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ aba?: string; q?: string }>;
+}) {
   const user = await requireUser();
-  const { aba = "entrada" } = await searchParams;
+  const { aba = "entrada", q = "" } = await searchParams;
   const tab: InboxTab = aba === "nao_lidas" || aba === "negociacoes" ? aba : "entrada";
-  const rows = await getConversations(user.id, tab);
+  const query = q.trim().slice(0, 80);
+  const rows = await getConversations(user.id, tab, query);
 
   return (
     <>
-      <h1>Mensagens</h1>
+      <header className="inbox-heading">
+        <div>
+          <p className="eyebrow">Liga-te à comunidade</p>
+          <h1>Conversas</h1>
+        </div>
+        <details className="inbox-new-conversation">
+          <summary className="icon-btn" aria-label="Nova conversa">＋</summary>
+          <div className="card inbox-new-panel">
+            <h2>Nova conversa</h2>
+            <ActionForm action={startConversationAction} submitLabel="Abrir conversa" pendingLabel="A abrir…">
+              <label className="field">
+                <span>Nome de utilizador da pessoa</span>
+                <input name="username" required minLength={3} maxLength={30} placeholder="ex.: nome_artista" />
+              </label>
+              <label className="field">
+                <span>Tipo</span>
+                <select name="kind" defaultValue="direta">
+                  {CONVERSATION_KINDS.map((kind) => (
+                    <option key={kind} value={kind}>{kind === "direta" ? "Conversa" : "Negociação"}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>Assunto (para negociações)</span>
+                <input name="subject" maxLength={140} placeholder="ex.: Concerto em Saurimo" />
+              </label>
+            </ActionForm>
+          </div>
+        </details>
+      </header>
 
-      <nav className="tabs" aria-label="Caixas de mensagens">
+      <form action="/mensagens" method="get" className="inbox-search">
+        <span aria-hidden="true"><Icon name="search" size={20} /></span>
+        <input
+          type="search"
+          name="q"
+          defaultValue={query}
+          maxLength={80}
+          placeholder="Pesquisar pessoas ou conversas…"
+          aria-label="Pesquisar pessoas ou conversas"
+        />
+        <input type="hidden" name="aba" value={tab} />
+        <button type="submit" aria-label="Pesquisar conversas">
+          <Icon name="search" size={20} />
+        </button>
+      </form>
+
+      <nav className="tabs inbox-tabs" aria-label="Caixas de mensagens">
         {TABS.map((item) => (
-          <Link key={item.id} href={`/mensagens?aba=${item.id}`} className={`tab${tab === item.id ? " active" : ""}`}>
+          <Link
+            key={item.id}
+            href={`/mensagens?aba=${item.id}${query ? "&q=" + encodeURIComponent(query) : ""}`}
+            className={`tab${tab === item.id ? " active" : ""}`}
+          >
             {item.label}
           </Link>
         ))}
       </nav>
 
-      <details className="card">
-        <summary>Nova conversa</summary>
-        <div style={{ marginTop: 12 }}>
-          <ActionForm action={startConversationAction} submitLabel="Abrir conversa" pendingLabel="A abrir…">
-            <label className="field">
-              <span>Nome de utilizador da pessoa</span>
-              <input name="username" required minLength={3} maxLength={30} placeholder="ex.: nome_artista" />
-            </label>
-            <label className="field">
-              <span>Tipo</span>
-              <select name="kind" defaultValue="direta">
-                {CONVERSATION_KINDS.map((kind) => (
-                  <option key={kind} value={kind}>{kind === "direta" ? "Conversa" : "Negociação"}</option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>Assunto (para negociações)</span>
-              <input name="subject" maxLength={140} placeholder="ex.: Concerto em Saurimo" />
-            </label>
-          </ActionForm>
-        </div>
-      </details>
+      {rows.length === 0 && (
+        <section className="card empty-feed">
+          <h2>{query ? "Não encontrámos conversas" : "A tua caixa está vazia"}</h2>
+          <p className="muted">
+            {query ? "Experimenta outro nome, assunto ou palavra da conversa." : "Quando começares uma conversa, ela aparecerá aqui."}
+          </p>
+        </section>
+      )}
 
-      {rows.length === 0 && <p className="empty">Sem conversas nesta caixa.</p>}
-      <ul className="list">
+      <ul className="list inbox-list">
         {rows.map((conversation) => (
           <li key={conversation.id}>
-            <Link href={`/mensagens/${conversation.id}`} className={`list-item${conversation.naoLidas > 0 ? " unread" : ""}`}>
-              <div className="grow">
-                <div className="row" style={{ gap: 6 }}>
+            <Link
+              href={`/mensagens/${conversation.id}`}
+              className={`list-item inbox-conversation${conversation.naoLidas > 0 ? " unread" : ""}`}
+            >
+              <Avatar
+                src={conversation.avatarUrl}
+                name={conversation.titulo ?? conversation.username ?? "Conversa"}
+                size={50}
+              />
+              <div className="grow inbox-conversation-copy">
+                <div className="row inbox-conversation-title">
                   <strong className="truncate">{conversation.titulo ?? "Conversa"}</strong>
                   {conversation.kind === "negociacao" && <span className="kind-badge">Negociação</span>}
                 </div>
                 <div className="muted small truncate">{conversation.ultima ?? "Sem mensagens ainda"}</div>
               </div>
-              <div className="small muted">{timeAgo(new Date(conversation.ultimaEm))}</div>
-              {conversation.naoLidas > 0 && <span className="count">{conversation.naoLidas}</span>}
+              <div className="inbox-conversation-meta">
+                <span className="small muted">{timeAgo(new Date(conversation.ultimaEm))}</span>
+                {conversation.naoLidas > 0 && <span className="count">{conversation.naoLidas}</span>}
+              </div>
             </Link>
           </li>
         ))}

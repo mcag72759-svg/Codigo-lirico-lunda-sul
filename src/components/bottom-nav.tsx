@@ -9,7 +9,7 @@ type Props = { unreadMessages: number; profileHref: string };
 const ITEMS = [
   { href: "/", label: "Início", icon: "home" as const, match: "/" },
   { href: "/reels", label: "Reels", icon: "play" as const, match: "/reels" },
-  { href: "/#publicar", label: "Publicar", icon: "plus" as const, match: "/#publicar" },
+  { href: "/pessoas", label: "Artistas", icon: "users" as const, match: "/pessoas" },
   { href: "/mensagens", label: "Mensagens", icon: "message" as const, match: "/mensagens" },
   { href: "/perfil", label: "Perfil", icon: "user" as const, match: "/perfil" },
 ];
@@ -21,16 +21,13 @@ export function BottomNav({ unreadMessages, profileHref }: Props) {
     <nav className="bottom-nav" aria-label="Navegação principal">
       {ITEMS.map((item) => {
         const href = item.href === "/perfil" ? profileHref : item.href;
-        const active = item.match === "/" ? pathname === "/" :
-          item.match === "/#publicar" ? pathname === "/" :
-          pathname.startsWith(item.match);
-        const isCreate = item.label === "Publicar";
+        const active = item.match === "/" ? pathname === "/" : pathname.startsWith(item.match);
         return (
           <Link
             key={item.label}
             href={href}
-            className={(active ? "active " : "") + (isCreate ? "nav-create" : "")}
-            aria-current={active && !isCreate ? "page" : undefined}
+            className={active ? "active" : ""}
+            aria-current={active ? "page" : undefined}
             aria-label={item.label}
           >
             <span className="nav-icon">

@@ -31,7 +31,7 @@ export default async function StoriesPage() {
         {loaded.ready ? (
           <>
             <StoryComposer userId={user.id} />
-            <StoriesViewer stories={loaded.items} currentUserId={user.id} />
+            <StoriesViewer stories={loaded.items} currentUserId={user.id} currentUserName={user.displayName} currentUserAvatar={user.avatarUrl} />
           </>
         ) : (
           <section className="card">

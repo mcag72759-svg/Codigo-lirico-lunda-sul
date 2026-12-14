@@ -22,6 +22,16 @@ export function AppHeader({ user, unreadNotifications }: Props) {
               <Link href="/pesquisa" className="icon-btn" aria-label="Pesquisar">
                 <Icon name="search" />
               </Link>
+              <Link
+                href="/notificacoes"
+                className="icon-btn header-notification"
+                aria-label={unreadNotifications > 0 ? `Notificações, ${unreadNotifications} por ler` : "Notificações"}
+              >
+                <Icon name="bell" />
+                {unreadNotifications > 0 && (
+                  <span className="badge">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>
+                )}
+              </Link>
               <DrawerMenu
                 displayName={user.displayName}
                 username={user.username}

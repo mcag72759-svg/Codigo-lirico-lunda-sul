@@ -57,6 +57,8 @@ export type ConversationRow = {
   kind: string;
   subject: string | null;
   titulo: string | null;
+  username: string | null;
+  avatarUrl: string | null;
   ultima: string | null;
   ultimaEm: Date;
   naoLidas: number;
@@ -64,7 +66,25 @@ export type ConversationRow = {
 
 export type InboxTab = "entrada" | "nao_lidas" | "negociacoes";
 
-export async function getConversations(userId: string, tab: InboxTab): Promise<ConversationRow[]> {
+export async function getConversations(userId: string, tab: InboxTab, searchQuery = ""): Promise<ConversationRow[]> {
+  const search = searchQuery.trim().slice(0, 80);
+  const pattern = `%${search}%`;
+  const searchFilter = search
+    ? sql`and (
+        coalesce(c.subject, '') ilike ${pattern}
+        or exists (
+          select 1 from conversation_members cm
+          join users u on u.id = cm.user_id
+          where cm.conversation_id = c.id and cm.user_id <> ${userId}
+            and (u.display_name ilike ${pattern} or u.username ilike ${pattern})
+        )
+        or exists (
+          select 1 from messages sm
+          where sm.conversation_id = c.id and sm.body ilike ${pattern}
+        )
+      )`
+    : sql``;
+
   const rows = (await getDb().execute(sql`
     select
       c.id,
@@ -76,6 +96,18 @@ export async function getConversations(userId: string, tab: InboxTab): Promise<C
         where cm.conversation_id = c.id and cm.user_id <> ${userId}
         limit 1
       )) as titulo,
+      (
+        select u.username from conversation_members cm
+        join users u on u.id = cm.user_id
+        where cm.conversation_id = c.id and cm.user_id <> ${userId}
+        limit 1
+      ) as username,
+      (
+        select u.avatar_url from conversation_members cm
+        join users u on u.id = cm.user_id
+        where cm.conversation_id = c.id and cm.user_id <> ${userId}
+        limit 1
+      ) as "avatarUrl",
       (select m.body from messages m where m.conversation_id = c.id order by m.created_at desc limit 1) as ultima,
       coalesce(c.last_message_at, c.created_at) as "ultimaEm",
       (
@@ -87,6 +119,7 @@ export async function getConversations(userId: string, tab: InboxTab): Promise<C
     from conversation_members me
     join conversations c on c.id = me.conversation_id
     where me.user_id = ${userId}
+    ${searchFilter}
     order by "ultimaEm" desc
     limit 100
   `)) as unknown as ConversationRow[];

@@ -64,11 +64,12 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Tipo de conta").selectOption("musico");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page.getByRole("heading", { name: "Início" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Explora o Código Lírico" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Reels/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Histórias/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Oportunidades/ })).toBeVisible();
-  await expect(page.getByText("30 algoritmos activos", { exact: false })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Separadores do Início" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Para ti", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "A seguir", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Recentes", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "A tua história" })).toBeVisible();
+  await expect(page.locator(".bottom-nav a")).toHaveCount(5);
   await page.goto("/perfil");
   await expect(page).toHaveURL(/\/perfil\/[a-z0-9_]{3,30}$/);
   const artistUsername = new URL(page.url()).pathname.split("/").filter(Boolean).pop() ?? "";
@@ -89,7 +90,10 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByRole("button", { name: "Repor recomendações" })).toBeDisabled();
   await page.goto("/");
 
-  // Create a post via the real React Server Action.
+  // The compact composer opens only when selected, then uses the real Server Action.
+  await expect(page.locator("details#publicar")).not.toHaveAttribute("open");
+  await page.getByText(/No que estás a pensar/).click();
+  await expect(page.locator("details#publicar")).toHaveAttribute("open");
   await page.getByLabel("Texto da publicação").fill(postBody);
   await page.getByRole("button", { name: "Publicar" }).click();
   await expect(page.getByText("Publicado.", { exact: true })).toBeVisible();

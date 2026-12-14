@@ -389,6 +389,17 @@ export async function getFollowingFeed(viewerId: string, page = 0): Promise<Post
   const ranked = rankFeedCandidates(candidates).slice(0, PAGE_SIZE);
   return attachRepostStats(ranked, viewerId);
 }
+export async function getRecentFeed(viewerId: string, page = 0): Promise<PostItem[]> {
+  const candidates = await selectPosts({
+    viewerId,
+    where: sql`${posts.createdAt} > now() - interval '30 days'`,
+    order: [desc(posts.createdAt)],
+    limit: PAGE_SIZE,
+    offset: page * PAGE_SIZE,
+  });
+  return attachRepostStats(candidates, viewerId);
+}
+
 export async function getVideos(
   viewerId: string | null,
   page = 0,

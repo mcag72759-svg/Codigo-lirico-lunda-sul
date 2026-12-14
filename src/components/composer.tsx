@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useRef, useState } from "react";
 import type { ActionState } from "@/lib/action-state";
+import { Avatar } from "@/components/avatar";
 import { createPostAction } from "@/app/actions/posts";
 import { MediaPicker } from "@/components/media-picker";
 import { SubmitButton } from "@/components/submit-button";
@@ -14,9 +15,9 @@ const ACCEPT_BY_KIND: Partial<Record<PostKind, string>> = {
   musica: "audio/*",
 };
 
-type Props = { userId: string; defaultKind?: PostKind };
+type Props = { userId: string; defaultKind?: PostKind; displayName: string; avatarUrl: string | null };
 
-export function Composer({ userId, defaultKind = "publicacao" }: Props) {
+export function Composer({ userId, defaultKind = "publicacao", displayName, avatarUrl }: Props) {
   const [kind, setKind] = useState<PostKind>(defaultKind);
   const [pickerKey, setPickerKey] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
@@ -35,7 +36,12 @@ export function Composer({ userId, defaultKind = "publicacao" }: Props) {
   const needsEvent = kind === "evento" || kind === "oportunidade";
 
   return (
-    <section id="publicar" className="card composer" aria-label="Criar publicação">
+    <details id="publicar" className="card composer composer-collapsible">
+      <summary className="composer-launch" aria-label="Abrir criação de publicação">
+        <Avatar src={avatarUrl} name={displayName} size={42} />
+        <span className="composer-launch-placeholder">No que estás a pensar, {displayName.split(" ")[0]}?</span>
+        <span className="composer-launch-action">Publicar</span>
+      </summary>
       <form ref={formRef} action={formAction} className="stack">
         <div className="chips" role="radiogroup" aria-label="Tipo de publicação">
           {POST_KINDS.map((option) => (
@@ -83,6 +89,6 @@ export function Composer({ userId, defaultKind = "publicacao" }: Props) {
         {state?.success && <p className="notice success" role="status">{state.success}</p>}
         <SubmitButton pendingText="A publicar…">Publicar</SubmitButton>
       </form>
-    </section>
+    </details>
   );
 }

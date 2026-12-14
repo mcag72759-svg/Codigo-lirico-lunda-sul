@@ -10,7 +10,7 @@ import type { StoryItem } from "@/lib/queries/stories";
 
 type StoryGroup = { author: StoryItem["author"]; stories: StoryItem[] };
 
-export function StoriesViewer({ stories, currentUserId }: { stories: StoryItem[]; currentUserId: string }) {
+export function StoriesViewer({ stories, currentUserId, currentUserName, currentUserAvatar }: { stories: StoryItem[]; currentUserId: string; currentUserName: string; currentUserAvatar: string | null }) {
   const groups = useMemo(() => {
     const byAuthor = new Map<string, StoryGroup>();
     for (const story of stories) {
@@ -26,6 +26,8 @@ export function StoriesViewer({ stories, currentUserId }: { stories: StoryItem[]
   const [active, setActive] = useState<{ group: number; item: number } | null>(null);
   const group = active ? groups[active.group] : null;
   const story = group && active ? group.stories[active.item] : null;
+  const ownGroupIndex = groups.findIndex((item) => item.author.id === currentUserId);
+  const ownGroup = ownGroupIndex >= 0 ? groups[ownGroupIndex] : null;
 
   useEffect(() => {
     if (story) void markStoryViewedAction(story.id).catch(() => undefined);
@@ -60,27 +62,45 @@ export function StoriesViewer({ stories, currentUserId }: { stories: StoryItem[]
     setActive(null);
   }
 
-  if (groups.length === 0) {
-    return (
-      <div className="card empty-state">
-        <h2>Ainda não há histórias</h2>
-        <p className="muted">As histórias das pessoas que segues vão aparecer aqui.</p>
-        <Link href="/pessoas" className="btn ghost">Descobrir artistas</Link>
-      </div>
-    );
-  }
-
   return (
     <>
-      <section className="stories-rail" aria-label="Histórias de quem segues">
+      <section className="stories-rail" aria-label="Histórias da comunidade">
+        {ownGroup ? (
+          <button
+            type="button"
+            className="story-person"
+            aria-label="Abrir a tua história"
+            onClick={() => setActive({ group: ownGroupIndex, item: 0 })}
+          >
+            <span className={`story-ring${ownGroup.stories.every((entry) => entry.viewerViewed) ? " seen" : ""}`}>
+              <Avatar src={currentUserAvatar} name={currentUserName} size={58} />
+            </span>
+            <span>A tua história</span>
+          </button>
+        ) : (
+          <Link href="/historias" className="story-person story-create">
+            <span className="story-ring story-ring-create">
+              <Avatar src={currentUserAvatar} name={currentUserName} size={58} />
+              <span className="story-plus" aria-hidden="true">+</span>
+            </span>
+            <span>A tua história</span>
+          </Link>
+        )}
+
         {groups.map((item, index) => {
+          if (item.author.id === currentUserId) return null;
           const allViewed = item.stories.every((entry) => entry.viewerViewed);
           return (
-            <button type="button" className="story-person" key={item.author.id} onClick={() => setActive({ group: index, item: 0 })}>
+            <button
+              type="button"
+              className="story-person"
+              key={item.author.id}
+              onClick={() => setActive({ group: index, item: 0 })}
+            >
               <span className={`story-ring${allViewed ? " seen" : ""}`}>
                 <Avatar src={item.author.avatarUrl} name={item.author.displayName} size={58} />
               </span>
-              <span>{item.author.id === currentUserId ? "A tua história" : item.author.displayName}</span>
+              <span>{item.author.displayName}</span>
             </button>
           );
         })}

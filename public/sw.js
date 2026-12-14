@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "clls-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v4";
+const CACHE_NAME = CACHE_PREFIX + "v5";
 const PRECACHE_URLS = ["/offline", "/icon.svg"];
 
 self.addEventListener("install", (event) => {

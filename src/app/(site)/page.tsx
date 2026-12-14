@@ -1,107 +1,112 @@
 import Link from "next/link";
-import { Avatar } from "@/components/avatar";
 import { Composer } from "@/components/composer";
-import { Icon } from "@/components/icons";
 import { PostCard } from "@/components/post-card";
-import { getSuggestions } from "@/lib/queries/people";
-import { getFeed, getTrendingPosts } from "@/lib/queries/posts";
+import { StoriesViewer } from "@/components/stories-viewer";
+import { getFeed, getFollowingFeed, getRecentFeed, getTrendingPosts } from "@/lib/queries/posts";
+import { getStoriesForViewer, type StoryItem } from "@/lib/queries/stories";
 import { getViewer } from "@/lib/viewer";
 
 const PAGE_SIZE = 20;
+type FeedView = "para-ti" | "seguindo" | "recentes";
 
-const PLATFORM_AREAS = [
-  { href: "/seguindo", label: "A seguir", description: "Publicações das pessoas que acompanhas.", icon: "users" },
-  { href: "/reels", label: "Reels", description: "Vídeos verticais, música e novos criadores.", icon: "play" },
-  { href: "/historias", label: "Histórias", description: "Momentos da comunidade durante 24 horas.", icon: "image" },
-  { href: "/pessoas", label: "Artistas", description: "Descobre músicos, beatmakers e produtores.", icon: "users" },
-  { href: "/oportunidades", label: "Oportunidades", description: "Eventos, parcerias e oportunidades culturais.", icon: "store" },
-  { href: "/mensagens", label: "Mensagens", description: "Conversas directas e contactos profissionais.", icon: "message" },
-  { href: "/estudio", label: "Estúdio", description: "Acompanha o desempenho do teu conteúdo.", icon: "chart" },
-  { href: "/pesquisa", label: "Pesquisa", description: "Encontra artistas, publicações e hashtags.", icon: "search" },
-] as const;
+const FEED_TABS: { id: FeedView; label: string }[] = [
+  { id: "para-ti", label: "Para ti" },
+  { id: "seguindo", label: "A seguir" },
+  { id: "recentes", label: "Recentes" },
+];
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ pagina?: string }> }) {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ pagina?: string; vista?: string }>;
+}) {
   const { user, canModerate } = await getViewer();
   if (!user) return <Landing />;
 
-  const { pagina } = await searchParams;
-  const page = Math.max(0, Number.parseInt(pagina ?? "0", 10) || 0);
-  const [items, suggestions] = await Promise.all([
-    getFeed(user.id, page),
-    page === 0 ? getSuggestions(user.id, 6) : Promise.resolve([]),
+  const params = await searchParams;
+  const page = Math.max(0, Number.parseInt(params.pagina ?? "0", 10) || 0);
+  const view: FeedView = params.vista === "seguindo" || params.vista === "recentes"
+    ? params.vista
+    : "para-ti";
+
+  const [items, storyResult] = await Promise.all([
+    view === "seguindo" ? getFollowingFeed(user.id, page)
+      : view === "recentes" ? getRecentFeed(user.id, page)
+      : getFeed(user.id, page),
+    getStoriesForViewer(user.id)
+      .then((stories) => ({ stories, ready: true }))
+      .catch(() => ({ stories: [] as StoryItem[], ready: false })),
   ]);
+
   const me = { id: user.id, canModerate };
 
   return (
     <>
-      <section className="page-heading">
-        <h1>Início</h1>
-        <p className="muted small">A tua comunidade artística, num só lugar.</p>
-      </section>
-
-      <section className="card stack platform-hub" aria-labelledby="platform-hub-title">
-        <div className="section-title">
-          <h2 id="platform-hub-title">Explora o Código Lírico</h2>
-          <Link href="/preferencias-feed" className="small">Personalizar</Link>
+      <section className="page-heading home-heading">
+        <div>
+          <h1>Início</h1>
+          <p className="muted small">A comunidade artística da Lunda Sul e de Angola.</p>
         </div>
-        <p className="muted small platform-intro">
-          Da comunidade ao vídeo curto, da música às oportunidades: entra directamente na área que procuras.
-        </p>
-        <nav className="platform-grid" aria-label="Áreas da plataforma">
-          {PLATFORM_AREAS.map((area) => (
-            <Link key={area.href} href={area.href} className="platform-tile">
-              <span className="platform-tile-icon"><Icon name={area.icon} size={20} /></span>
-              <span className="platform-tile-copy">
-                <strong>{area.label}</strong>
-                <small>{area.description}</small>
-              </span>
-              <span className="platform-tile-arrow" aria-hidden="true">›</span>
-            </Link>
-          ))}
-        </nav>
-        <p className="platform-algorithms">
-          <strong>30 algoritmos activos.</strong> Trabalham em conjunto para organizar relevância, tendências,
-          descoberta, oportunidades e segurança, sem substituir as tuas escolhas.
-        </p>
+        <Link href="/notificacoes" className="home-notifications-link">Notificações</Link>
       </section>
 
-      <section className="stack" id="feed" aria-labelledby="feed-title">
-        <div className="section-title">
-          <h2 id="feed-title">Partilhar com a comunidade</h2>
-          <Link href="/seguindo" className="small">Ver A seguir</Link>
-        </div>
-        <Composer userId={user.id} />
+      <nav className="feed-tabs" aria-label="Separadores do Início">
+        {FEED_TABS.map((tab) => (
+          <Link
+            key={tab.id}
+            href={tab.id === "para-ti" ? "/" : "/?vista=" + tab.id}
+            className={"feed-tab" + (view === tab.id ? " active" : "")}
+            aria-current={view === tab.id ? "page" : undefined}
+          >
+            {tab.label}
+          </Link>
+        ))}
+      </nav>
+
+      <section className="home-stories-section" aria-label="Histórias">
+        {storyResult.ready ? (
+          <StoriesViewer
+            stories={storyResult.stories}
+            currentUserId={user.id}
+            currentUserName={user.displayName}
+            currentUserAvatar={user.avatarUrl}
+          />
+        ) : (
+          <p className="muted small">As histórias não estão disponíveis neste momento.</p>
+        )}
       </section>
 
-      {suggestions.length > 0 && (
-        <section className="card stack">
-          <div className="section-title">
-            <h2>Pessoas a conhecer</h2>
-            <Link href="/pessoas" className="small">Ver todas</Link>
-          </div>
-          <ul className="list">
-            {suggestions.map((person) => (
-              <li key={person.id} className="list-item">
-                <Link href={"/perfil/" + person.username}>
-                  <Avatar src={person.avatarUrl} name={person.displayName} size={40} />
-                </Link>
-                <div className="grow">
-                  <Link href={"/perfil/" + person.username} className="author">{person.displayName}</Link>
-                  <div className="muted small">@{person.username}</div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Composer
+        userId={user.id}
+        displayName={user.displayName}
+        avatarUrl={user.avatarUrl}
+      />
 
-      {items.length === 0 && (
-        <p className="empty">O teu feed está a começar. Segue artistas e explora a comunidade para receberes publicações relevantes.</p>
-      )}
-      {items.map((post) => <PostCard key={post.id} post={post} me={me} />)}
+      <section className="feed-stream" aria-label={view === "para-ti" ? "Publicações recomendadas" : view === "seguindo" ? "Publicações de quem segues" : "Publicações recentes"}>
+        {items.length === 0 && (
+          <section className="card empty-feed">
+            <h2>{view === "seguindo" ? "Ainda não segues artistas" : "O teu Início está a começar"}</h2>
+            <p className="muted">
+              {view === "seguindo"
+                ? "Descobre músicos, beatmakers e produtores e acompanha as novidades deles."
+                : "Quando a comunidade publicar, as novidades vão aparecer aqui. Também podes descobrir novos criadores."}
+            </p>
+            <Link href="/pessoas" className="btn primary">Descobrir artistas</Link>
+          </section>
+        )}
+
+        {items.map((post) => <PostCard key={post.id} post={post} me={me} />)}
+      </section>
 
       {items.length === PAGE_SIZE && (
-        <Link href={"/?pagina=" + (page + 1)} className="btn block">Ver mais</Link>
+        <Link
+          href={"/?vista=" + view + "&pagina=" + (page + 1)}
+          className="btn block"
+        >
+          Ver mais publicações
+        </Link>
       )}
     </>
   );
