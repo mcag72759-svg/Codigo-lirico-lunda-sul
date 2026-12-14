@@ -122,7 +122,7 @@ Não exige API externa, chave paga, recolha de GPS, inferência de dados sensív
 - `tests/algorithms.test.ts`: valida 130 algoritmos no motor TypeScript.
 - `tests/integration/postgres.test.ts`: valida 130 entradas e uma pontuação numérica por entrada no PostgreSQL.
 
-**Importante:** a implementação de código e a migração estão versionadas nesta branch. A base de dados de produção só passa a apresentar 130 algoritmos activos depois de a migração 0008 ser aplicada e verificada. Não foi alterada directamente nesta tarefa.
+**Importante:** a aplicação usa o motor TypeScript com os 130 algoritmos quando a base ainda não tem o catálogo completo. O ranking SQL só é usado quando os 130 registos activos estão confirmados. A migração 0008 activa o catálogo e o cálculo SQL no PostgreSQL; não foi aplicada directamente à produção nesta tarefa.
 
 ## Limites e salvaguardas
 
