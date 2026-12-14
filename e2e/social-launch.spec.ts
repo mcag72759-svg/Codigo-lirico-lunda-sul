@@ -99,6 +99,10 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByText("Publicado.", { exact: true })).toBeVisible();
   const postCard = page.locator("article.post").filter({ hasText: postBody });
   await expect(postCard).toBeVisible();
+  await expect(postCard.locator(".creator-identity")).toBeVisible();
+  await expect(postCard.locator(".creator-meta-handle")).toHaveText(`@${artistUsername}`);
+  await expect(postCard.locator(".creator-meta-type")).toHaveText("Músico");
+  await expect(postCard.locator(".post-kind-badge")).toHaveText("Publicação");
 
   // Touch interaction: a short tap likes immediately without opening the picker.
   const reactionTrigger = postCard.locator(".reaction-trigger");
@@ -114,13 +118,13 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(reactionTrigger).toContainText("Gostei");
   await expect(page.getByRole("menuitem", { name: "Adoro", exact: true })).toHaveCount(0);
 
-  // A brief 340ms hold opens the picker; release must not also toggle the default reaction.
+  // A brief 280ms hold opens the picker; release must not also toggle the default reaction.
   await reactionTrigger.evaluate(async (element) => {
     const target = element as HTMLButtonElement;
     const rect = target.getBoundingClientRect();
     const point = { pointerId: 82, pointerType: "touch", isPrimary: true, button: 0, buttons: 1, clientX: rect.x + 12, clientY: rect.y + 12 };
     target.dispatchEvent(new PointerEvent("pointerdown", { ...point, bubbles: true }));
-    await new Promise((resolve) => window.setTimeout(resolve, 390));
+    await new Promise((resolve) => window.setTimeout(resolve, 320));
     target.dispatchEvent(new PointerEvent("pointerup", { ...point, buttons: 0, bubbles: true }));
     target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
   });

@@ -7,8 +7,9 @@ import { REACTION_EMOJI, REACTION_KINDS, REACTION_LABELS, type ReactionKind } fr
 
 type Props = { postId: string; viewerReaction: ReactionKind | null };
 
-const LONG_PRESS_MS = 340;
-const MOVE_CANCEL_PX = 10;
+// Toque normal = reagir; pressão curta = abrir as seis reacções.
+const LONG_PRESS_MS = 280;
+const MOVE_CANCEL_PX = 12;
 
 export function ReactionButton({ postId, viewerReaction }: Props) {
   const router = useRouter();
@@ -192,7 +193,7 @@ export function ReactionButton({ postId, viewerReaction }: Props) {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-controls={menuId}
-        title="Toque para gostar; mantenha premido para escolher uma reação"
+        title="Toque para gostar; mantenha premido brevemente para escolher uma reação"
         disabled={pending}
         onClick={handleClick}
         onKeyDown={handleKeyDown}

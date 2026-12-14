@@ -35,6 +35,10 @@ A aplicação é instalável como PWA. Inclui manifesto, service worker versiona
 
 O service worker sabe apresentar notificações Web Push recebidas. O envio real em segundo plano exige chaves VAPID e um serviço de envio no servidor; não deve ser anunciado como activo enquanto essas credenciais e o emissor não estiverem configurados.
 
+## Memória técnica e continuidade
+
+O estado verificado da produção, limites reais da Neon, recuperação, auditoria de desempenho e plano de escala estão registados em [docs/MEMORIA_TECNICA_CONTINUIDADE.md](docs/MEMORIA_TECNICA_CONTINUIDADE.md). Este dossier é documentação de continuidade; não substitui uma cópia de segurança restaurável da base de dados.
+
 ## Arquitectura
 
 - Next.js 16 App Router, React 19 e TypeScript strict.

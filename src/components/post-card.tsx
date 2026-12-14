@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { toggleBookmarkAction } from "@/app/actions/posts";
-import { Avatar } from "@/components/avatar";
+import { CreatorIdentity } from "@/components/creator-identity";
 import { Icon } from "@/components/icons";
 import { MediaView } from "@/components/media-view";
 import { PostMenu } from "@/components/post-menu";
@@ -8,14 +8,7 @@ import { ReactionButton } from "@/components/reaction-button";
 import { RepostButton } from "@/components/repost-button";
 import { SubmitButton } from "@/components/submit-button";
 import { ViewTracker } from "@/components/view-tracker";
-import {
-  ACCOUNT_TYPE_LABELS,
-  POST_KIND_LABELS,
-  REACTION_EMOJI,
-  type AccountType,
-  type PostKind,
-  type ReactionKind,
-} from "@/lib/constants";
+import { POST_KIND_LABELS, REACTION_EMOJI, type PostKind, type ReactionKind } from "@/lib/constants";
 import { formatCount, formatWhen, timeAgo } from "@/lib/format";
 import type { PostItem } from "@/lib/queries/posts";
 
@@ -37,27 +30,19 @@ export function PostCard({ post, me, detail = false }: Props) {
       {me && <ViewTracker postId={post.id} />}
 
       <header className="post-head">
-        <Link href={`/perfil/${author.username}`} className="post-avatar-link" aria-label={`Perfil de ${author.displayName}`}>
-          <Avatar src={author.avatarUrl} name={author.displayName} size={44} />
-        </Link>
-
-        <div className="post-identity">
-          <div className="post-author-line">
-            <Link href={`/perfil/${author.username}`} className="author post-author-name">
-              {author.displayName}
-              {author.verified && <span className="verified" title="Conta verificada" aria-label="Verificada">✔</span>}
-            </Link>
-            <span className="kind-badge">{POST_KIND_LABELS[post.kind as PostKind] ?? post.kind}</span>
-          </div>
-          <div className="post-meta-line">
-            <span className="post-username">@{author.username}</span>
-            <span aria-hidden="true">·</span>
-            <time dateTime={post.createdAt.toISOString()}>{timeAgo(post.createdAt)}</time>
-            <span aria-hidden="true">·</span>
-            <span>{ACCOUNT_TYPE_LABELS[author.accountType as AccountType] ?? "Criador"}</span>
-          </div>
-        </div>
-
+        <CreatorIdentity
+          displayName={author.displayName}
+          username={author.username}
+          avatarUrl={author.avatarUrl}
+          verified={author.verified}
+          accountType={author.accountType}
+          dateLabel={timeAgo(post.createdAt)}
+          dateTime={post.createdAt.toISOString()}
+          size={44}
+        />
+        <span className="kind-badge post-kind-badge">
+          {POST_KIND_LABELS[post.kind as PostKind] ?? post.kind}
+        </span>
         {me && (
           <PostMenu
             postId={post.id}

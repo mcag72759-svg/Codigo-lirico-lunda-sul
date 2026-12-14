@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Avatar } from "@/components/avatar";
 import { PostMenu } from "@/components/post-menu";
+import { CreatorIdentity } from "@/components/creator-identity";
 import { ReelFollowButton } from "@/components/reel-follow-button";
 import { ReactionButton } from "@/components/reaction-button";
 import { RepostButton } from "@/components/repost-button";
@@ -97,16 +97,15 @@ export function ReelsFeed({ posts, user }: { posts: PostItem[]; user: Viewer }) 
 
           <div className="reel-copy">
             <div className="reel-author-row">
-              <Link href={`/perfil/${post.author.username}`} className="reel-author">
-                <Avatar src={post.author.avatarUrl} name={post.author.displayName} size={42} />
-                <span className="reel-author-info">
-                  <strong>
-                    {post.author.displayName}
-                    {post.author.verified && <span className="reel-verified" aria-label="Conta verificada">✔</span>}
-                  </strong>
-                  <small>@{post.author.username}</small>
-                </span>
-              </Link>
+              <CreatorIdentity
+                displayName={post.author.displayName}
+                username={post.author.username}
+                avatarUrl={post.author.avatarUrl}
+                verified={post.author.verified}
+                accountType={post.author.accountType}
+                size={42}
+                tone="reel"
+              />
               {user && user.id !== post.author.id && (
                 <ReelFollowButton userId={post.author.id} following={Boolean(post.author.viewerFollows)} />
               )}
