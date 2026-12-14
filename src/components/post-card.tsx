@@ -89,7 +89,7 @@ export function PostCard({ post, me, detail = false }: Props) {
         {me ? (
           <ReactionButton postId={post.id} viewerReaction={post.viewerReaction} />
         ) : (
-          <Link className="action" href="/entrar">Reagir</Link>
+          <Link className="action" href="/entrar">Entrar para reagir</Link>
         )}
         <Link className="action" href={`/publicacao/${post.id}`}>
           <Icon name="message" size={18} /> Comentar

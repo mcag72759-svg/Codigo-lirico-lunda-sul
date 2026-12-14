@@ -20,9 +20,11 @@ export async function updateProfileAction(_prev: ActionState, formData: FormData
   if (cover && !isStoredMediaUrl(cover)) return { error: "Imagem de capa inválida. Carregue-a de novo." };
 
   const data = parsed.data;
-  await getDb()
-    .update(users)
-    .set({
+  try {
+    await getDb()
+      .update(users)
+      .set({
+      username: data.username,
       displayName: data.displayName,
       artisticName: data.artisticName ?? null,
       bio: data.bio ?? null,
@@ -34,9 +36,18 @@ export async function updateProfileAction(_prev: ActionState, formData: FormData
       ...(avatar ? { avatarUrl: avatar } : {}),
       ...(cover ? { coverUrl: cover } : {}),
       updatedAt: new Date(),
-    })
-    .where(eq(users.id, user.id));
+      })
+      .where(eq(users.id, user.id));
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error &&
+        (error as { code?: string }).code === "23505") {
+      return { error: "Este nome de utilizador já está em uso." };
+    }
+    throw error;
+  }
 
+  revalidatePath(`/perfil/${user.username}`);
+  revalidatePath(`/perfil/${data.username}`);
   revalidatePath("/", "layout");
   return { success: "Perfil atualizado." };
 }
