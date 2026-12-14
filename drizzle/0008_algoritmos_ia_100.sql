@@ -33,7 +33,7 @@ VALUES
 (60,'relevancia_nacional','Relevância nacional','discovery','Considera o âmbito nacional quando seleccionado.',true,0.0150,jsonb_build_object('signal','national','sign',1)),
 (61,'evento_proximo','Evento próximo','ranking','Dá prioridade moderada a eventos próximos.',true,0.0150,jsonb_build_object('signal','eventSoon','sign',1)),
 (62,'janela_evento','Janela de evento','ranking','Mantém eventos futuros relevantes até à data.',true,0.0150,jsonb_build_object('signal','eventWindow','sign',1)),
-(63,'momentum_hashtag','Momentum de hashtag','discovery','Combina volume de publicações e idade do tema.',true,0.0150,jsonb_build_object('signal','tagMomentum','sign',1)),
+(63,'momentum_hashtag','Momentum de hashtag','discovery','Combina densidade de hashtags na publicação e actualidade.',true,0.0150,jsonb_build_object('signal','tagMomentum','sign',1)),
 (64,'novidade_pessoal','Novidade pessoal','discovery','Favorece conteúdo que a pessoa ainda não viu.',true,0.0150,jsonb_build_object('signal','unseen','sign',1)),
 (65,'equilibrio_exploracao','Equilíbrio de exploração','ranking','Respeita a proporção de descoberta definida.',true,0.0150,jsonb_build_object('signal','exploration','sign',1)),
 (66,'formato_guardado','Formato guardado','discovery','Usa formatos que a pessoa decidiu guardar.',true,0.0150,jsonb_build_object('signal','savedFormat','sign',1)),
