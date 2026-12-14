@@ -92,26 +92,33 @@ export async function deleteCommentAction(commentId: string): Promise<void> {
 export async function toggleCommentLikeAction(commentId: string): Promise<void> {
   const user = await requireUser();
   const db = getDb();
-  const [comment] = await db
-    .select({ authorId: comments.authorId, postId: comments.postId })
-    .from(comments)
-    .where(and(eq(comments.id, commentId), eq(comments.status, "publicado")))
-    .limit(1);
-  if (!comment) return;
+  const outcome = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`comment-like:${commentId}:${user.id}`}, 0))`);
+    const [comment] = await tx
+      .select({ authorId: comments.authorId, postId: comments.postId })
+      .from(comments)
+      .where(and(eq(comments.id, commentId), eq(comments.status, "publicado")))
+      .limit(1);
+    if (!comment) return null;
 
-  const where = and(eq(commentLikes.commentId, commentId), eq(commentLikes.userId, user.id));
-  const [existing] = await db.select({ userId: commentLikes.userId }).from(commentLikes).where(where).limit(1);
-  if (existing) {
-    await db.delete(commentLikes).where(where);
-  } else {
-    await db.insert(commentLikes).values({ commentId, userId: user.id }).onConflictDoNothing();
+    const where = and(eq(commentLikes.commentId, commentId), eq(commentLikes.userId, user.id));
+    const [existing] = await tx.select({ userId: commentLikes.userId }).from(commentLikes).where(where).limit(1);
+    if (existing) {
+      await tx.delete(commentLikes).where(where);
+      return { notify: false, authorId: comment.authorId, postId: comment.postId };
+    }
+    await tx.insert(commentLikes).values({ commentId, userId: user.id }).onConflictDoNothing();
+    return { notify: true, authorId: comment.authorId, postId: comment.postId };
+  });
+
+  if (outcome?.notify) {
     await notify({
-      recipientId: comment.authorId,
+      recipientId: outcome.authorId,
       actorId: user.id,
       kind: "reacao",
       body: `${user.displayName} gostou do seu comentário.`,
-      postId: comment.postId,
-      href: `/publicacao/${comment.postId}`,
+      postId: outcome.postId,
+      href: `/publicacao/${outcome.postId}`,
     });
   }
   revalidatePath("/", "layout");
@@ -119,16 +126,22 @@ export async function toggleCommentLikeAction(commentId: string): Promise<void> 
 
 export async function toggleFollowAction(userId: string): Promise<void> {
   const user = await requireUser();
-  if (userId === user.id || (await isBlockedBetween(user.id, userId))) return;
+  if (userId === user.id || await isBlockedBetween(user.id, userId)) return;
 
   const db = getDb();
-  const where = and(eq(follows.followerId, user.id), eq(follows.followedId, userId));
-  const [existing] = await db.select({ followerId: follows.followerId }).from(follows).where(where).limit(1);
+  const shouldNotify = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`follow:${user.id}:${userId}`}, 0))`);
+    const where = and(eq(follows.followerId, user.id), eq(follows.followedId, userId));
+    const [existing] = await tx.select({ followerId: follows.followerId }).from(follows).where(where).limit(1);
+    if (existing) {
+      await tx.delete(follows).where(where);
+      return false;
+    }
+    await tx.insert(follows).values({ followerId: user.id, followedId: userId }).onConflictDoNothing();
+    return true;
+  });
 
-  if (existing) {
-    await db.delete(follows).where(where);
-  } else {
-    await db.insert(follows).values({ followerId: user.id, followedId: userId }).onConflictDoNothing();
+  if (shouldNotify) {
     await notify({
       recipientId: userId,
       actorId: user.id,
@@ -146,22 +159,20 @@ export async function toggleBlockAction(userId: string): Promise<void> {
   if (userId === user.id) return;
 
   const db = getDb();
-  const where = and(eq(blocks.blockerId, user.id), eq(blocks.blockedId, userId));
-  const [existing] = await db.select({ blockerId: blocks.blockerId }).from(blocks).where(where).limit(1);
-
-  if (existing) {
-    await db.delete(blocks).where(where);
-  } else {
-    await db.insert(blocks).values({ blockerId: user.id, blockedId: userId }).onConflictDoNothing();
-    await db
-      .delete(follows)
-      .where(
-        or(
-          and(eq(follows.followerId, user.id), eq(follows.followedId, userId)),
-          and(eq(follows.followerId, userId), eq(follows.followedId, user.id)),
-        ),
-      );
-  }
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`block:${user.id}:${userId}`}, 0))`);
+    const where = and(eq(blocks.blockerId, user.id), eq(blocks.blockedId, userId));
+    const [existing] = await tx.select({ blockerId: blocks.blockerId }).from(blocks).where(where).limit(1);
+    if (existing) {
+      await tx.delete(blocks).where(where);
+    } else {
+      await tx.insert(blocks).values({ blockerId: user.id, blockedId: userId }).onConflictDoNothing();
+      await tx.delete(follows).where(or(
+        and(eq(follows.followerId, user.id), eq(follows.followedId, userId)),
+        and(eq(follows.followerId, userId), eq(follows.followedId, user.id)),
+      ));
+    }
+  });
   revalidatePath("/", "layout");
 }
 
@@ -275,21 +286,26 @@ export async function toggleRepostAction(postId: string): Promise<void> {
   if (!validSocialUuid(postId)) return;
 
   const db = getDb();
-  const [target] = await db
-    .select({ authorId: posts.authorId, status: posts.status })
-    .from(posts)
-    .where(eq(posts.id, postId))
-    .limit(1);
-  if (!target || target.status !== "publicado" || await isBlockedBetween(user.id, target.authorId)) return;
+  const outcome = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`repost:${postId}:${user.id}`}, 0))`);
+    const [target] = await tx
+      .select({ authorId: posts.authorId, status: posts.status })
+      .from(posts)
+      .where(eq(posts.id, postId))
+      .limit(1);
+    if (!target || target.status !== "publicado") return false;
 
-  const where = and(eq(postReposts.postId, postId), eq(postReposts.userId, user.id));
-  const [existing] = await db.select({ postId: postReposts.postId }).from(postReposts).where(where).limit(1);
-  if (existing) {
-    await db.delete(postReposts).where(where);
-  } else {
-    await db.insert(postReposts).values({ postId, userId: user.id }).onConflictDoNothing();
-  }
+    const where = and(eq(postReposts.postId, postId), eq(postReposts.userId, user.id));
+    const [existing] = await tx.select({ postId: postReposts.postId }).from(postReposts).where(where).limit(1);
+    if (existing) {
+      await tx.delete(postReposts).where(where);
+      return false;
+    }
+    await tx.insert(postReposts).values({ postId, userId: user.id }).onConflictDoNothing();
+    return true;
+  });
 
+  void outcome;
   revalidatePath("/reels");
   revalidatePath("/", "layout");
 }

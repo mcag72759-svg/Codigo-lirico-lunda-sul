@@ -38,33 +38,40 @@ export async function startConversationAction(_prev: ActionState, formData: Form
   if (!target || target.id === user.id) return { error: "Utilizador não encontrado." };
   if (await isBlockedBetween(user.id, target.id)) return { error: "Não é possível enviar mensagens a este utilizador." };
 
-  if (parsed.data.kind === "direta") {
-    const [existing] = await db
-      .select({ id: conversations.id })
-      .from(conversations)
-      .innerJoin(conversationMembers, eq(conversationMembers.conversationId, conversations.id))
-      .where(
-        and(
+  const subject = parsed.data.kind === "negociacao" ? (parsed.data.subject || "Negociação").slice(0, LIMITS.titleMax) : null;
+  const conversationId = await db.transaction(async (tx) => {
+    if (parsed.data.kind === "direta") {
+      const memberKey = [user.id, target.id].sort().join(":");
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${"direct:" + memberKey}, 0))`);
+      const [existing] = await tx
+        .select({ id: conversations.id })
+        .from(conversations)
+        .innerJoin(conversationMembers, eq(conversationMembers.conversationId, conversations.id))
+        .where(and(
           eq(conversations.kind, "direta"),
           eq(conversationMembers.userId, user.id),
-          sql`exists (select 1 from conversation_members cm where cm.conversation_id = ${conversations.id} and cm.user_id = ${target.id})`,
-        ),
-      )
-      .limit(1);
-    if (existing) redirect(`/mensagens/${existing.id}`);
-  }
+          sql`exists (
+            select 1 from conversation_members cm
+            where cm.conversation_id = ${conversations.id} and cm.user_id = ${target.id}
+          )`,
+          sql`(select count(*) from conversation_members cm where cm.conversation_id = ${conversations.id}) = 2`,
+        ))
+        .limit(1);
+      if (existing) return existing.id;
+    }
 
-  const subject = parsed.data.kind === "negociacao" ? (parsed.data.subject || "Negociação").slice(0, LIMITS.titleMax) : null;
-  const [created] = await db
-    .insert(conversations)
-    .values({ kind: parsed.data.kind, subject, createdBy: user.id })
-    .returning({ id: conversations.id });
-  await db.insert(conversationMembers).values([
-    { conversationId: created.id, userId: user.id, lastReadAt: new Date() },
-    { conversationId: created.id, userId: target.id },
-  ]);
+    const [created] = await tx
+      .insert(conversations)
+      .values({ kind: parsed.data.kind, subject, createdBy: user.id })
+      .returning({ id: conversations.id });
+    await tx.insert(conversationMembers).values([
+      { conversationId: created.id, userId: user.id, lastReadAt: new Date() },
+      { conversationId: created.id, userId: target.id },
+    ]);
+    return created.id;
+  });
 
-  redirect(`/mensagens/${created.id}`);
+  redirect(`/mensagens/${conversationId}`);
 }
 
 export async function sendMessageAction(
@@ -93,12 +100,15 @@ export async function sendMessageAction(
   }
 
   const now = new Date();
-  await db.insert(messages).values({ conversationId, senderId: user.id, body: parsed.data.body });
-  await db.update(conversations).set({ lastMessageAt: now, updatedAt: now }).where(eq(conversations.id, conversationId));
-  await db
-    .update(conversationMembers)
-    .set({ lastReadAt: now })
-    .where(and(eq(conversationMembers.conversationId, conversationId), eq(conversationMembers.userId, user.id)));
+  await db.transaction(async (tx) => {
+    await tx.insert(messages).values({ conversationId, senderId: user.id, body: parsed.data.body });
+    await tx.update(conversations)
+      .set({ lastMessageAt: now, updatedAt: now })
+      .where(eq(conversations.id, conversationId));
+    await tx.update(conversationMembers)
+      .set({ lastReadAt: now })
+      .where(and(eq(conversationMembers.conversationId, conversationId), eq(conversationMembers.userId, user.id)));
+  });
 
   for (const other of others) {
     await notify({

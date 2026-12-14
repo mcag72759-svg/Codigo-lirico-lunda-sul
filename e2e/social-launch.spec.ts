@@ -231,6 +231,6 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   expect(manifest.display).toBe("standalone");
   const workerResponse = await request.get("/sw.js");
   expect(workerResponse.status()).toBe(200);
-  expect(await workerResponse.text()).toContain("clls-shell-v4");
+  expect(await workerResponse.text()).toContain("const CACHE_NAME = CACHE_PREFIX + \"v5\";");
   await expect.poll(async () => page.evaluate(async () => Boolean(await navigator.serviceWorker.getRegistration("/")))).toBe(true);
 });

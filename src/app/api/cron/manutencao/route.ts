@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
-import { sql } from "drizzle-orm";
+import { lt, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
+import { stories } from "@/db/schema";
 import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,11 @@ export async function GET(request: Request): Promise<Response> {
     tabela: string;
     removidas: number;
   }[];
+  const [expiredStories] = await db
+    .delete(stories)
+    .where(lt(stories.expiresAt, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)))
+    .returning({ id: stories.id });
+  limpeza.push({ tabela: "historias_expiradas", removidas: expiredStories.length });
 
   return Response.json({ ok: true, limpeza });
 }

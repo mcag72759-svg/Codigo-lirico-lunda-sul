@@ -14,6 +14,22 @@ export async function notify(input: {
   postId?: string | null;
   href?: string | null;
 }): Promise<void> {
+  try {
+    await deliverNotification(input);
+  } catch {
+    // The primary comment/reaction/message is already committed; notification failure must not cause a duplicate retry.
+    console.error("[notifications] Delivery failed.");
+  }
+}
+
+async function deliverNotification(input: {
+  recipientId: string;
+  actorId: string;
+  kind: NotificationKind;
+  body: string;
+  postId?: string | null;
+  href?: string | null;
+}): Promise<void> {
   if (input.recipientId === input.actorId) return;
 
   const db = getDb();

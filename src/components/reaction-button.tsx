@@ -51,7 +51,7 @@ export function ReactionButton({ postId, viewerReaction }: Props) {
   }
 
   function handleHover() {
-    if (window.matchMedia("(hover: hover)").matches) setOpen(true);
+    setOpen(true);
   }
 
   const label = current ? REACTION_LABELS[current] : "Gostar";
@@ -80,6 +80,9 @@ export function ReactionButton({ postId, viewerReaction }: Props) {
         type="button"
         className={`action${current ? " on" : ""}`}
         aria-pressed={Boolean(current)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onFocus={handleHover}
         onClick={handleClick}
         onPointerDown={startPress}
         onPointerUp={cancelPress}
