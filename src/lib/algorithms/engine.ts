@@ -19,6 +19,8 @@ export type AlgorithmPostInput = {
   accountType?: string;
   eventHours?: number | null;
   hashtagCount?: number;
+  tagPostCount?: number;
+  tagAgeHours?: number;
   wordCount?: number;
   bodyLength?: number;
   hasTitle?: boolean;
@@ -306,6 +308,8 @@ export function rankFeedCandidates<T extends PostItem>(items: T[], now = Date.no
         bodyLength: item.body.trim().length,
         wordCount: (item.body.match(/[\p{L}\p{N}]+/gu) ?? []).length,
         hashtagCount: [...item.body.matchAll(/#([\p{L}\p{N}_]+)/gu)].length,
+        tagPostCount: [...item.body.matchAll(/#([\p{L}\p{N}_]+)/gu)].length,
+        tagAgeHours: Math.max(0, (now - item.createdAt.getTime()) / 3_600_000),
         accountType: item.author.accountType,
         eventHours: item.eventAt ? (item.eventAt.getTime() - now) / 3_600_000 : 1_000_000,
         postsByAuthorInFeed: authorCounts.get(item.author.id) ?? 0,
