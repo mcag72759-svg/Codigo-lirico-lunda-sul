@@ -1,106 +1,106 @@
 -- 100 algoritmos adicionais (31–130), com sinais determinísticos e controlados.
-INSERT INTO social_algorithm_catalog (algorithm_id, slug, name, category, purpose, enabled, weight)
+INSERT INTO social_algorithm_catalog (algorithm_id, slug, name, category, purpose, enabled, weight, config)
 VALUES
-(31,'frescor_seis_horas','Frescor 6h','ranking','Favorece publicações recentes na janela curta.',true,0.0150),
-(32,'frescor_diario','Frescor diário','ranking','Equilibra actualidade com conteúdo ainda relevante.',true,0.0150),
-(33,'cauda_longa','Cauda longa','ranking','Mantém conteúdo útil durante vários dias.',true,0.0150),
-(34,'conversa_profunda','Conversa profunda','ranking','Valoriza comentários em relação a reacções superficiais.',true,0.0150),
-(35,'conversao_reacoes','Conversão de reacções','ranking','Mede reacções em proporção às visualizações.',true,0.0150),
-(36,'eficiencia_interacao','Eficiência de interacção','ranking','Compara interacções com a exposição recebida.',true,0.0150),
-(37,'partilha_natural','Partilha natural','ranking','Reconhece partilhas proporcionais à audiência.',true,0.0150),
-(38,'dialogo_comunidade','Diálogo comunitário','ranking','Distingue publicações que geram conversa.',true,0.0150),
-(39,'contexto_completo','Contexto completo','ranking','Combina texto, título e media.',true,0.0150),
-(40,'titulo_presente','Título presente','ranking','Valoriza títulos úteis sem os tornar obrigatórios.',true,0.0150),
-(41,'riqueza_textual','Riqueza textual','ranking','Mede contexto textual sem avaliar opinião.',true,0.0150),
-(42,'densidade_palavras','Densidade de palavras','ranking','Reconhece descrições com contexto suficiente.',true,0.0150),
-(43,'hashtags_equilibradas','Hashtags equilibradas','discovery','Favorece etiquetas úteis e evita excesso.',true,0.0150),
-(44,'afinidade_audio','Afinidade áudio','discovery','Dá sinal a publicações em formato áudio.',true,0.0150),
-(45,'afinidade_video','Afinidade vídeo','discovery','Dá sinal a publicações em formato vídeo.',true,0.0150),
-(46,'afinidade_imagem','Afinidade imagem','discovery','Reconhece publicações visuais estáticas.',true,0.0150),
-(47,'conteudo_musical','Conteúdo musical','discovery','Identifica faixas, música e áudio artístico.',true,0.0150),
-(48,'perfil_artista','Perfil de artista','discovery','Aproxima conteúdo de perfis criativos.',true,0.0150),
-(49,'perfil_completo','Perfil completo','discovery','Usa campos públicos preenchidos pelo próprio criador.',true,0.0150),
-(50,'criador_verificado','Criador verificado','discovery','Considera o estado de verificação confirmado.',true,0.0150),
-(51,'criador_ativo','Criador activo','discovery','Favorece autores com actividade recente.',true,0.0150),
-(52,'talento_emergente','Talento emergente','discovery','Dá oportunidade proporcional a contas recentes e pequenas.',true,0.0150),
-(53,'criador_pouco_exposto','Criador pouco exposto','discovery','Reduz a concentração nos perfis de maior audiência.',true,0.0150),
-(54,'rede_em_comum','Rede em comum','discovery','Usa ligações mútuas já existentes.',true,0.0150),
-(55,'relacao_seguida','Relação seguida','ranking','Respeita a escolha explícita de seguir um autor.',true,0.0150),
-(56,'afinidade_generos','Afinidade de géneros','discovery','Compara géneros declarados por pessoa e artista.',true,0.0150),
-(57,'compatibilidade_competencias','Compatibilidade de competências','discovery','Cruza competências declaradas com oportunidades.',true,0.0150),
-(58,'relevancia_local','Relevância local','discovery','Usa apenas a localização escolhida no perfil e âmbito escolhido.',true,0.0150),
-(59,'relevancia_regional','Relevância regional','discovery','Ajusta conteúdos ao âmbito regional seleccionado.',true,0.0150),
-(60,'relevancia_nacional','Relevância nacional','discovery','Considera o âmbito nacional quando seleccionado.',true,0.0150),
-(61,'evento_proximo','Evento próximo','ranking','Dá prioridade moderada a eventos próximos.',true,0.0150),
-(62,'janela_evento','Janela de evento','ranking','Mantém eventos futuros relevantes até à data.',true,0.0150),
-(63,'momentum_hashtag','Momentum de hashtag','discovery','Combina volume de publicações e idade do tema.',true,0.0150),
-(64,'novidade_pessoal','Novidade pessoal','discovery','Favorece conteúdo que a pessoa ainda não viu.',true,0.0150),
-(65,'equilibrio_exploracao','Equilíbrio de exploração','ranking','Respeita a proporção de descoberta definida.',true,0.0150),
-(66,'formato_guardado','Formato guardado','discovery','Usa formatos que a pessoa decidiu guardar.',true,0.0150),
-(67,'diversidade_criadores','Diversidade de criadores','ranking','Evita sequências do mesmo autor.',true,0.0150),
-(68,'popularidade_controlada','Popularidade controlada','ranking','Usa popularidade com saturação limitada.',true,0.0150),
-(69,'qualidade_reacoes','Qualidade das reacções','ranking','Pondera reacções positivas sem premiar reacções negativas.',true,0.0150),
-(70,'sinal_apoio','Sinal de apoio','ranking','Reconhece a reacção Apoio.',true,0.0150),
-(71,'sinal_afeto','Sinal de afecto','ranking','Reconhece a reacção Adoro.',true,0.0150),
-(72,'sinal_surpresa','Sinal de surpresa','ranking','Reconhece a reacção Uau.',true,0.0150),
-(73,'sinal_humor','Sinal de humor','ranking','Reconhece a reacção Haha sem sobrevalorizar polémica.',true,0.0150),
-(74,'sinal_tristeza','Sinal de tristeza','ranking','Evita transformar reacções de tristeza em prémio de alcance.',true,0.0150),
-(75,'sinergia_media_texto','Sinergia media e texto','ranking','Combina anexo com descrição contextual.',true,0.0150),
-(76,'sinergia_titulo_corpo','Sinergia título e corpo','ranking','Valoriza publicações com título e explicação.',true,0.0150),
-(77,'sinergia_texto_etiquetas','Texto e etiquetas','discovery','Liga hashtags ao contexto textual.',true,0.0150),
-(78,'audio_por_genero','Áudio por género','discovery','Cruza áudio com género musical declarado.',true,0.0150),
-(79,'video_com_contexto','Vídeo com contexto','ranking','Valoriza vídeo acompanhado de informação.',true,0.0150),
-(80,'musica_por_genero','Música por género','discovery','Combina conteúdo musical com afinidade artística.',true,0.0150),
-(81,'portfolio_artistico','Portfólio artístico','discovery','Combina perfil preenchido e identidade criativa.',true,0.0150),
-(82,'disponibilidade_profissional','Disponibilidade profissional','discovery','Respeita a opção pública de disponibilidade.',true,0.0150),
-(83,'prontidao_colaboracao','Prontidão para colaboração','discovery','Cruza competências e disponibilidade declarada.',true,0.0150),
-(84,'ligacao_comunidade','Ligação à comunidade','discovery','Combina ligações mútuas e âmbito escolhido.',true,0.0150),
-(85,'artista_local','Artista local','discovery','Dá visibilidade a artistas da comunidade seleccionada.',true,0.0150),
-(86,'janela_novos_talentos','Janela de novos talentos','discovery','Reserva exposição inicial sem depender de seguidores.',true,0.0150),
-(87,'audiencia_pequena','Audiência pequena','discovery','Evita que o tamanho da audiência determine tudo.',true,0.0150),
-(88,'criador_em_crescimento','Criador em crescimento','discovery','Combina pequena audiência e actividade recente.',true,0.0150),
-(89,'actividade_recente','Actividade recente','discovery','Considera a actividade recente do criador.',true,0.0150),
-(90,'perfil_estavel','Perfil estável','discovery','Combina completude e verificação confirmada.',true,0.0150),
-(91,'confianca_relacao','Confiança de relação','ranking','Usa seguir ou ligações mútuas, sem inferir intimidade.',true,0.0150),
-(92,'profundidade_rede','Profundidade da rede','discovery','Valoriza uma rede de ligações moderada.',true,0.0150),
-(93,'penalizacao_repeticao','Penalização de repetição','ranking','Reduz a sequência do mesmo autor no feed.',true,0.0150),
-(94,'penalizacao_saturacao','Penalização de saturação','ranking','Limita o domínio permanente de contas muito grandes.',true,0.0150),
-(95,'penalizacao_ja_visto','Penalização já visto','ranking','Evita repetir conteúdo já apresentado.',true,0.0150),
-(96,'penalizacao_sem_media','Penalização sem media','ranking','Sinaliza falta de anexo em formatos musicais ou vídeo.',true,0.0150),
-(97,'detalhe_publicacao','Detalhe da publicação','ranking','Mede contexto, título e media de forma simples.',true,0.0150),
-(98,'texto_conciso','Texto conciso','ranking','Favorece descrições com dimensão legível.',true,0.0150),
-(99,'densidade_contextual','Densidade contextual','ranking','Usa quantidade de palavras como sinal auxiliar.',true,0.0150),
-(100,'excesso_hashtags','Excesso de hashtags','ranking','Reduz pontuação quando há etiquetas em excesso.',true,0.0150),
-(101,'link_sem_contexto','Link sem contexto','ranking','Desvaloriza links sem descrição ou media.',true,0.0150),
-(102,'ausencia_titulo','Ausência de título','ranking','Aplica apenas um pequeno ajuste por falta de título.',true,0.0150),
-(103,'ausencia_contexto','Ausência de contexto','ranking','Reduz conteúdo vazio sem penalizar opiniões.',true,0.0150),
-(104,'audio_primeiro','Áudio primeiro','discovery','Dá sinal combinado a áudio e género compatível.',true,0.0150),
-(105,'video_primeiro','Vídeo primeiro','discovery','Equilibra formato vídeo e actualidade.',true,0.0150),
-(106,'imagem_primeiro','Imagem primeiro','discovery','Combina imagem com uma descrição mínima.',true,0.0150),
-(107,'formato_misto','Formato misto','ranking','Valoriza publicação que junta texto e media.',true,0.0150),
-(108,'formato_preferido','Formato preferido','discovery','Respeita os formatos escolhidos pela pessoa.',true,0.0150),
-(109,'musica_evento','Música e evento','discovery','Relaciona anúncios musicais com eventos e lançamentos.',true,0.0150),
-(110,'tipo_oportunidade','Tipo oportunidade','discovery','Reconhece ofertas e parcerias relevantes.',true,0.0150),
-(111,'timing_evento','Timing do evento','ranking','Reduz a pontuação de eventos distantes.',true,0.0150),
-(112,'tipo_evento','Tipo de evento','discovery','Dá sinal temporal a publicações classificadas como evento.',true,0.0150),
-(113,'competencias_prontas','Competências prontas','discovery','Considera compatibilidade para trabalho ou parceria.',true,0.0150),
-(114,'actividade_comentarios','Actividade de comentários','ranking','Usa volume moderado de comentários.',true,0.0150),
-(115,'actividade_reacoes','Actividade de reacções','ranking','Usa volume de reacções sem o tornar absoluto.',true,0.0150),
-(116,'actividade_visualizacoes','Actividade de visualizações','ranking','Usa exposição como contexto, não como mérito isolado.',true,0.0150),
-(117,'actividade_partilhas','Actividade de partilhas','ranking','Considera partilhas recebidas.',true,0.0150),
-(118,'mistura_interacoes','Mistura de interacções','ranking','Considera diversidade de tipos de reacção.',true,0.0150),
-(119,'profundidade_engajamento','Profundidade de envolvimento','ranking','Pondera comentários e partilhas acima de visualizações.',true,0.0150),
-(120,'impulso_inicial','Impulso inicial','ranking','Compara interacções com o tempo decorrido.',true,0.0150),
-(121,'frescura_interacao','Frescura com interacção','ranking','Combina actualidade e resposta da comunidade.',true,0.0150),
-(122,'interesse_audiencia','Interesse da audiência','discovery','Combina afinidade e interacções positivas.',true,0.0150),
-(123,'descoberta_nicho','Descoberta de nicho','discovery','Ajuda temas menos saturados a serem descobertos.',true,0.0150),
-(124,'popularidade_tema','Popularidade do tema','discovery','Usa volume de publicações por tema.',true,0.0150),
-(125,'densidade_hashtags','Densidade de hashtags','discovery','Mede etiquetas em relação ao tamanho do texto.',true,0.0150),
-(126,'tema_claro','Tema claro','discovery','Usa título ou hashtag para identificar o assunto.',true,0.0150),
-(127,'publicacao_completa','Publicação completa','ranking','Combina título, texto, media e hashtags.',true,0.0150),
-(128,'confianca_criador','Confiança do criador','discovery','Usa sinais públicos e verificáveis do perfil.',true,0.0150),
-(129,'encaixe_audiencia','Encaixe de audiência','discovery','Combina género, seguimento e formato guardado.',true,0.0150),
-(130,'bonus_descoberta','Bónus de descoberta','discovery','Combina novidade e oportunidade para novos criadores.',true,0.0150)
+(31,'frescor_seis_horas','Frescor 6h','ranking','Favorece publicações recentes na janela curta.',true,0.0150,jsonb_build_object('signal','fresh6','sign',1)),
+(32,'frescor_diario','Frescor diário','ranking','Equilibra actualidade com conteúdo ainda relevante.',true,0.0150,jsonb_build_object('signal','fresh24','sign',1)),
+(33,'cauda_longa','Cauda longa','ranking','Mantém conteúdo útil durante vários dias.',true,0.0150,jsonb_build_object('signal','fresh7d','sign',1)),
+(34,'conversa_profunda','Conversa profunda','ranking','Valoriza comentários em relação a reacções superficiais.',true,0.0150,jsonb_build_object('signal','commentDepth','sign',1)),
+(35,'conversao_reacoes','Conversão de reacções','ranking','Mede reacções em proporção às visualizações.',true,0.0150,jsonb_build_object('signal','reactionRate','sign',1)),
+(36,'eficiencia_interacao','Eficiência de interacção','ranking','Compara interacções com a exposição recebida.',true,0.0150,jsonb_build_object('signal','engagementEfficiency','sign',1)),
+(37,'partilha_natural','Partilha natural','ranking','Reconhece partilhas proporcionais à audiência.',true,0.0150,jsonb_build_object('signal','shareRate','sign',1)),
+(38,'dialogo_comunidade','Diálogo comunitário','ranking','Distingue publicações que geram conversa.',true,0.0150,jsonb_build_object('signal','dialog','sign',1)),
+(39,'contexto_completo','Contexto completo','ranking','Combina texto, título e media.',true,0.0150,jsonb_build_object('signal','context','sign',1)),
+(40,'titulo_presente','Título presente','ranking','Valoriza títulos úteis sem os tornar obrigatórios.',true,0.0150,jsonb_build_object('signal','title','sign',1)),
+(41,'riqueza_textual','Riqueza textual','ranking','Mede contexto textual sem avaliar opinião.',true,0.0150,jsonb_build_object('signal','bodyRichness','sign',1)),
+(42,'densidade_palavras','Densidade de palavras','ranking','Reconhece descrições com contexto suficiente.',true,0.0150,jsonb_build_object('signal','wordRichness','sign',1)),
+(43,'hashtags_equilibradas','Hashtags equilibradas','discovery','Favorece etiquetas úteis e evita excesso.',true,0.0150,jsonb_build_object('signal','hashtagBalance','sign',1)),
+(44,'afinidade_audio','Afinidade áudio','discovery','Dá sinal a publicações em formato áudio.',true,0.0150,jsonb_build_object('signal','audio','sign',1)),
+(45,'afinidade_video','Afinidade vídeo','discovery','Dá sinal a publicações em formato vídeo.',true,0.0150,jsonb_build_object('signal','video','sign',1)),
+(46,'afinidade_imagem','Afinidade imagem','discovery','Reconhece publicações visuais estáticas.',true,0.0150,jsonb_build_object('signal','image','sign',1)),
+(47,'conteudo_musical','Conteúdo musical','discovery','Identifica faixas, música e áudio artístico.',true,0.0150,jsonb_build_object('signal','music','sign',1)),
+(48,'perfil_artista','Perfil de artista','discovery','Aproxima conteúdo de perfis criativos.',true,0.0150,jsonb_build_object('signal','artist','sign',1)),
+(49,'perfil_completo','Perfil completo','discovery','Usa campos públicos preenchidos pelo próprio criador.',true,0.0150,jsonb_build_object('signal','profile','sign',1)),
+(50,'criador_verificado','Criador verificado','discovery','Considera o estado de verificação confirmado.',true,0.0150,jsonb_build_object('signal','verified','sign',1)),
+(51,'criador_ativo','Criador activo','discovery','Favorece autores com actividade recente.',true,0.0150,jsonb_build_object('signal','creatorActivity','sign',1)),
+(52,'talento_emergente','Talento emergente','discovery','Dá oportunidade proporcional a contas recentes e pequenas.',true,0.0150,jsonb_build_object('signal','emerging','sign',1)),
+(53,'criador_pouco_exposto','Criador pouco exposto','discovery','Reduz a concentração nos perfis de maior audiência.',true,0.0150,jsonb_build_object('signal','underexposed','sign',1)),
+(54,'rede_em_comum','Rede em comum','discovery','Usa ligações mútuas já existentes.',true,0.0150,jsonb_build_object('signal','network','sign',1)),
+(55,'relacao_seguida','Relação seguida','ranking','Respeita a escolha explícita de seguir um autor.',true,0.0150,jsonb_build_object('signal','follows','sign',1)),
+(56,'afinidade_generos','Afinidade de géneros','discovery','Compara géneros declarados por pessoa e artista.',true,0.0150,jsonb_build_object('signal','genre','sign',1)),
+(57,'compatibilidade_competencias','Compatibilidade de competências','discovery','Cruza competências declaradas com oportunidades.',true,0.0150,jsonb_build_object('signal','skill','sign',1)),
+(58,'relevancia_local','Relevância local','discovery','Usa apenas a localização escolhida no perfil e âmbito escolhido.',true,0.0150,jsonb_build_object('signal','local','sign',1)),
+(59,'relevancia_regional','Relevância regional','discovery','Ajusta conteúdos ao âmbito regional seleccionado.',true,0.0150,jsonb_build_object('signal','regional','sign',1)),
+(60,'relevancia_nacional','Relevância nacional','discovery','Considera o âmbito nacional quando seleccionado.',true,0.0150,jsonb_build_object('signal','national','sign',1)),
+(61,'evento_proximo','Evento próximo','ranking','Dá prioridade moderada a eventos próximos.',true,0.0150,jsonb_build_object('signal','eventSoon','sign',1)),
+(62,'janela_evento','Janela de evento','ranking','Mantém eventos futuros relevantes até à data.',true,0.0150,jsonb_build_object('signal','eventWindow','sign',1)),
+(63,'momentum_hashtag','Momentum de hashtag','discovery','Combina volume de publicações e idade do tema.',true,0.0150,jsonb_build_object('signal','tagMomentum','sign',1)),
+(64,'novidade_pessoal','Novidade pessoal','discovery','Favorece conteúdo que a pessoa ainda não viu.',true,0.0150,jsonb_build_object('signal','unseen','sign',1)),
+(65,'equilibrio_exploracao','Equilíbrio de exploração','ranking','Respeita a proporção de descoberta definida.',true,0.0150,jsonb_build_object('signal','exploration','sign',1)),
+(66,'formato_guardado','Formato guardado','discovery','Usa formatos que a pessoa decidiu guardar.',true,0.0150,jsonb_build_object('signal','savedFormat','sign',1)),
+(67,'diversidade_criadores','Diversidade de criadores','ranking','Evita sequências do mesmo autor.',true,0.0150,jsonb_build_object('signal','creatorDiversity','sign',1)),
+(68,'popularidade_controlada','Popularidade controlada','ranking','Usa popularidade com saturação limitada.',true,0.0150,jsonb_build_object('signal','controlledPopularity','sign',1)),
+(69,'qualidade_reacoes','Qualidade das reacções','ranking','Pondera reacções positivas sem premiar reacções negativas.',true,0.0150,jsonb_build_object('signal','positiveQuality','sign',1)),
+(70,'sinal_apoio','Sinal de apoio','ranking','Reconhece a reacção Apoio.',true,0.0150,jsonb_build_object('signal','support','sign',1)),
+(71,'sinal_afeto','Sinal de afecto','ranking','Reconhece a reacção Adoro.',true,0.0150,jsonb_build_object('signal','affection','sign',1)),
+(72,'sinal_surpresa','Sinal de surpresa','ranking','Reconhece a reacção Uau.',true,0.0150,jsonb_build_object('signal','wow','sign',1)),
+(73,'sinal_humor','Sinal de humor','ranking','Reconhece a reacção Haha sem sobrevalorizar polémica.',true,0.0150,jsonb_build_object('signal','humour','sign',1)),
+(74,'sinal_tristeza','Sinal de tristeza','ranking','Evita transformar reacções de tristeza em prémio de alcance.',true,0.0150,jsonb_build_object('signal','sadness','sign',-1)),
+(75,'sinergia_media_texto','Sinergia media e texto','ranking','Combina anexo com descrição contextual.',true,0.0150,jsonb_build_object('signal','mediaText','sign',1)),
+(76,'sinergia_titulo_corpo','Sinergia título e corpo','ranking','Valoriza publicações com título e explicação.',true,0.0150,jsonb_build_object('signal','titleBody','sign',1)),
+(77,'sinergia_texto_etiquetas','Texto e etiquetas','discovery','Liga hashtags ao contexto textual.',true,0.0150,jsonb_build_object('signal','textTags','sign',1)),
+(78,'audio_por_genero','Áudio por género','discovery','Cruza áudio com género musical declarado.',true,0.0150,jsonb_build_object('signal','audioGenre','sign',1)),
+(79,'video_com_contexto','Vídeo com contexto','ranking','Valoriza vídeo acompanhado de informação.',true,0.0150,jsonb_build_object('signal','videoContext','sign',1)),
+(80,'musica_por_genero','Música por género','discovery','Combina conteúdo musical com afinidade artística.',true,0.0150,jsonb_build_object('signal','musicGenre','sign',1)),
+(81,'portfolio_artistico','Portfólio artístico','discovery','Combina perfil preenchido e identidade criativa.',true,0.0150,jsonb_build_object('signal','portfolio','sign',1)),
+(82,'disponibilidade_profissional','Disponibilidade profissional','discovery','Respeita a opção pública de disponibilidade.',true,0.0150,jsonb_build_object('signal','workReady','sign',1)),
+(83,'prontidao_colaboracao','Prontidão para colaboração','discovery','Cruza competências e disponibilidade declarada.',true,0.0150,jsonb_build_object('signal','collaboration','sign',1)),
+(84,'ligacao_comunidade','Ligação à comunidade','discovery','Combina ligações mútuas e âmbito escolhido.',true,0.0150,jsonb_build_object('signal','community','sign',1)),
+(85,'artista_local','Artista local','discovery','Dá visibilidade a artistas da comunidade seleccionada.',true,0.0150,jsonb_build_object('signal','localArtist','sign',1)),
+(86,'janela_novos_talentos','Janela de novos talentos','discovery','Reserva exposição inicial sem depender de seguidores.',true,0.0150,jsonb_build_object('signal','newTalent','sign',1)),
+(87,'audiencia_pequena','Audiência pequena','discovery','Evita que o tamanho da audiência determine tudo.',true,0.0150,jsonb_build_object('signal','smallAudience','sign',1)),
+(88,'criador_em_crescimento','Criador em crescimento','discovery','Combina pequena audiência e actividade recente.',true,0.0150,jsonb_build_object('signal','growingCreator','sign',1)),
+(89,'actividade_recente','Actividade recente','discovery','Considera a actividade recente do criador.',true,0.0150,jsonb_build_object('signal','recentlyActive','sign',1)),
+(90,'perfil_estavel','Perfil estável','discovery','Combina completude e verificação confirmada.',true,0.0150,jsonb_build_object('signal','stableProfile','sign',1)),
+(91,'confianca_relacao','Confiança de relação','ranking','Usa seguir ou ligações mútuas, sem inferir intimidade.',true,0.0150,jsonb_build_object('signal','relationConfidence','sign',1)),
+(92,'profundidade_rede','Profundidade da rede','discovery','Valoriza uma rede de ligações moderada.',true,0.0150,jsonb_build_object('signal','networkDepth','sign',1)),
+(93,'penalizacao_repeticao','Penalização de repetição','ranking','Reduz a sequência do mesmo autor no feed.',true,0.0150,jsonb_build_object('signal','repeatPenalty','sign',1)),
+(94,'penalizacao_saturacao','Penalização de saturação','ranking','Limita o domínio permanente de contas muito grandes.',true,0.0150,jsonb_build_object('signal','overexposurePenalty','sign',1)),
+(95,'penalizacao_ja_visto','Penalização já visto','ranking','Evita repetir conteúdo já apresentado.',true,0.0150,jsonb_build_object('signal','seenPenalty','sign',1)),
+(96,'penalizacao_sem_media','Penalização sem media','ranking','Sinaliza falta de anexo em formatos musicais ou vídeo.',true,0.0150,jsonb_build_object('signal','noMediaPenalty','sign',1)),
+(97,'detalhe_publicacao','Detalhe da publicação','ranking','Mede contexto, título e media de forma simples.',true,0.0150,jsonb_build_object('signal','detail','sign',1)),
+(98,'texto_conciso','Texto conciso','ranking','Favorece descrições com dimensão legível.',true,0.0150,jsonb_build_object('signal','concise','sign',1)),
+(99,'densidade_contextual','Densidade contextual','ranking','Usa quantidade de palavras como sinal auxiliar.',true,0.0150,jsonb_build_object('signal','wordDensity','sign',1)),
+(100,'excesso_hashtags','Excesso de hashtags','ranking','Reduz pontuação quando há etiquetas em excesso.',true,0.0150,jsonb_build_object('signal','tagOverflowPenalty','sign',1)),
+(101,'link_sem_contexto','Link sem contexto','ranking','Desvaloriza links sem descrição ou media.',true,0.0150,jsonb_build_object('signal','linkOnlyPenalty','sign',1)),
+(102,'ausencia_titulo','Ausência de título','ranking','Aplica apenas um pequeno ajuste por falta de título.',true,0.0150,jsonb_build_object('signal','noTitlePenalty','sign',1)),
+(103,'ausencia_contexto','Ausência de contexto','ranking','Reduz conteúdo vazio sem penalizar opiniões.',true,0.0150,jsonb_build_object('signal','noContextPenalty','sign',1)),
+(104,'audio_primeiro','Áudio primeiro','discovery','Dá sinal combinado a áudio e género compatível.',true,0.0150,jsonb_build_object('signal','audioFirst','sign',1)),
+(105,'video_primeiro','Vídeo primeiro','discovery','Equilibra formato vídeo e actualidade.',true,0.0150,jsonb_build_object('signal','videoFirst','sign',1)),
+(106,'imagem_primeiro','Imagem primeiro','discovery','Combina imagem com uma descrição mínima.',true,0.0150,jsonb_build_object('signal','imageFirst','sign',1)),
+(107,'formato_misto','Formato misto','ranking','Valoriza publicação que junta texto e media.',true,0.0150,jsonb_build_object('signal','mixedMedia','sign',1)),
+(108,'formato_preferido','Formato preferido','discovery','Respeita os formatos escolhidos pela pessoa.',true,0.0150,jsonb_build_object('signal','formatMatch','sign',1)),
+(109,'musica_evento','Música e evento','discovery','Relaciona anúncios musicais com eventos e lançamentos.',true,0.0150,jsonb_build_object('signal','musicEvent','sign',1)),
+(110,'tipo_oportunidade','Tipo oportunidade','discovery','Reconhece ofertas e parcerias relevantes.',true,0.0150,jsonb_build_object('signal','opportunityKind','sign',1)),
+(111,'timing_evento','Timing do evento','ranking','Reduz a pontuação de eventos distantes.',true,0.0150,jsonb_build_object('signal','eventTiming','sign',1)),
+(112,'tipo_evento','Tipo de evento','discovery','Dá sinal temporal a publicações classificadas como evento.',true,0.0150,jsonb_build_object('signal','eventType','sign',1)),
+(113,'competencias_prontas','Competências prontas','discovery','Considera compatibilidade para trabalho ou parceria.',true,0.0150,jsonb_build_object('signal','skillsReady','sign',1)),
+(114,'actividade_comentarios','Actividade de comentários','ranking','Usa volume moderado de comentários.',true,0.0150,jsonb_build_object('signal','commentActivity','sign',1)),
+(115,'actividade_reacoes','Actividade de reacções','ranking','Usa volume de reacções sem o tornar absoluto.',true,0.0150,jsonb_build_object('signal','reactionActivity','sign',1)),
+(116,'actividade_visualizacoes','Actividade de visualizações','ranking','Usa exposição como contexto, não como mérito isolado.',true,0.0150,jsonb_build_object('signal','viewActivity','sign',1)),
+(117,'actividade_partilhas','Actividade de partilhas','ranking','Considera partilhas recebidas.',true,0.0150,jsonb_build_object('signal','shareActivity','sign',1)),
+(118,'mistura_interacoes','Mistura de interacções','ranking','Considera diversidade de tipos de reacção.',true,0.0150,jsonb_build_object('signal','interactionMix','sign',1)),
+(119,'profundidade_engajamento','Profundidade de envolvimento','ranking','Pondera comentários e partilhas acima de visualizações.',true,0.0150,jsonb_build_object('signal','engagementDepth','sign',1)),
+(120,'impulso_inicial','Impulso inicial','ranking','Compara interacções com o tempo decorrido.',true,0.0150,jsonb_build_object('signal','earlyMomentum','sign',1)),
+(121,'frescura_interacao','Frescura com interacção','ranking','Combina actualidade e resposta da comunidade.',true,0.0150,jsonb_build_object('signal','freshnessInteraction','sign',1)),
+(122,'interesse_audiencia','Interesse da audiência','discovery','Combina afinidade e interacções positivas.',true,0.0150,jsonb_build_object('signal','audienceInterest','sign',1)),
+(123,'descoberta_nicho','Descoberta de nicho','discovery','Ajuda temas menos saturados a serem descobertos.',true,0.0150,jsonb_build_object('signal','nicheDiscovery','sign',1)),
+(124,'popularidade_tema','Popularidade do tema','discovery','Usa volume de publicações por tema.',true,0.0150,jsonb_build_object('signal','topicPopularity','sign',1)),
+(125,'densidade_hashtags','Densidade de hashtags','discovery','Mede etiquetas em relação ao tamanho do texto.',true,0.0150,jsonb_build_object('signal','hashtagDensity','sign',1)),
+(126,'tema_claro','Tema claro','discovery','Usa título ou hashtag para identificar o assunto.',true,0.0150,jsonb_build_object('signal','clearTopic','sign',1)),
+(127,'publicacao_completa','Publicação completa','ranking','Combina título, texto, media e hashtags.',true,0.0150,jsonb_build_object('signal','postCompleteness','sign',1)),
+(128,'confianca_criador','Confiança do criador','discovery','Usa sinais públicos e verificáveis do perfil.',true,0.0150,jsonb_build_object('signal','creatorTrust','sign',1)),
+(129,'encaixe_audiencia','Encaixe de audiência','discovery','Combina género, seguimento e formato guardado.',true,0.0150,jsonb_build_object('signal','audienceFit','sign',1)),
+(130,'bonus_descoberta','Bónus de descoberta','discovery','Combina novidade e oportunidade para novos criadores.',true,0.0150,jsonb_build_object('signal','discoveryBonus','sign',1))
 ON CONFLICT (slug) DO UPDATE SET
   algorithm_id = excluded.algorithm_id,
   name = excluded.name,
@@ -108,6 +108,7 @@ ON CONFLICT (slug) DO UPDATE SET
   purpose = excluded.purpose,
   enabled = excluded.enabled,
   weight = excluded.weight,
+  config = excluded.config,
   updated_at = now();
 --> statement-breakpoint
 CREATE OR REPLACE FUNCTION social_ai_100_signals(p_features jsonb)
@@ -328,120 +329,126 @@ DECLARE
   v_signals jsonb := social_ai_100_signals(p_features);
 BEGIN
   CASE lower(p_algorithm)
-    WHEN 'frescor_seis_horas' THEN coalesce((v_signals ->> 'fresh6')::numeric, 0)
-    WHEN 'frescor_diario' THEN coalesce((v_signals ->> 'fresh24')::numeric, 0)
-    WHEN 'cauda_longa' THEN coalesce((v_signals ->> 'fresh7d')::numeric, 0)
-    WHEN 'conversa_profunda' THEN coalesce((v_signals ->> 'commentDepth')::numeric, 0)
-    WHEN 'conversao_reacoes' THEN coalesce((v_signals ->> 'reactionRate')::numeric, 0)
-    WHEN 'eficiencia_interacao' THEN coalesce((v_signals ->> 'engagementEfficiency')::numeric, 0)
-    WHEN 'partilha_natural' THEN coalesce((v_signals ->> 'shareRate')::numeric, 0)
-    WHEN 'dialogo_comunidade' THEN coalesce((v_signals ->> 'dialog')::numeric, 0)
-    WHEN 'contexto_completo' THEN coalesce((v_signals ->> 'context')::numeric, 0)
-    WHEN 'titulo_presente' THEN coalesce((v_signals ->> 'title')::numeric, 0)
-    WHEN 'riqueza_textual' THEN coalesce((v_signals ->> 'bodyRichness')::numeric, 0)
-    WHEN 'densidade_palavras' THEN coalesce((v_signals ->> 'wordRichness')::numeric, 0)
-    WHEN 'hashtags_equilibradas' THEN coalesce((v_signals ->> 'hashtagBalance')::numeric, 0)
-    WHEN 'afinidade_audio' THEN coalesce((v_signals ->> 'audio')::numeric, 0)
-    WHEN 'afinidade_video' THEN coalesce((v_signals ->> 'video')::numeric, 0)
-    WHEN 'afinidade_imagem' THEN coalesce((v_signals ->> 'image')::numeric, 0)
-    WHEN 'conteudo_musical' THEN coalesce((v_signals ->> 'music')::numeric, 0)
-    WHEN 'perfil_artista' THEN coalesce((v_signals ->> 'artist')::numeric, 0)
-    WHEN 'perfil_completo' THEN coalesce((v_signals ->> 'profile')::numeric, 0)
-    WHEN 'criador_verificado' THEN coalesce((v_signals ->> 'verified')::numeric, 0)
-    WHEN 'criador_ativo' THEN coalesce((v_signals ->> 'creatorActivity')::numeric, 0)
-    WHEN 'talento_emergente' THEN coalesce((v_signals ->> 'emerging')::numeric, 0)
-    WHEN 'criador_pouco_exposto' THEN coalesce((v_signals ->> 'underexposed')::numeric, 0)
-    WHEN 'rede_em_comum' THEN coalesce((v_signals ->> 'network')::numeric, 0)
-    WHEN 'relacao_seguida' THEN coalesce((v_signals ->> 'follows')::numeric, 0)
-    WHEN 'afinidade_generos' THEN coalesce((v_signals ->> 'genre')::numeric, 0)
-    WHEN 'compatibilidade_competencias' THEN coalesce((v_signals ->> 'skill')::numeric, 0)
-    WHEN 'relevancia_local' THEN coalesce((v_signals ->> 'local')::numeric, 0)
-    WHEN 'relevancia_regional' THEN coalesce((v_signals ->> 'regional')::numeric, 0)
-    WHEN 'relevancia_nacional' THEN coalesce((v_signals ->> 'national')::numeric, 0)
-    WHEN 'evento_proximo' THEN coalesce((v_signals ->> 'eventSoon')::numeric, 0)
-    WHEN 'janela_evento' THEN coalesce((v_signals ->> 'eventWindow')::numeric, 0)
-    WHEN 'momentum_hashtag' THEN coalesce((v_signals ->> 'tagMomentum')::numeric, 0)
-    WHEN 'novidade_pessoal' THEN coalesce((v_signals ->> 'unseen')::numeric, 0)
-    WHEN 'equilibrio_exploracao' THEN coalesce((v_signals ->> 'exploration')::numeric, 0)
-    WHEN 'formato_guardado' THEN coalesce((v_signals ->> 'savedFormat')::numeric, 0)
-    WHEN 'diversidade_criadores' THEN coalesce((v_signals ->> 'creatorDiversity')::numeric, 0)
-    WHEN 'popularidade_controlada' THEN coalesce((v_signals ->> 'controlledPopularity')::numeric, 0)
-    WHEN 'qualidade_reacoes' THEN coalesce((v_signals ->> 'positiveQuality')::numeric, 0)
-    WHEN 'sinal_apoio' THEN coalesce((v_signals ->> 'support')::numeric, 0)
-    WHEN 'sinal_afeto' THEN coalesce((v_signals ->> 'affection')::numeric, 0)
-    WHEN 'sinal_surpresa' THEN coalesce((v_signals ->> 'wow')::numeric, 0)
-    WHEN 'sinal_humor' THEN coalesce((v_signals ->> 'humour')::numeric, 0)
-    WHEN 'sinal_tristeza' THEN -coalesce((v_signals ->> 'sadness')::numeric, 0)
-    WHEN 'sinergia_media_texto' THEN coalesce((v_signals ->> 'mediaText')::numeric, 0)
-    WHEN 'sinergia_titulo_corpo' THEN coalesce((v_signals ->> 'titleBody')::numeric, 0)
-    WHEN 'sinergia_texto_etiquetas' THEN coalesce((v_signals ->> 'textTags')::numeric, 0)
-    WHEN 'audio_por_genero' THEN coalesce((v_signals ->> 'audioGenre')::numeric, 0)
-    WHEN 'video_com_contexto' THEN coalesce((v_signals ->> 'videoContext')::numeric, 0)
-    WHEN 'musica_por_genero' THEN coalesce((v_signals ->> 'musicGenre')::numeric, 0)
-    WHEN 'portfolio_artistico' THEN coalesce((v_signals ->> 'portfolio')::numeric, 0)
-    WHEN 'disponibilidade_profissional' THEN coalesce((v_signals ->> 'workReady')::numeric, 0)
-    WHEN 'prontidao_colaboracao' THEN coalesce((v_signals ->> 'collaboration')::numeric, 0)
-    WHEN 'ligacao_comunidade' THEN coalesce((v_signals ->> 'community')::numeric, 0)
-    WHEN 'artista_local' THEN coalesce((v_signals ->> 'localArtist')::numeric, 0)
-    WHEN 'janela_novos_talentos' THEN coalesce((v_signals ->> 'newTalent')::numeric, 0)
-    WHEN 'audiencia_pequena' THEN coalesce((v_signals ->> 'smallAudience')::numeric, 0)
-    WHEN 'criador_em_crescimento' THEN coalesce((v_signals ->> 'growingCreator')::numeric, 0)
-    WHEN 'actividade_recente' THEN coalesce((v_signals ->> 'recentlyActive')::numeric, 0)
-    WHEN 'perfil_estavel' THEN coalesce((v_signals ->> 'stableProfile')::numeric, 0)
-    WHEN 'confianca_relacao' THEN coalesce((v_signals ->> 'relationConfidence')::numeric, 0)
-    WHEN 'profundidade_rede' THEN coalesce((v_signals ->> 'networkDepth')::numeric, 0)
-    WHEN 'penalizacao_repeticao' THEN coalesce((v_signals ->> 'repeatPenalty')::numeric, 0)
-    WHEN 'penalizacao_saturacao' THEN coalesce((v_signals ->> 'overexposurePenalty')::numeric, 0)
-    WHEN 'penalizacao_ja_visto' THEN coalesce((v_signals ->> 'seenPenalty')::numeric, 0)
-    WHEN 'penalizacao_sem_media' THEN coalesce((v_signals ->> 'noMediaPenalty')::numeric, 0)
-    WHEN 'detalhe_publicacao' THEN coalesce((v_signals ->> 'detail')::numeric, 0)
-    WHEN 'texto_conciso' THEN coalesce((v_signals ->> 'concise')::numeric, 0)
-    WHEN 'densidade_contextual' THEN coalesce((v_signals ->> 'wordDensity')::numeric, 0)
-    WHEN 'excesso_hashtags' THEN coalesce((v_signals ->> 'tagOverflowPenalty')::numeric, 0)
-    WHEN 'link_sem_contexto' THEN coalesce((v_signals ->> 'linkOnlyPenalty')::numeric, 0)
-    WHEN 'ausencia_titulo' THEN coalesce((v_signals ->> 'noTitlePenalty')::numeric, 0)
-    WHEN 'ausencia_contexto' THEN coalesce((v_signals ->> 'noContextPenalty')::numeric, 0)
-    WHEN 'audio_primeiro' THEN coalesce((v_signals ->> 'audioFirst')::numeric, 0)
-    WHEN 'video_primeiro' THEN coalesce((v_signals ->> 'videoFirst')::numeric, 0)
-    WHEN 'imagem_primeiro' THEN coalesce((v_signals ->> 'imageFirst')::numeric, 0)
-    WHEN 'formato_misto' THEN coalesce((v_signals ->> 'mixedMedia')::numeric, 0)
-    WHEN 'formato_preferido' THEN coalesce((v_signals ->> 'formatMatch')::numeric, 0)
-    WHEN 'musica_evento' THEN coalesce((v_signals ->> 'musicEvent')::numeric, 0)
-    WHEN 'tipo_oportunidade' THEN coalesce((v_signals ->> 'opportunityKind')::numeric, 0)
-    WHEN 'timing_evento' THEN coalesce((v_signals ->> 'eventTiming')::numeric, 0)
-    WHEN 'tipo_evento' THEN coalesce((v_signals ->> 'eventType')::numeric, 0)
-    WHEN 'competencias_prontas' THEN coalesce((v_signals ->> 'skillsReady')::numeric, 0)
-    WHEN 'actividade_comentarios' THEN coalesce((v_signals ->> 'commentActivity')::numeric, 0)
-    WHEN 'actividade_reacoes' THEN coalesce((v_signals ->> 'reactionActivity')::numeric, 0)
-    WHEN 'actividade_visualizacoes' THEN coalesce((v_signals ->> 'viewActivity')::numeric, 0)
-    WHEN 'actividade_partilhas' THEN coalesce((v_signals ->> 'shareActivity')::numeric, 0)
-    WHEN 'mistura_interacoes' THEN coalesce((v_signals ->> 'interactionMix')::numeric, 0)
-    WHEN 'profundidade_engajamento' THEN coalesce((v_signals ->> 'engagementDepth')::numeric, 0)
-    WHEN 'impulso_inicial' THEN coalesce((v_signals ->> 'earlyMomentum')::numeric, 0)
-    WHEN 'frescura_interacao' THEN coalesce((v_signals ->> 'freshnessInteraction')::numeric, 0)
-    WHEN 'interesse_audiencia' THEN coalesce((v_signals ->> 'audienceInterest')::numeric, 0)
-    WHEN 'descoberta_nicho' THEN coalesce((v_signals ->> 'nicheDiscovery')::numeric, 0)
-    WHEN 'popularidade_tema' THEN coalesce((v_signals ->> 'topicPopularity')::numeric, 0)
-    WHEN 'densidade_hashtags' THEN coalesce((v_signals ->> 'hashtagDensity')::numeric, 0)
-    WHEN 'tema_claro' THEN coalesce((v_signals ->> 'clearTopic')::numeric, 0)
-    WHEN 'publicacao_completa' THEN coalesce((v_signals ->> 'postCompleteness')::numeric, 0)
-    WHEN 'confianca_criador' THEN coalesce((v_signals ->> 'creatorTrust')::numeric, 0)
-    WHEN 'encaixe_audiencia' THEN coalesce((v_signals ->> 'audienceFit')::numeric, 0)
-    WHEN 'bonus_descoberta' THEN coalesce((v_signals ->> 'discoveryBonus')::numeric, 0)
+    WHEN 'frescor_seis_horas' THEN RETURN coalesce((v_signals ->> 'fresh6')::numeric, 0);
+    WHEN 'frescor_diario' THEN RETURN coalesce((v_signals ->> 'fresh24')::numeric, 0);
+    WHEN 'cauda_longa' THEN RETURN coalesce((v_signals ->> 'fresh7d')::numeric, 0);
+    WHEN 'conversa_profunda' THEN RETURN coalesce((v_signals ->> 'commentDepth')::numeric, 0);
+    WHEN 'conversao_reacoes' THEN RETURN coalesce((v_signals ->> 'reactionRate')::numeric, 0);
+    WHEN 'eficiencia_interacao' THEN RETURN coalesce((v_signals ->> 'engagementEfficiency')::numeric, 0);
+    WHEN 'partilha_natural' THEN RETURN coalesce((v_signals ->> 'shareRate')::numeric, 0);
+    WHEN 'dialogo_comunidade' THEN RETURN coalesce((v_signals ->> 'dialog')::numeric, 0);
+    WHEN 'contexto_completo' THEN RETURN coalesce((v_signals ->> 'context')::numeric, 0);
+    WHEN 'titulo_presente' THEN RETURN coalesce((v_signals ->> 'title')::numeric, 0);
+    WHEN 'riqueza_textual' THEN RETURN coalesce((v_signals ->> 'bodyRichness')::numeric, 0);
+    WHEN 'densidade_palavras' THEN RETURN coalesce((v_signals ->> 'wordRichness')::numeric, 0);
+    WHEN 'hashtags_equilibradas' THEN RETURN coalesce((v_signals ->> 'hashtagBalance')::numeric, 0);
+    WHEN 'afinidade_audio' THEN RETURN coalesce((v_signals ->> 'audio')::numeric, 0);
+    WHEN 'afinidade_video' THEN RETURN coalesce((v_signals ->> 'video')::numeric, 0);
+    WHEN 'afinidade_imagem' THEN RETURN coalesce((v_signals ->> 'image')::numeric, 0);
+    WHEN 'conteudo_musical' THEN RETURN coalesce((v_signals ->> 'music')::numeric, 0);
+    WHEN 'perfil_artista' THEN RETURN coalesce((v_signals ->> 'artist')::numeric, 0);
+    WHEN 'perfil_completo' THEN RETURN coalesce((v_signals ->> 'profile')::numeric, 0);
+    WHEN 'criador_verificado' THEN RETURN coalesce((v_signals ->> 'verified')::numeric, 0);
+    WHEN 'criador_ativo' THEN RETURN coalesce((v_signals ->> 'creatorActivity')::numeric, 0);
+    WHEN 'talento_emergente' THEN RETURN coalesce((v_signals ->> 'emerging')::numeric, 0);
+    WHEN 'criador_pouco_exposto' THEN RETURN coalesce((v_signals ->> 'underexposed')::numeric, 0);
+    WHEN 'rede_em_comum' THEN RETURN coalesce((v_signals ->> 'network')::numeric, 0);
+    WHEN 'relacao_seguida' THEN RETURN coalesce((v_signals ->> 'follows')::numeric, 0);
+    WHEN 'afinidade_generos' THEN RETURN coalesce((v_signals ->> 'genre')::numeric, 0);
+    WHEN 'compatibilidade_competencias' THEN RETURN coalesce((v_signals ->> 'skill')::numeric, 0);
+    WHEN 'relevancia_local' THEN RETURN coalesce((v_signals ->> 'local')::numeric, 0);
+    WHEN 'relevancia_regional' THEN RETURN coalesce((v_signals ->> 'regional')::numeric, 0);
+    WHEN 'relevancia_nacional' THEN RETURN coalesce((v_signals ->> 'national')::numeric, 0);
+    WHEN 'evento_proximo' THEN RETURN coalesce((v_signals ->> 'eventSoon')::numeric, 0);
+    WHEN 'janela_evento' THEN RETURN coalesce((v_signals ->> 'eventWindow')::numeric, 0);
+    WHEN 'momentum_hashtag' THEN RETURN coalesce((v_signals ->> 'tagMomentum')::numeric, 0);
+    WHEN 'novidade_pessoal' THEN RETURN coalesce((v_signals ->> 'unseen')::numeric, 0);
+    WHEN 'equilibrio_exploracao' THEN RETURN coalesce((v_signals ->> 'exploration')::numeric, 0);
+    WHEN 'formato_guardado' THEN RETURN coalesce((v_signals ->> 'savedFormat')::numeric, 0);
+    WHEN 'diversidade_criadores' THEN RETURN coalesce((v_signals ->> 'creatorDiversity')::numeric, 0);
+    WHEN 'popularidade_controlada' THEN RETURN coalesce((v_signals ->> 'controlledPopularity')::numeric, 0);
+    WHEN 'qualidade_reacoes' THEN RETURN coalesce((v_signals ->> 'positiveQuality')::numeric, 0);
+    WHEN 'sinal_apoio' THEN RETURN coalesce((v_signals ->> 'support')::numeric, 0);
+    WHEN 'sinal_afeto' THEN RETURN coalesce((v_signals ->> 'affection')::numeric, 0);
+    WHEN 'sinal_surpresa' THEN RETURN coalesce((v_signals ->> 'wow')::numeric, 0);
+    WHEN 'sinal_humor' THEN RETURN coalesce((v_signals ->> 'humour')::numeric, 0);
+    WHEN 'sinal_tristeza' THEN RETURN -coalesce((v_signals ->> 'sadness')::numeric, 0);
+    WHEN 'sinergia_media_texto' THEN RETURN coalesce((v_signals ->> 'mediaText')::numeric, 0);
+    WHEN 'sinergia_titulo_corpo' THEN RETURN coalesce((v_signals ->> 'titleBody')::numeric, 0);
+    WHEN 'sinergia_texto_etiquetas' THEN RETURN coalesce((v_signals ->> 'textTags')::numeric, 0);
+    WHEN 'audio_por_genero' THEN RETURN coalesce((v_signals ->> 'audioGenre')::numeric, 0);
+    WHEN 'video_com_contexto' THEN RETURN coalesce((v_signals ->> 'videoContext')::numeric, 0);
+    WHEN 'musica_por_genero' THEN RETURN coalesce((v_signals ->> 'musicGenre')::numeric, 0);
+    WHEN 'portfolio_artistico' THEN RETURN coalesce((v_signals ->> 'portfolio')::numeric, 0);
+    WHEN 'disponibilidade_profissional' THEN RETURN coalesce((v_signals ->> 'workReady')::numeric, 0);
+    WHEN 'prontidao_colaboracao' THEN RETURN coalesce((v_signals ->> 'collaboration')::numeric, 0);
+    WHEN 'ligacao_comunidade' THEN RETURN coalesce((v_signals ->> 'community')::numeric, 0);
+    WHEN 'artista_local' THEN RETURN coalesce((v_signals ->> 'localArtist')::numeric, 0);
+    WHEN 'janela_novos_talentos' THEN RETURN coalesce((v_signals ->> 'newTalent')::numeric, 0);
+    WHEN 'audiencia_pequena' THEN RETURN coalesce((v_signals ->> 'smallAudience')::numeric, 0);
+    WHEN 'criador_em_crescimento' THEN RETURN coalesce((v_signals ->> 'growingCreator')::numeric, 0);
+    WHEN 'actividade_recente' THEN RETURN coalesce((v_signals ->> 'recentlyActive')::numeric, 0);
+    WHEN 'perfil_estavel' THEN RETURN coalesce((v_signals ->> 'stableProfile')::numeric, 0);
+    WHEN 'confianca_relacao' THEN RETURN coalesce((v_signals ->> 'relationConfidence')::numeric, 0);
+    WHEN 'profundidade_rede' THEN RETURN coalesce((v_signals ->> 'networkDepth')::numeric, 0);
+    WHEN 'penalizacao_repeticao' THEN RETURN coalesce((v_signals ->> 'repeatPenalty')::numeric, 0);
+    WHEN 'penalizacao_saturacao' THEN RETURN coalesce((v_signals ->> 'overexposurePenalty')::numeric, 0);
+    WHEN 'penalizacao_ja_visto' THEN RETURN coalesce((v_signals ->> 'seenPenalty')::numeric, 0);
+    WHEN 'penalizacao_sem_media' THEN RETURN coalesce((v_signals ->> 'noMediaPenalty')::numeric, 0);
+    WHEN 'detalhe_publicacao' THEN RETURN coalesce((v_signals ->> 'detail')::numeric, 0);
+    WHEN 'texto_conciso' THEN RETURN coalesce((v_signals ->> 'concise')::numeric, 0);
+    WHEN 'densidade_contextual' THEN RETURN coalesce((v_signals ->> 'wordDensity')::numeric, 0);
+    WHEN 'excesso_hashtags' THEN RETURN coalesce((v_signals ->> 'tagOverflowPenalty')::numeric, 0);
+    WHEN 'link_sem_contexto' THEN RETURN coalesce((v_signals ->> 'linkOnlyPenalty')::numeric, 0);
+    WHEN 'ausencia_titulo' THEN RETURN coalesce((v_signals ->> 'noTitlePenalty')::numeric, 0);
+    WHEN 'ausencia_contexto' THEN RETURN coalesce((v_signals ->> 'noContextPenalty')::numeric, 0);
+    WHEN 'audio_primeiro' THEN RETURN coalesce((v_signals ->> 'audioFirst')::numeric, 0);
+    WHEN 'video_primeiro' THEN RETURN coalesce((v_signals ->> 'videoFirst')::numeric, 0);
+    WHEN 'imagem_primeiro' THEN RETURN coalesce((v_signals ->> 'imageFirst')::numeric, 0);
+    WHEN 'formato_misto' THEN RETURN coalesce((v_signals ->> 'mixedMedia')::numeric, 0);
+    WHEN 'formato_preferido' THEN RETURN coalesce((v_signals ->> 'formatMatch')::numeric, 0);
+    WHEN 'musica_evento' THEN RETURN coalesce((v_signals ->> 'musicEvent')::numeric, 0);
+    WHEN 'tipo_oportunidade' THEN RETURN coalesce((v_signals ->> 'opportunityKind')::numeric, 0);
+    WHEN 'timing_evento' THEN RETURN coalesce((v_signals ->> 'eventTiming')::numeric, 0);
+    WHEN 'tipo_evento' THEN RETURN coalesce((v_signals ->> 'eventType')::numeric, 0);
+    WHEN 'competencias_prontas' THEN RETURN coalesce((v_signals ->> 'skillsReady')::numeric, 0);
+    WHEN 'actividade_comentarios' THEN RETURN coalesce((v_signals ->> 'commentActivity')::numeric, 0);
+    WHEN 'actividade_reacoes' THEN RETURN coalesce((v_signals ->> 'reactionActivity')::numeric, 0);
+    WHEN 'actividade_visualizacoes' THEN RETURN coalesce((v_signals ->> 'viewActivity')::numeric, 0);
+    WHEN 'actividade_partilhas' THEN RETURN coalesce((v_signals ->> 'shareActivity')::numeric, 0);
+    WHEN 'mistura_interacoes' THEN RETURN coalesce((v_signals ->> 'interactionMix')::numeric, 0);
+    WHEN 'profundidade_engajamento' THEN RETURN coalesce((v_signals ->> 'engagementDepth')::numeric, 0);
+    WHEN 'impulso_inicial' THEN RETURN coalesce((v_signals ->> 'earlyMomentum')::numeric, 0);
+    WHEN 'frescura_interacao' THEN RETURN coalesce((v_signals ->> 'freshnessInteraction')::numeric, 0);
+    WHEN 'interesse_audiencia' THEN RETURN coalesce((v_signals ->> 'audienceInterest')::numeric, 0);
+    WHEN 'descoberta_nicho' THEN RETURN coalesce((v_signals ->> 'nicheDiscovery')::numeric, 0);
+    WHEN 'popularidade_tema' THEN RETURN coalesce((v_signals ->> 'topicPopularity')::numeric, 0);
+    WHEN 'densidade_hashtags' THEN RETURN coalesce((v_signals ->> 'hashtagDensity')::numeric, 0);
+    WHEN 'tema_claro' THEN RETURN coalesce((v_signals ->> 'clearTopic')::numeric, 0);
+    WHEN 'publicacao_completa' THEN RETURN coalesce((v_signals ->> 'postCompleteness')::numeric, 0);
+    WHEN 'confianca_criador' THEN RETURN coalesce((v_signals ->> 'creatorTrust')::numeric, 0);
+    WHEN 'encaixe_audiencia' THEN RETURN coalesce((v_signals ->> 'audienceFit')::numeric, 0);
+    WHEN 'bonus_descoberta' THEN RETURN coalesce((v_signals ->> 'discoveryBonus')::numeric, 0);
     ELSE RETURN 0;
   END CASE;
 END;
 $$;
 --> statement-breakpoint
 CREATE OR REPLACE FUNCTION social_feed_rank(p_features jsonb)
-RETURNS numeric LANGUAGE sql STABLE AS $$
+RETURNS numeric LANGUAGE sql STABLE AS $
+  WITH ai_signals AS MATERIALIZED (
+    SELECT social_ai_100_signals(p_features) AS signals
+  )
   SELECT coalesce(sum(
     c.weight * CASE
-      WHEN c.algorithm_id BETWEEN 31 AND 130 THEN social_ai_100_score(c.slug, p_features)
+      WHEN c.algorithm_id BETWEEN 31 AND 130 THEN
+        coalesce((s.signals ->> (c.config ->> 'signal'))::numeric, 0)
+        * coalesce((c.config ->> 'sign')::numeric, 1)
       ELSE social_algorithm_score(c.slug, p_features)
     END
   ), 0)::numeric
   FROM social_algorithm_catalog c
+  CROSS JOIN ai_signals s
   WHERE c.enabled = true
     AND c.category IN ('ranking', 'discovery');
-$$;
+$;
