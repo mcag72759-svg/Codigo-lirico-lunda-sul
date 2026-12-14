@@ -139,7 +139,7 @@ function buildSignals(input: AI100Input): Signals {
   const local = input.sameLocation && scope !== "global" ? 1 : 0;
   const profile = clamp((input.profileCompleteness ?? 0) / 100);
   const tagAge = Math.max(0, input.tagAgeHours ?? ageHours);
-  const tagCount = Math.max(0, input.tagPostCount ?? 0);
+  const tagCount = Math.max(0, input.tagPostCount ?? input.hashtagCount ?? 0);
   const formatMatch = input.preferredKinds?.includes(mediaKind || kind) ? 1 : 0;
   const positiveQuality = positive / reactionTotal;
   const viewsScale = clamp(Math.log1p(views) / Math.log(101));
