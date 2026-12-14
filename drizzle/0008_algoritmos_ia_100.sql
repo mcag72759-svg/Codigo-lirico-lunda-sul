@@ -94,7 +94,7 @@ VALUES
 (121,'frescura_interacao','Frescura com interacção','ranking','Combina actualidade e resposta da comunidade.',true,0.0150,jsonb_build_object('signal','freshnessInteraction','sign',1)),
 (122,'interesse_audiencia','Interesse da audiência','discovery','Combina afinidade e interacções positivas.',true,0.0150,jsonb_build_object('signal','audienceInterest','sign',1)),
 (123,'descoberta_nicho','Descoberta de nicho','discovery','Ajuda temas menos saturados a serem descobertos.',true,0.0150,jsonb_build_object('signal','nicheDiscovery','sign',1)),
-(124,'popularidade_tema','Popularidade do tema','discovery','Usa volume de publicações por tema.',true,0.0150,jsonb_build_object('signal','topicPopularity','sign',1)),
+(124,'popularidade_tema','Popularidade do tema','discovery','Usa a quantidade de etiquetas presentes na publicação.',true,0.0150,jsonb_build_object('signal','topicPopularity','sign',1)),
 (125,'densidade_hashtags','Densidade de hashtags','discovery','Mede etiquetas em relação ao tamanho do texto.',true,0.0150,jsonb_build_object('signal','hashtagDensity','sign',1)),
 (126,'tema_claro','Tema claro','discovery','Usa título ou hashtag para identificar o assunto.',true,0.0150,jsonb_build_object('signal','clearTopic','sign',1)),
 (127,'publicacao_completa','Publicação completa','ranking','Combina título, texto, media e hashtags.',true,0.0150,jsonb_build_object('signal','postCompleteness','sign',1)),
