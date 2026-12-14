@@ -194,7 +194,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   const firstMessage = "Mensagem E2E do visitante " + stamp;
   const replyMessage = "Resposta E2E do artista " + stamp;
   await page.goto("/mensagens");
-  await page.getByText("Nova conversa", { exact: true }).click();
+  await page.locator("details.inbox-new-conversation > summary[aria-label='Nova conversa']").click();
+  await expect(page.locator("details.inbox-new-conversation")).toHaveAttribute("open", "");
   await page.getByLabel("Nome de utilizador da pessoa").fill(artistUsername);
   await page.getByLabel("Tipo").selectOption("direta");
   await page.getByRole("button", { name: "Abrir conversa" }).click();

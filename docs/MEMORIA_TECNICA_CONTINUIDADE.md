@@ -70,7 +70,9 @@ Em 14-12-2026:
 - Repositório ligado: `mcag72759-svg/Codigo-lirico-lunda-sul`.
 - Branch de produção: `main`.
 - Região de execução observada: GRU.
-- Commit observado: `c207b1fd7f2f2d01ef909d21e218ea5252073a22`, deploy em estado `READY`.
+- A versão funcional com identidade partilhada de criador e pressão de reacção de 280 ms foi publicada no commit `382ac427e4414be249bc4d10e28cab87c47f745d`; deploy `dpl_GJ3ZwnNPvyuK2uGPxYSoeB2k8bSk`, estado `READY`.
+- A release de produção mais recente verificada é o commit `882321b7ce4286478487727f26d523891e989d59`; deploy `dpl_2CHdx31gS9pYtGsV2EhAQ7hRwg4h`, estado `READY`. Esse commit mantém o código funcional anterior e actualiza a verificação E2E.
+- O domínio oficial `codigo-lirico-lunda-sul.vercel.app` está verificado e o alias está atribuído ao deploy `dpl_2CHdx31gS9pYtGsV2EhAQ7hRwg4h`.
 - Consulta de erros de runtime para as 24 horas anteriores: nenhum erro encontrado.
 - Health endpoint verifica PostgreSQL e presença mínima de configuração, sem devolver segredos.
 
