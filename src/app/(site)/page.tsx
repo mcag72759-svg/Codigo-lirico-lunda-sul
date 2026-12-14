@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Composer } from "@/components/composer";
 import { Icon } from "@/components/icons";
 import { PeopleList } from "@/components/people-list";
@@ -6,7 +7,7 @@ import { PostCard } from "@/components/post-card";
 import { StoriesViewer } from "@/components/stories-viewer";
 import { getFeed, getFollowingFeed, getRecentFeed, getTrendingPosts } from "@/lib/queries/posts";
 import { getSuggestions } from "@/lib/queries/people";
-import { getStoriesForViewer, type StoryItem } from "@/lib/queries/stories";
+import { getStoriesForViewer } from "@/lib/queries/stories";
 import { getViewer } from "@/lib/viewer";
 
 const PAGE_SIZE = 20;
@@ -42,15 +43,9 @@ export default async function HomePage({
     ? params.vista
     : "para-ti";
 
-  const [items, storyResult, suggestions] = await Promise.all([
-    view === "seguindo" ? getFollowingFeed(user.id, page)
-      : view === "recentes" ? getRecentFeed(user.id, page)
-      : getFeed(user.id, page),
-    getStoriesForViewer(user.id)
-      .then((stories) => ({ stories, ready: true }))
-      .catch(() => ({ stories: [] as StoryItem[], ready: false })),
-    getSuggestions(user.id, 4).catch(() => []),
-  ]);
+  const items = view === "seguindo" ? await getFollowingFeed(user.id, page)
+    : view === "recentes" ? await getRecentFeed(user.id, page)
+    : await getFeed(user.id, page);
 
   const me = { id: user.id, canModerate };
 
@@ -109,16 +104,13 @@ export default async function HomePage({
         </nav>
 
         <section className="home-stories-section" aria-label="Histórias">
-          {storyResult.ready ? (
-            <StoriesViewer
-              stories={storyResult.stories}
-              currentUserId={user.id}
-              currentUserName={user.displayName}
-              currentUserAvatar={user.avatarUrl}
+          <Suspense fallback={<p className="muted small">A carregar histórias…</p>}>
+            <StoriesSection
+              userId={user.id}
+              displayName={user.displayName}
+              avatarUrl={user.avatarUrl}
             />
-          ) : (
-            <p className="muted small">As histórias não estão disponíveis neste momento.</p>
-          )}
+          </Suspense>
         </section>
 
         <Composer
@@ -181,13 +173,9 @@ export default async function HomePage({
             </div>
             <Link href="/pessoas">Ver todos</Link>
           </div>
-          {suggestions.length > 0 ? (
-            <PeopleList items={suggestions} />
-          ) : (
-            <p className="muted small home-no-suggestions">
-              As sugestões de perfis activos vão aparecer aqui. Explora a comunidade e encontra novos criadores.
-            </p>
-          )}
+          <Suspense fallback={<p className="muted small home-no-suggestions">A procurar artistas…</p>}>
+            <ArtistSuggestions userId={user.id} />
+          </Suspense>
         </section>
 
         <section className="card home-side-card home-explore-card">
@@ -204,6 +192,37 @@ export default async function HomePage({
         </section>
       </aside>
     </div>
+  );
+}
+
+async function StoriesSection({ userId, displayName, avatarUrl }: {
+  userId: string;
+  displayName: string;
+  avatarUrl: string | null;
+}) {
+  try {
+    const stories = await getStoriesForViewer(userId);
+    return (
+      <StoriesViewer
+        stories={stories}
+        currentUserId={userId}
+        currentUserName={displayName}
+        currentUserAvatar={avatarUrl}
+      />
+    );
+  } catch {
+    return <p className="muted small">As histórias não estão disponíveis neste momento.</p>;
+  }
+}
+
+async function ArtistSuggestions({ userId }: { userId: string }) {
+  const suggestions = await getSuggestions(userId, 4).catch(() => []);
+  return suggestions.length > 0 ? (
+    <PeopleList items={suggestions} />
+  ) : (
+    <p className="muted small home-no-suggestions">
+      As sugestões de perfis activos vão aparecer aqui. Explora a comunidade e encontra novos criadores.
+    </p>
   );
 }
 

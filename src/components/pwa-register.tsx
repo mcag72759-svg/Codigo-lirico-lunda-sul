@@ -5,17 +5,36 @@ import { useEffect } from "react";
 export function PwaRegister() {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
-    const refreshWorker = async () => {
-      const registration = await navigator.serviceWorker.register("/sw.js", {
-        scope: "/",
-        updateViaCache: "none",
-      });
-      // Verifica sempre o ficheiro de serviço na rede, para não manter a shell antiga instalada.
-      await registration.update();
+
+    let cancelled = false;
+    let timer: number | undefined;
+
+    const registerAfterLoad = () => {
+      // Registration and update checks must never compete with the first screen.
+      timer = window.setTimeout(() => {
+        if (cancelled) return;
+        void navigator.serviceWorker.register("/sw.js", {
+          scope: "/",
+          // Always check the worker entry file; imported worker scripts may use HTTP cache.
+          updateViaCache: "imports",
+        }).catch(() => {
+          // The website remains usable when service workers are unavailable.
+        });
+      }, 900);
     };
-    void refreshWorker().catch(() => {
-      // A aplicação continua funcional mesmo quando o browser bloqueia service workers.
-    });
+
+    if (document.readyState === "complete") {
+      registerAfterLoad();
+    } else {
+      window.addEventListener("load", registerAfterLoad, { once: true });
+    }
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("load", registerAfterLoad);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
   }, []);
+
   return null;
 }
