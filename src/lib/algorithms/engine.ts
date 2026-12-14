@@ -1,3 +1,4 @@
+import { scoreAIRecommendation } from "@/lib/algorithms/advanced";
 import type { PostItem } from "@/lib/queries/posts";
 
 export type AlgorithmName =
@@ -299,6 +300,16 @@ export function rankFeedCandidates<T extends PostItem>(items: T[], now = Date.no
         profileCompleteness: item.author.profileCompleteness ?? 0, verified: item.author.verified,
         reports: item.author.openReports ?? 0, followsAuthor: item.author.viewerFollows,
         viewerAlreadySaw: item.viewerAlreadySaw, viewerSavedKind: item.viewerSaved, openToWork: item.author.openToWork,
+      }) + scoreAIRecommendation({
+        ageHours: Math.max(0, (now - new Date(item.createdAt).getTime()) / 3_600_000),
+        reactions: item.reactionCount, comments: item.commentCount, views: item.viewCount ?? 0,
+        shares: item.repostCount, followers: item.author.followers ?? 0,
+        profileCompleteness: (item.author.profileCompleteness ?? 0) / 100,
+        accountAgeDays: item.author.accountAgeDays ?? 365,
+        followsAuthor: item.author.viewerFollows, alreadySeen: item.viewerAlreadySaw,
+        saves: item.viewerSaved ? 1 : 0, uniqueEngagers: item.reactionCount,
+        creatorDiversity: 0.5, genreAffinity: 0.25, formatAffinity: item.viewerSaved ? 0.6 : 0.2,
+        locationAffinity: viewer.location && item.author.location && viewer.location === item.author.location ? 0.5 : 0.1,
       });
       if (score > bestScore) { bestScore = score; bestIndex = index; }
     }

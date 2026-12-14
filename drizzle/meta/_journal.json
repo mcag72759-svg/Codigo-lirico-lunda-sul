@@ -57,6 +57,13 @@
       "when": 1797182500000,
       "tag": "0007_social_experience",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797270000000,
+      "tag": "0008_expansao_95_algoritmos",
+      "breakpoints": true
     }
   ]
 }

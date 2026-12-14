@@ -76,3 +76,26 @@ describe("motor dos 30 algoritmos sociais", () => {
     expect(scoreQualidade({ createdAt: now, body: "Uma publicação com contexto", hasMedia: true })).toBeGreaterThan(0);
   });
 });
+
+import { AUTOMATION_MANIFEST, AI_ALGORITHM_MANIFEST, evaluateAutomationAlgorithms, evaluateAIAlgorithms } from "@/lib/algorithms/advanced";
+
+describe("expansão de automação e pontuação inteligente", () => {
+  it("regista exactamente 50 regras e 45 módulos inteligentes", () => {
+    expect(AUTOMATION_MANIFEST).toHaveLength(50);
+    expect(AUTOMATION_MANIFEST.map(x=>x.id)).toEqual(Array.from({length:50},(_,i)=>i+31));
+    expect(AI_ALGORITHM_MANIFEST).toHaveLength(45);
+    expect(AI_ALGORITHM_MANIFEST.map(x=>x.id)).toEqual(Array.from({length:45},(_,i)=>i+81));
+  });
+  it("avalia eventos e sinaliza revisão sem executar punições automáticas", () => {
+    const result=evaluateAutomationAlgorithms({event:"post.created",metrics:{accountAgeDays:2,uploadBytes:90000000,duplicateSimilarity:0.96,kind:"musica"}});
+    expect(result.some(x=>x.slug==="primeiro_lancamento")).toBe(true);
+    expect(result.some(x=>x.slug==="duplicado_provavel" && x.requiresHumanReview)).toBe(true);
+  });
+  it("devolve 45 pontuações finitas no intervalo 0–100", () => {
+    const result=evaluateAIAlgorithms({ageHours:3,reactions:12,comments:4,views:200,shares:2,followers:80,
+      profileCompleteness:0.75,accountAgeDays:4,genreAffinity:0.8,formatAffinity:0.7,
+      locationAffinity:0.6,followsAuthor:true,alreadySeen:false,saves:3,uniqueEngagers:9});
+    expect(Object.keys(result)).toHaveLength(45);
+    expect(Object.values(result).every(v=>Number.isFinite(v)&&v>=0&&v<=100)).toBe(true);
+  });
+});
