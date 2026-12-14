@@ -17,7 +17,7 @@ export default async function OportunidadesPage({ searchParams }: { searchParams
       <h1>Oportunidades</h1>
 
       {user ? (
-        <Composer userId={user.id} defaultKind="oportunidade" />
+        <Composer userId={user.id} defaultKind="oportunidade" displayName={user.displayName} avatarUrl={user.avatarUrl} />
       ) : (
         <p className="card muted small">
           <Link href="/entrar">Entre</Link> para publicar oportunidades, eventos e parcerias.
