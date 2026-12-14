@@ -166,8 +166,8 @@ describe("algoritmos SQL", () => {
 });
 
 
-describe("catálogo dos 30 algoritmos sociais no PostgreSQL", () => {
-  it("mantém 30 algoritmos e calcula uma pontuação numérica para cada um", async () => {
+describe("catálogo dos 130 algoritmos sociais no PostgreSQL", () => {
+  it("mantém os 30 base + 100 adicionais e calcula cada pontuação", async () => {
     const features = {
       ageHours: 2, ageDays: 1, retentionDays: 90,
       reactionCount: 10, reactions: { gostei: 2, adoro: 2, apoio: 2, haha: 1, uau: 2, triste: 1 },
@@ -184,15 +184,20 @@ describe("catálogo dos 30 algoritmos sociais no PostgreSQL", () => {
       accountAgeDays: 10, explorationRatio: 0.4, viewerAlreadySaw: false,
       openToWork: true, tagPostCount: 4, tagAgeHours: 2
     };
-    const catalog = await sql`select slug from social_algorithm_catalog order by algorithm_id`;
-    expect(catalog).toHaveLength(30);
+    const catalog = await sql`select algorithm_id, slug from social_algorithm_catalog order by algorithm_id`;
+    expect(catalog).toHaveLength(130);
+    expect(catalog.filter((row) => Number(row.algorithm_id) >= 31 && Number(row.algorithm_id) <= 130)).toHaveLength(100);
 
     const scores = await sql`
-      select slug, social_algorithm_score(slug, ${JSON.stringify(features)}::jsonb) as score
+      select slug,
+        case when algorithm_id between 31 and 130
+          then social_ai_100_score(slug, ${JSON.stringify(features)}::jsonb)
+          else social_algorithm_score(slug, ${JSON.stringify(features)}::jsonb)
+        end as score
       from social_algorithm_catalog
       order by algorithm_id
     `;
-    expect(scores).toHaveLength(30);
+    expect(scores).toHaveLength(130);
     for (const row of scores) expect(Number.isFinite(Number(row.score))).toBe(true);
 
     const [rank] = await sql`
