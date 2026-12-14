@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
 import { bookmarks, postReactions, postViews, posts } from "@/db/schema";
@@ -79,63 +79,68 @@ export async function reactAction(postId: string, kind: string): Promise<void> {
   if (!isReactionKind(kind)) return;
 
   const db = getDb();
-  const [post] = await db
-    .select({ authorId: posts.authorId, status: posts.status })
-    .from(posts)
-    .where(eq(posts.id, postId))
-    .limit(1);
-  if (!post || post.status !== "publicado") return;
+  const outcome = await db.transaction(async (tx) => {
+    // Uma transação por membro/publicação evita corridas entre toques rápidos ou pedidos simultâneos.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`reaction:${postId}:${user.id}`}, 0))`);
+    const [post] = await tx
+      .select({ authorId: posts.authorId, status: posts.status })
+      .from(posts)
+      .where(eq(posts.id, postId))
+      .limit(1);
+    if (!post || post.status !== "publicado") {
+      return { changed: false, notify: false, authorId: null as string | null };
+    }
 
-  const [current] = await db
-    .select({ kind: postReactions.kind })
-    .from(postReactions)
-    .where(and(eq(postReactions.postId, postId), eq(postReactions.userId, user.id)))
-    .limit(1);
+    const [current] = await tx
+      .select({ kind: postReactions.kind })
+      .from(postReactions)
+      .where(and(eq(postReactions.postId, postId), eq(postReactions.userId, user.id)))
+      .limit(1);
 
-  if (current?.kind === kind) {
-    await db
-      .delete(postReactions)
-      .where(and(eq(postReactions.postId, postId), eq(postReactions.userId, user.id)));
-  } else {
-    await db
-      .insert(postReactions)
+    if (current?.kind === kind) {
+      await tx.delete(postReactions)
+        .where(and(eq(postReactions.postId, postId), eq(postReactions.userId, user.id)));
+      return { changed: true, notify: false, authorId: post.authorId };
+    }
+
+    await tx.insert(postReactions)
       .values({ postId, userId: user.id, kind })
       .onConflictDoUpdate({
         target: [postReactions.postId, postReactions.userId],
         set: { kind, createdAt: new Date() },
       });
-    if (!current) {
-      await notify({
-        recipientId: post.authorId,
-        actorId: user.id,
-        kind: "reacao",
-        body: `${user.displayName} reagiu com "${REACTION_LABELS[kind]}" à sua publicação.`,
-        postId,
-        href: `/publicacao/${postId}`,
-      });
-    }
+    return { changed: true, notify: !current, authorId: post.authorId };
+  });
+
+  if (outcome.notify && outcome.authorId) {
+    await notify({
+      recipientId: outcome.authorId,
+      actorId: user.id,
+      kind: "reacao",
+      body: `${user.displayName} reagiu com "${REACTION_LABELS[kind]}" à sua publicação.`,
+      postId,
+      href: `/publicacao/${postId}`,
+    });
   }
-  revalidatePath("/", "layout");
+  if (outcome.changed) revalidatePath("/", "layout");
 }
 
 export async function toggleBookmarkAction(postId: string): Promise<void> {
   const user = await requireUser();
   const db = getDb();
-  const [existing] = await db
-    .select({ postId: bookmarks.postId })
-    .from(bookmarks)
-    .where(and(eq(bookmarks.userId, user.id), eq(bookmarks.postId, postId)))
-    .limit(1);
-
-  if (existing) {
-    await db.delete(bookmarks).where(and(eq(bookmarks.userId, user.id), eq(bookmarks.postId, postId)));
-  } else {
-    await db.insert(bookmarks).values({ userId: user.id, postId }).onConflictDoNothing();
-  }
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`bookmark:${postId}:${user.id}`}, 0))`);
+    const where = and(eq(bookmarks.userId, user.id), eq(bookmarks.postId, postId));
+    const [existing] = await tx.select({ postId: bookmarks.postId }).from(bookmarks).where(where).limit(1);
+    if (existing) {
+      await tx.delete(bookmarks).where(where);
+    } else {
+      await tx.insert(bookmarks).values({ userId: user.id, postId }).onConflictDoNothing();
+    }
+  });
   revalidatePath("/", "layout");
 }
 
-// Uma visualização por visitante e por dia. Visitantes sem conta são contados pelo hash do IP.
 export async function recordViewAction(postId: string): Promise<void> {
   const user = await getCurrentUser();
   const viewerKey = user ? `user:${user.id}` : `ip:${hashIp(await clientIp())}`;

@@ -82,7 +82,6 @@ export function ReactionButton({ postId, viewerReaction }: Props) {
         aria-pressed={Boolean(current)}
         aria-expanded={open}
         aria-haspopup="menu"
-        onFocus={handleHover}
         onClick={handleClick}
         onPointerDown={startPress}
         onPointerUp={cancelPress}
