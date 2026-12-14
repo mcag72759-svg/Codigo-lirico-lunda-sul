@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { comments, postReactions, postReposts, posts, users } from "@/db/schema";
+import { bookmarks, comments, postReactions, postReposts, posts, users } from "@/db/schema";
 import { REACTION_KINDS, type ReactionKind } from "@/lib/constants";
 import { rankFeedCandidates, rankSearchCandidates, scoreAgenda, scoreOportunidade, scoreCena, scoreRadar } from "@/lib/algorithms/engine";
 
@@ -58,6 +58,44 @@ export type CommentItem = {
 };
 
 const PAGE_SIZE = 20;
+
+type ViewerFeedContext = {
+  genres: string[];
+  location: string | null;
+  scope: "local" | "regional" | "national" | "global";
+  preferredKinds: string[];
+};
+
+// Preferências derivadas de escolhas explícitas: géneros/localização do perfil e formatos guardados.
+async function getViewerFeedContext(viewerId: string): Promise<ViewerFeedContext> {
+  const [viewer] = await getDb()
+    .select({ genres: users.genres, location: users.location })
+    .from(users)
+    .where(eq(users.id, viewerId))
+    .limit(1);
+
+  const savedKinds = await getDb()
+    .select({ mediaKind: posts.mediaKind, kind: posts.kind })
+    .from(bookmarks)
+    .innerJoin(posts, eq(bookmarks.postId, posts.id))
+    .where(eq(bookmarks.userId, viewerId))
+    .orderBy(desc(bookmarks.createdAt))
+    .limit(100);
+
+  const preferredKinds = [...new Set(
+    savedKinds
+      .flatMap((item) => [item.mediaKind, item.kind])
+      .filter((value): value is string => Boolean(value)),
+  )];
+  const location = viewer?.location ?? null;
+
+  return {
+    genres: viewer?.genres ?? [],
+    location,
+    scope: location ? "local" : "global",
+    preferredKinds,
+  };
+}
 
 // Quem tem bloqueio mútuo com o visualizador não aparece nas listas.
 function notBlockedBy(viewerId: string | null): SQL {
@@ -248,7 +286,7 @@ async function attachRepostStats(items: PostItem[], viewerId: string | null): Pr
 }
 
 export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
-  const [viewer] = await getDb().select({ genres: users.genres, location: users.location }).from(users).where(eq(users.id, viewerId)).limit(1);
+  const viewerContext = await getViewerFeedContext(viewerId);
   const baseWhere = sql`${posts.createdAt} > now() - interval '30 days'`;
   let candidates: PostItem[];
   try {
@@ -275,8 +313,10 @@ export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
   if (candidates.length === 0) return [];
 
   const now = Date.now();
-  const viewerGenres = viewer?.genres ?? [];
-  const viewerLocation = viewer?.location ?? null;
+  const viewerGenres = viewerContext.genres;
+  const viewerLocation = viewerContext.location;
+  const preferredKinds = viewerContext.preferredKinds;
+  const viewerScope = viewerContext.scope;
   const features = candidates.map((post) => {
     const ageHours = Math.max(0, (now - post.createdAt.getTime()) / 3_600_000);
     const tags = [...((post.title ?? "") + " " + post.body).matchAll(/#([\p{L}\p{N}_]+)/gu)].map((match) => match[1]);
@@ -312,12 +352,12 @@ export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
       accountType: post.author.accountType,
       viewerGenres,
       postGenres: post.author.genres ?? [],
-      preferredKinds: [],
+      preferredKinds,
       profileCompleteness: post.author.profileCompleteness ?? 0,
       verified: post.author.verified,
       followers: post.author.followers ?? 0,
       sameLocation,
-      viewerScope: "global",
+      viewerScope,
       eventHours,
       mutualFollows: post.author.mutualFollows ?? 0,
       duplicateSimilarity: 0,
@@ -325,7 +365,7 @@ export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
       accountAgeDays: post.author.accountAgeDays ?? 365,
       creatorInactiveDays: inactiveDays,
       viewerAlreadySaw: post.viewerAlreadySaw,
-      viewerSavedKind: post.viewerSaved,
+      viewerSavedKind: preferredKinds.includes(post.mediaKind || post.kind),
       openToWork: Boolean(post.author.openToWork),
       creatorSkills: post.author.genres ?? [],
       opportunitySkills: tags,
@@ -368,14 +408,11 @@ export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
     console.error("Ranking SQL indisponível; usado motor TypeScript de reserva.", error);
   }
 
-  return rankFeedCandidates(candidates, now, {
-    genres: viewerGenres,
-    location: viewerLocation,
-    scope: "global",
-  }).slice(0, PAGE_SIZE);
+  return rankFeedCandidates(candidates, now, viewerContext).slice(0, PAGE_SIZE);
 }
 
 export async function getFollowingFeed(viewerId: string, page = 0): Promise<PostItem[]> {
+  const viewerContext = await getViewerFeedContext(viewerId);
   const baseWhere = and(
     sql`exists (select 1 from follows f where f.follower_id = ${viewerId} and f.followed_id = ${posts.authorId})`,
     sql`${posts.createdAt} > now() - interval '30 days'`,
@@ -401,7 +438,7 @@ export async function getFollowingFeed(viewerId: string, page = 0): Promise<Post
       offset: page * PAGE_SIZE,
     });
   }
-  const ranked = rankFeedCandidates(candidates).slice(0, PAGE_SIZE);
+  const ranked = rankFeedCandidates(candidates, Date.now(), viewerContext).slice(0, PAGE_SIZE);
   return attachRepostStats(ranked, viewerId);
 }
 export async function getRecentFeed(viewerId: string, page = 0): Promise<PostItem[]> {
@@ -421,6 +458,7 @@ export async function getVideos(
   followingOnly = false,
 ): Promise<PostItem[]> {
   if (followingOnly && !viewerId) return [];
+  const viewerContext = viewerId ? await getViewerFeedContext(viewerId) : {};
   const baseWhere = and(
     or(eq(posts.kind, "video"), eq(posts.mediaKind, "video")),
     followingOnly && viewerId
@@ -448,7 +486,7 @@ export async function getVideos(
       offset: page * 10,
     });
   }
-  const ranked = rankFeedCandidates(candidates).slice(0, 10);
+  const ranked = rankFeedCandidates(candidates, Date.now(), viewerContext).slice(0, 10);
   return attachRepostStats(ranked, viewerId);
 }
 
