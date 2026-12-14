@@ -19,7 +19,7 @@ export async function GET(request: Request): Promise<Response> {
     tabela: string;
     removidas: number;
   }[];
-  const [expiredStories] = await db
+  const expiredStories = await db
     .delete(stories)
     .where(lt(stories.expiresAt, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)))
     .returning({ id: stories.id });
