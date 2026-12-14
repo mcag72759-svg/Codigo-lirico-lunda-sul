@@ -105,7 +105,7 @@ Não exige API externa, chave paga, recolha de GPS, inferência de dados sensív
 | 121 | **Frescura com interacção** | `frescura_interacao` | ranking | Combina actualidade e resposta da comunidade. |
 | 122 | **Interesse da audiência** | `interesse_audiencia` | discovery | Combina afinidade e interacções positivas. |
 | 123 | **Descoberta de nicho** | `descoberta_nicho` | discovery | Ajuda temas menos saturados a serem descobertos. |
-| 124 | **Popularidade do tema** | `popularidade_tema` | discovery | Usa volume de publicações por tema. |
+| 124 | **Popularidade do tema** | `popularidade_tema` | discovery | Usa a quantidade de etiquetas presentes na publicação. |
 | 125 | **Densidade de hashtags** | `densidade_hashtags` | discovery | Mede etiquetas em relação ao tamanho do texto. |
 | 126 | **Tema claro** | `tema_claro` | discovery | Usa título ou hashtag para identificar o assunto. |
 | 127 | **Publicação completa** | `publicacao_completa` | ranking | Combina título, texto, media e hashtags. |
