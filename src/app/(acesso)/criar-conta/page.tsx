@@ -6,15 +6,21 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Criar conta" };
+export const metadata = { title: "Criar conta | Código Lírico" };
 
 export default async function CriarContaPage() {
   if (await getCurrentUser()) redirect("/");
 
   return (
-    <section className="card stack">
-      <h1>Criar conta</h1>
-      <ActionForm action={registerAction} submitLabel="Criar conta" pendingLabel="A criar…">
+    <section className="card stack register-card">
+      <header className="register-heading">
+        <p className="register-eyebrow">COMUNIDADE CRIATIVA · LUNDA SUL</p>
+        <h1>Criar a tua conta</h1>
+        <p className="register-description">
+          Junta-te a músicos, beatmakers, produtores e criadores de conteúdo. A tua conta é gratuita.
+        </p>
+      </header>
+      <ActionForm action={registerAction} submitLabel="Criar conta" pendingLabel="A criar…" autoComplete="off">
         <label className="field">
           <span>Nome</span>
           <input name="displayName" autoComplete="name" required maxLength={80} />
@@ -38,7 +44,7 @@ export default async function CriarContaPage() {
         </label>
       </ActionForm>
       <p className="small muted">
-        Já tem conta? <Link href="/entrar">Entrar</Link>
+        Já tens conta? <Link href="/entrar">Entrar</Link>
       </p>
     </section>
   );
