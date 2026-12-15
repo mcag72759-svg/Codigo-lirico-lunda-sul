@@ -6,10 +6,13 @@ describe("registo", () => {
   it("aceita dados válidos", () => {
     expect(registerSchema.safeParse(base).success).toBe(true);
   });
-  it("aceita um identificador público opcional no registo", () => {
-    const parsed = registerSchema.safeParse({ ...base, username: "MC ÁG 7" });
+  it("aceita nome artístico e identificador público opcionais no registo", () => {
+    const parsed = registerSchema.safeParse({ ...base, artisticName: "MC AG", username: "MC ÁG 7" });
     expect(parsed.success).toBe(true);
-    if (parsed.success) expect(parsed.data.username).toBe("MC ÁG 7");
+    if (parsed.success) {
+      expect(parsed.data.artisticName).toBe("MC AG");
+      expect(parsed.data.username).toBe("MC ÁG 7");
+    }
   });
   it("gera identificadores curtos, sem acentos, números nem sufixos aleatórios", () => {
     const first = generateUsername("Músico de Lunda Sul 2026");
