@@ -5,9 +5,9 @@
 export function normalizeSearchText(input: string): string {
   return input
     .normalize("NFKD")
-    .replace(/\\p{M}/gu, "")
+    .replace(/\p{M}/gu, "")
     .toLocaleLowerCase("pt-AO")
     .trim()
     .replace(/^@/u, "")
-    .replace(/[\\s_]+/gu, "");
+    .replace(/[\s_]+/gu, "");
 }
