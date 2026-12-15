@@ -37,17 +37,7 @@ export function Composer({ userId, defaultKind = "publicacao", displayName, avat
 
   return (
     <details id="publicar" className="card composer composer-collapsible">
-      <summary
-        className="composer-launch"
-        aria-label="Abrir criação de publicação"
-        onClick={(event) => {
-          // Keep the compact composer reliable in browsers/PWA shells that suppress
-          // the native <details> summary toggle after a client-side interaction.
-          event.preventDefault();
-          const details = event.currentTarget.parentElement;
-          if (details instanceof HTMLDetailsElement) details.open = !details.open;
-        }}
-      >
+      <summary className="composer-launch" aria-label="Abrir criação de publicação">
         <Avatar src={avatarUrl} name={displayName} size={42} />
         <span className="composer-launch-placeholder">No que estás a pensar, {displayName.split(" ")[0]}?</span>
         <span className="composer-launch-action">Publicar</span>
