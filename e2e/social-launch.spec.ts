@@ -82,7 +82,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByRole("link", { name: "Reels", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Artistas", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Mensagens", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: /Abrir menu/ }).click();
+  await page.locator(".bottom-nav-menu-trigger").click();
   const mainMenu = page.getByRole("dialog", { name: "Menu principal" });
   await expect(mainMenu).toBeVisible();
   await expect(mainMenu.getByRole("link", { name: "Perfil" })).toBeVisible();
@@ -217,8 +217,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByText(commentBody, { exact: true })).toBeVisible();
 
   // A separate, non-staff account reports the publication.
-  await page.getByRole("button", { name: "Abrir menu" }).click();
-  await page.getByRole("button", { name: "Terminar sessão" }).click();
+  await page.locator(".bottom-nav-menu-trigger").click();
+  await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.goto("/criar-conta");
   await expect(page.getByLabel("Nome de utilizador")).toHaveCount(0);
@@ -248,8 +248,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.locator(".thread .bubble").filter({ hasText: firstMessage })).toBeVisible();
 
   // The recipient signs in, reads the persisted message and sends a reply.
-  await page.getByRole("button", { name: "Abrir menu" }).click();
-  await page.getByRole("button", { name: "Terminar sessão" }).click();
+  await page.locator(".bottom-nav-menu-trigger").click();
+  await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.getByLabel("Telemóvel ou e-mail").fill(artistEmail);
   await page.getByLabel("Palavra-passe").fill(password);
@@ -265,8 +265,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.locator(".thread .bubble").filter({ hasText: replyMessage })).toBeVisible();
 
   // Return to the viewer account for the existing report-flow test.
-  await page.getByRole("button", { name: "Abrir menu" }).click();
-  await page.getByRole("button", { name: "Terminar sessão" }).click();
+  await page.locator(".bottom-nav-menu-trigger").click();
+  await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.getByLabel("Telemóvel ou e-mail").fill(viewerEmail);
   await page.getByLabel("Palavra-passe").fill(password);
@@ -282,8 +282,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByText("Denúncia enviada à equipa Código Lírico. A equipa vai analisar.", { exact: true })).toBeVisible();
 
   // Owner signs back in and handles the report using the private URL.
-  await page.getByRole("button", { name: "Abrir menu" }).click();
-  await page.getByRole("button", { name: "Terminar sessão" }).click();
+  await page.locator(".bottom-nav-menu-trigger").click();
+  await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.getByLabel("Telemóvel ou e-mail").fill(ownerEmail);
   await page.getByLabel("Palavra-passe").fill(password);
