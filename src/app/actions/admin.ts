@@ -4,15 +4,17 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
 import { comments, posts, reports, sessions, staff, users, warnings } from "@/db/schema";
-import { type ActionState } from "@/lib/action-state";
+import { isUniqueViolation, type ActionState } from "@/lib/action-state";
 import { getStaffMember, requireStaff } from "@/lib/auth/guards";
 import { clientIp } from "@/lib/auth/session";
 import { writeAudit } from "@/lib/audit";
 import { type StaffPermission } from "@/lib/constants";
 import { notify } from "@/lib/notify";
 import { setSiteMode, type SiteMode } from "@/lib/site-mode";
-import { hashIp, verifyPassword } from "@/lib/security/crypto";
-import { defaultPermissionsFor, firstIssue, staffGrantSchema, warningSchema } from "@/lib/validation";
+import { hashIp, hashPassword, verifyPassword } from "@/lib/security/crypto";
+import { parseContact } from "@/lib/normalize";
+import { generateUsername } from "@/lib/auth/username";
+import { defaultPermissionsFor, firstIssue, miniAdminCreateSchema, staffGrantSchema, warningSchema } from "@/lib/validation";
 
 async function actorIp(): Promise<string> {
   return hashIp(await clientIp());
@@ -188,6 +190,76 @@ export async function resolveReportAction(reportId: string, status: "em_analise"
     ipHash: await actorIp(),
   });
   revalidatePath("/admin");
+}
+
+// Criação de mini-administradores: conta real + credenciais próprias, sempre com permissões limitadas.
+export async function createMiniAdminAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { user, member } = await requireStaff("gerir_equipa");
+  const parsed = miniAdminCreateSchema.safeParse({
+    displayName: formData.get("displayName"),
+    contact: formData.get("contact"),
+    password: formData.get("password"),
+    permissions: formData.getAll("permissions").map(String),
+  });
+  if (!parsed.success) return { error: firstIssue(parsed) };
+
+  const contact = parseContact(parsed.data.contact);
+  if (!contact) return { error: "Indique um e-mail válido ou um telemóvel angolano válido." };
+
+  const granted: StaffPermission[] = parsed.data.permissions.length > 0
+    ? parsed.data.permissions
+    : member.permissions.includes("moderar_conteudo") ? ["moderar_conteudo"] : [];
+  if (granted.length === 0) return { error: "Seleccione pelo menos uma permissão para o mini-administrador." };
+  if (granted.some((permission) => !member.permissions.includes(permission))) {
+    return { error: "Não pode atribuir permissões que não tem." };
+  }
+  if (!(await confirmPassword(user.id, String(formData.get("confirmacao") ?? "")))) {
+    return { error: "Confirme a sua palavra-passe para criar a conta." };
+  }
+
+  const passwordHash = await hashPassword(parsed.data.password);
+  let createdUserId: string;
+  try {
+    createdUserId = await getDb().transaction(async (tx) => {
+      const [created] = await tx.insert(users).values({
+        username: generateUsername(parsed.data.displayName),
+        displayName: parsed.data.displayName,
+        email: contact.kind === "email" ? contact.value : null,
+        phone: contact.kind === "phone" ? contact.value : null,
+        passwordHash,
+        accountType: "visitante",
+      }).returning({ id: users.id });
+
+      await tx.insert(staff).values({
+        userId: created.id,
+        role: "moderador",
+        permissions: granted,
+        grantedBy: user.id,
+      });
+      return created.id;
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) return { error: "Já existe uma conta com esse telemóvel ou e-mail." };
+    throw error;
+  }
+
+  await writeAudit({
+    actorId: user.id,
+    action: "equipa.criar_mini_administrador",
+    targetType: "utilizador",
+    targetId: createdUserId,
+    details: { funcao: "moderador", permissoes: granted, tipo_contacto: contact.kind },
+    ipHash: await actorIp(),
+  });
+  await notify({
+    recipientId: createdUserId,
+    actorId: null,
+    kind: "sistema",
+    body: "A sua conta de mini-administrador do Código Lírico foi criada. Entre com o contacto e a palavra-passe definidos pela equipa.",
+  });
+  revalidatePath("/admin");
+  revalidatePath("/", "layout");
+  return { success: "Mini-administrador criado. O acesso usa o telemóvel/e-mail e a palavra-passe definidos." };
 }
 
 // Dar permissões: nunca mais do que as que quem atribui tem; só o proprietário cria proprietários.
