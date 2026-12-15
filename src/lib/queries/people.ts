@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { blocks, posts, staff, users } from "@/db/schema";
+import { blocks, posts, users } from "@/db/schema";
 import { ACCOUNT_TYPES } from "@/lib/constants";
 import { normalizeSearchText } from "@/lib/normalize-search";
 import { boostNovosTalentos, scoreAlcance, scorePonte, scoreReputacao, scoreTrilho, scoreVitrine } from "@/lib/algorithms/engine";
