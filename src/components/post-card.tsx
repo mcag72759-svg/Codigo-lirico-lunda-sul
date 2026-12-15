@@ -1,15 +1,14 @@
 import Link from "next/link";
-import { toggleBookmarkAction } from "@/app/actions/posts";
 import { CreatorIdentity } from "@/components/creator-identity";
 import { Icon } from "@/components/icons";
 import { MediaView } from "@/components/media-view";
+import { PostBody } from "@/components/post-body";
 import { PostMenu } from "@/components/post-menu";
 import { ReactionButton } from "@/components/reaction-button";
 import { RepostButton } from "@/components/repost-button";
-import { SubmitButton } from "@/components/submit-button";
 import { ViewTracker } from "@/components/view-tracker";
 import { POST_KIND_LABELS, REACTION_EMOJI, type PostKind, type ReactionKind } from "@/lib/constants";
-import { formatCount, formatWhen, timeAgo } from "@/lib/format";
+import { formatCount, formatPostTime, formatWhen } from "@/lib/format";
 import type { PostItem } from "@/lib/queries/posts";
 
 export type Me = { id: string; canModerate: boolean };
@@ -36,8 +35,9 @@ export function PostCard({ post, me, detail = false }: Props) {
           avatarUrl={author.avatarUrl}
           verified={author.verified}
           accountType={author.accountType}
-          dateLabel={timeAgo(post.createdAt)}
+          dateLabel={formatPostTime(post.createdAt)}
           dateTime={post.createdAt.toISOString()}
+          dateTitle={formatWhen(post.createdAt)}
           size={44}
         />
         <span className="kind-badge post-kind-badge">
@@ -54,7 +54,7 @@ export function PostCard({ post, me, detail = false }: Props) {
       </header>
 
       {post.title && <h2 className="post-title">{post.title}</h2>}
-      {post.body && <p className="post-body">{post.body}</p>}
+      {post.body && <PostBody body={post.body} />}
 
       {post.mediaUrl && post.mediaKind && (
         <div className="post-media">
@@ -89,7 +89,7 @@ export function PostCard({ post, me, detail = false }: Props) {
         {me ? (
           <ReactionButton postId={post.id} viewerReaction={post.viewerReaction} />
         ) : (
-          <Link className="action" href="/entrar">Entrar para reagir</Link>
+          <Link className="action" href="/entrar">Reagir</Link>
         )}
         <Link className="action" href={`/publicacao/${post.id}`}>
           <Icon name="message" size={18} /> Comentar
@@ -98,15 +98,6 @@ export function PostCard({ post, me, detail = false }: Props) {
           <RepostButton postId={post.id} reposted={post.viewerReposted} count={post.repostCount} />
         ) : (
           <Link className="action" href="/entrar">Repostar</Link>
-        )}
-        {me ? (
-          <form action={toggleBookmarkAction.bind(null, post.id)} className="action-form">
-            <SubmitButton className={`action${post.viewerSaved ? " on" : ""}`}>
-              <Icon name="bookmark" size={18} /> {post.viewerSaved ? "Guardado" : "Guardar"}
-            </SubmitButton>
-          </form>
-        ) : (
-          <Link className="action" href="/entrar">Guardar</Link>
         )}
       </footer>
     </article>
