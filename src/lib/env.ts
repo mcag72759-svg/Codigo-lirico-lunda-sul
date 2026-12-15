@@ -30,4 +30,12 @@ export const env = {
     if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("..") || value.includes("?") || value.includes("#")) return undefined;
     return value.replace(/\/+$/, "");
   },
+  adminPrivateHost: () => {
+    const value = read("ADMIN_PRIVATE_HOST")?.toLowerCase();
+    return value && /^[a-z0-9.-]+$/.test(value) ? value : undefined;
+  },
+  adminPrivateUrl: () => {
+    const value = read("ADMIN_PRIVATE_HOST")?.toLowerCase();
+    return value && /^[a-z0-9.-]+$/.test(value) ? "https://" + value : undefined;
+  },
 };
