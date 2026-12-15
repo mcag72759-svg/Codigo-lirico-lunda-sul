@@ -13,6 +13,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   const password = "E2E-Password-2026!Safe";
   const ownerEmail = "owner-" + stamp + "@example.test";
   const artistEmail = "artist-" + stamp + "@example.test";
+  const artistName = "MC AG EIGI " + stamp;
   const viewerEmail = "viewer-" + stamp + "@example.test";
   const postBody = "E2E CLLS " + stamp + " — " + "Teste funcional da comunidade artística. ".repeat(35);
   const commentBody = "Comentário E2E " + stamp;
@@ -58,22 +59,48 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByText("Nome de utilizador", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Nome de utilizador")).toHaveCount(0);
   await expect(page.locator('input[name="username"]')).toHaveCount(0);
-  await page.getByLabel("Nome", { exact: true }).fill("Artista E2E " + stamp);
+  await page.getByLabel("Nome", { exact: true }).fill(artistName);
   await page.getByLabel("Telemóvel ou e-mail").fill(artistEmail);
   await page.getByLabel("Palavra-passe").fill(password);
   await page.getByLabel("Tipo de conta").selectOption("musico");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
+
+  // Public artist discovery is immediate: no approval queue or pending-profile state.
+  await page.goto("/pessoas?q=eigi");
+  await expect(page.getByRole("link", { name: artistName, exact: true })).toBeVisible();
+  await page.goto("/pesquisa?q=MC%20AG%20EIGI");
+  await expect(page.getByRole("link", { name: artistName, exact: true })).toBeVisible();
+  await page.goto("/");
   await expect(page.getByRole("navigation", { name: "Separadores do Início" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Para ti", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "A seguir", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Recentes", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "A tua história" })).toBeVisible();
-  await expect(page.locator(".bottom-nav a")).toHaveCount(5);
+  await expect(page.locator(".bottom-nav a")).toHaveCount(4);
+  await expect(page.getByRole("link", { name: "Início", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Reels", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Artistas", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Mensagens", exact: true })).toBeVisible();
+  await page.locator(".bottom-nav-menu-trigger").click();
+  const mainMenu = page.getByRole("dialog", { name: "Menu principal" });
+  await expect(mainMenu).toBeVisible();
+  await expect(mainMenu.getByRole("link", { name: "Perfil" })).toBeVisible();
+  await expect(mainMenu.getByRole("link", { name: "Guardados" })).toBeVisible();
+  await expect(mainMenu.getByRole("link", { name: "Downloads" })).toBeVisible();
+  await expect(mainMenu.getByRole("link", { name: "Eventos" })).toBeVisible();
+  await expect(mainMenu.getByRole("link", { name: "Oportunidades" })).toBeVisible();
+  await expect(mainMenu.getByRole("link", { name: "Definições" })).toBeVisible();
+  await expect(mainMenu.getByRole("link", { name: "Os meus lançamentos" })).toBeVisible();
+  await expect(mainMenu.getByRole("link", { name: "Estatísticas" })).toBeVisible();
+  await expect(mainMenu.getByRole("link", { name: /admin|administração/i })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(mainMenu).toBeHidden();
   await page.goto("/perfil");
   await expect(page).toHaveURL(/\/perfil\/[a-z0-9_]{3,30}$/);
   const artistUsername = new URL(page.url()).pathname.split("/").filter(Boolean).pop() ?? "";
   expect(artistUsername).toMatch(/^[a-z0-9_]{3,30}$/);
+  const visibleArtistHandle = artistUsername.replace(/_[a-f0-9]{16}$/i, "");
 
   // Social experiences must load for a freely registered account.
   await page.goto("/reels");
@@ -100,7 +127,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   const postCard = page.locator("article.post").filter({ hasText: postBody });
   await expect(postCard).toBeVisible();
   await expect(postCard.locator(".creator-identity")).toBeVisible();
-  await expect(postCard.locator(".creator-meta-handle")).toHaveText(`@${artistUsername}`);
+  await expect(postCard.locator(".creator-meta-handle")).toHaveText(`@${visibleArtistHandle}`);
   await expect(postCard.locator(".creator-meta-type")).toHaveText("Músico");
   await expect(postCard.locator(".post-kind-badge")).toHaveText("Publicação");
 
@@ -131,6 +158,14 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByRole("menuitem", { name: "Adoro", exact: true })).toBeVisible();
   await page.getByRole("menuitem", { name: "Adoro", exact: true }).click();
   await expect(reactionTrigger).toContainText("Adoro");
+
+  // Profile publication cards use the same reaction controls and show the saved reaction.
+  await page.goto(`/perfil/${artistUsername}`);
+  const profilePostCard = page.locator("article.post").filter({ hasText: postBody });
+  await expect(profilePostCard).toBeVisible();
+  await expect(profilePostCard.locator(".reaction-trigger")).toContainText("Adoro");
+  await expect(profilePostCard.locator(".post-actions")).toBeVisible();
+  await page.goto("/");
 
   // Moving the finger cancels the long press so scrolling never opens the picker accidentally.
   await reactionTrigger.evaluate(async (element) => {
@@ -182,8 +217,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByText(commentBody, { exact: true })).toBeVisible();
 
   // A separate, non-staff account reports the publication.
-  await page.getByRole("button", { name: "Abrir menu" }).click();
-  await page.getByRole("button", { name: "Terminar sessão" }).click();
+  await page.locator(".bottom-nav-menu-trigger").click();
+  await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.goto("/criar-conta");
   await expect(page.getByLabel("Nome de utilizador")).toHaveCount(0);
@@ -204,7 +239,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Nome de utilizador da pessoa").fill(artistUsername);
   await page.getByLabel("Tipo").selectOption("direta");
   await page.getByRole("button", { name: "Abrir conversa" }).click();
-  await expect(page.getByRole("heading", { name: "Artista E2E " + stamp })).toBeVisible();
+  await expect(page.getByRole("heading", { name: artistName })).toBeVisible();
   await page.getByRole("textbox", { name: "Mensagem" }).fill(firstMessage);
   await page.getByRole("button", { name: "Enviar" }).click();
   await expect(page.getByText("Enviada.", { exact: true })).toBeVisible();
@@ -213,8 +248,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.locator(".thread .bubble").filter({ hasText: firstMessage })).toBeVisible();
 
   // The recipient signs in, reads the persisted message and sends a reply.
-  await page.getByRole("button", { name: "Abrir menu" }).click();
-  await page.getByRole("button", { name: "Terminar sessão" }).click();
+  await page.locator(".bottom-nav-menu-trigger").click();
+  await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.getByLabel("Telemóvel ou e-mail").fill(artistEmail);
   await page.getByLabel("Palavra-passe").fill(password);
@@ -230,8 +265,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.locator(".thread .bubble").filter({ hasText: replyMessage })).toBeVisible();
 
   // Return to the viewer account for the existing report-flow test.
-  await page.getByRole("button", { name: "Abrir menu" }).click();
-  await page.getByRole("button", { name: "Terminar sessão" }).click();
+  await page.locator(".bottom-nav-menu-trigger").click();
+  await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.getByLabel("Telemóvel ou e-mail").fill(viewerEmail);
   await page.getByLabel("Palavra-passe").fill(password);
@@ -247,8 +282,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByText("Denúncia enviada à equipa Código Lírico. A equipa vai analisar.", { exact: true })).toBeVisible();
 
   // Owner signs back in and handles the report using the private URL.
-  await page.getByRole("button", { name: "Abrir menu" }).click();
-  await page.getByRole("button", { name: "Terminar sessão" }).click();
+  await page.locator(".bottom-nav-menu-trigger").click();
+  await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.getByLabel("Telemóvel ou e-mail").fill(ownerEmail);
   await page.getByLabel("Palavra-passe").fill(password);

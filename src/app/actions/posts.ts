@@ -27,6 +27,15 @@ export async function createPostAction(_prev: ActionState, formData: FormData): 
   if (data.mediaUrl && !isStoredMediaUrl(data.mediaUrl)) {
     return { error: "Ficheiro inválido. Carregue-o de novo." };
   }
+  if (data.mediaCoverUrl && !isStoredMediaUrl(data.mediaCoverUrl)) {
+    return { error: "Capa inválida. Carregue-a de novo." };
+  }
+  if (data.kind === "musica" && (data.mediaKind !== "audio" || !data.mediaCoverUrl)) {
+    return { error: "Prepara o MP3 e a capa antes de publicar a música." };
+  }
+  if (data.kind !== "musica" && data.mediaCoverUrl) {
+    return { error: "A capa de música só pode ser usada numa publicação de música." };
+  }
   const requiredMedia = REQUIRED_MEDIA_BY_KIND[data.kind];
   if (requiredMedia && !data.mediaUrl) {
     return { error: `Esta publicação precisa de um ficheiro de ${requiredMedia}.` };
@@ -46,6 +55,7 @@ export async function createPostAction(_prev: ActionState, formData: FormData): 
     body: data.body,
     mediaUrl: data.mediaUrl ?? null,
     mediaKind: data.mediaKind ?? requiredMedia ?? null,
+    mediaCoverUrl: data.mediaCoverUrl ?? null,
     linkUrl: data.linkUrl ?? null,
     eventAt,
     location: data.location ?? null,

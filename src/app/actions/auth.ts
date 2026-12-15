@@ -11,7 +11,7 @@ import { clearSessionCookie, clientIp, createSession, getCurrentUser, revokeOthe
 import { type ActionState, isUniqueViolation } from "@/lib/action-state";
 import { hashPassword, equalizeLoginTiming, hashIdentifier, hashIp, verifyPassword, needsPasswordRehash } from "@/lib/security/crypto";
 import { parseContact } from "@/lib/normalize";
-import { generateUsername } from "@/lib/auth/username";
+import { generateUsername, normalizeUsername } from "@/lib/auth/username";
 import { firstIssue, loginSchema, passwordChangeSchema, registerSchema } from "@/lib/validation";
 
 type Contact = { kind: "email" | "phone"; value: string };
@@ -49,12 +49,21 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
     .limit(1);
   if (taken) return { error: "Este contacto já pertence a uma conta. Use Entrar para aceder a essa conta ou outro e-mail/telemóvel para criar uma conta separada." };
 
+  const requestedUsername = parsed.data.username?.trim();
+  const username = requestedUsername
+    ? normalizeUsername(requestedUsername)
+    : generateUsername(parsed.data.displayName);
+  if (username.length < 3) {
+    return { error: "O identificador precisa de pelo menos 3 letras. Use letras sem acentos e _." };
+  }
+
   try {
     const [created] = await db
       .insert(users)
       .values({
-        username: generateUsername(parsed.data.displayName),
+        username,
         displayName: parsed.data.displayName,
+        artisticName: parsed.data.artisticName ?? null,
         email: contact.kind === "email" ? contact.value : null,
         phone: contact.kind === "phone" ? contact.value : null,
         passwordHash: await hashPassword(parsed.data.password),
@@ -63,7 +72,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
       .returning({ id: users.id });
     await createSession(created.id);
   } catch (error) {
-    if (isUniqueViolation(error)) return { error: "Este contacto ou identificador já está em uso. Use Entrar para aceder à conta existente ou tente novamente com outro contacto." };
+    if (isUniqueViolation(error)) return { error: "Esse contacto já está registado ou o identificador já está ocupado. Escolhe outra combinação simples de letras e _." };
     throw error;
   }
 

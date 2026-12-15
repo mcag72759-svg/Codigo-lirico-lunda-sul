@@ -265,10 +265,10 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--silver); ou
 .drawer-link:hover { background: var(--card-2); text-decoration: none; }
 .drawer-link.danger { color: var(--danger); }
 
-/* Navegação inferior (6 separadores) */
+/* Navegação inferior: quatro destinos e o botão Menu. */
 .bottom-nav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
-  display: grid; grid-template-columns: repeat(6, 1fr);
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--card); border-top: 1px solid var(--border); padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
 }
 .bottom-nav a {
@@ -829,7 +829,6 @@ details.card summary { cursor: pointer; font-weight: 600; }
 /* Navegação principal: cinco áreas; notificações permanecem no cabeçalho. */
 .header-notification { position: relative; }
 .header-notification .badge { top: -4px; right: -5px; }
-.bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .bottom-nav a { min-height: 48px; justify-content: center; }
 .bottom-nav .nav-label { font-size: .66rem; }
 
@@ -1044,4 +1043,158 @@ details.card summary { cursor: pointer; font-weight: 600; }
   .empty-feed-actions { grid-column: 1; }
   .empty-feed-actions .btn { flex: 1 1 auto; }
   .home-side-card { padding: 12px; }
+}
+
+
+/* Ajustes de leitura: cartões mais compactos e controlos visíveis em ecrãs pequenos. */
+.post-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.post-body-wrap { min-width: 0; }
+.post-body-collapsed {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.post-expand-button {
+  display: inline-flex;
+  margin: 5px 14px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--silver);
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.post-expand-button:focus-visible { outline: 2px solid var(--silver); outline-offset: 3px; }
+
+/* Menu principal em ecrã inteiro, acessível a partir do cabeçalho ou da barra inferior. */
+.drawer {
+  inset: 0;
+  width: auto;
+  border-left: 0;
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+}
+.drawer-head { justify-content: space-between; }
+.drawer-profile { max-width: 720px; }
+.drawer-group { max-width: 720px; }
+.drawer-nav { max-width: 720px; }
+.drawer-link { min-height: 46px; }
+.drawer-install { max-width: 720px; }
+.drawer-note { max-width: 720px; margin: 6px 10px; }
+
+/* Cinco destinos fixos: o menu substitui o antigo separador Perfil. */
+.bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.bottom-nav-menu-trigger {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: .68rem;
+  cursor: pointer;
+}
+.bottom-nav-menu-trigger[aria-expanded="true"] { color: var(--silver); }
+.bottom-nav-menu-trigger .nav-label { display: block; }
+.bottom-nav-menu-trigger:focus-visible { outline: 2px solid var(--silver); outline-offset: -2px; }
+@media (max-width: 360px) {
+  .creator-identity-copy small { gap: 4px; font-size: .62rem; }
+  .post-kind-badge { max-width: 68px; }
+  .bottom-nav a, .bottom-nav-menu-trigger { font-size: .62rem; }
+}
+
+
+/* Formulário de música e leitor próprio, sem controlos nativos do browser. */
+.music-upload { gap: 12px; }
+.music-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.music-cover-preview { min-height: 64px; align-items: center; }
+.music-cover-preview img {
+  width: 88px;
+  height: 88px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--border, #2A2A2A);
+}
+.music-player {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #2A2A2A;
+  border-radius: 12px;
+  background: #1A1A1A;
+  color: #F0F0F0;
+  min-width: 0;
+}
+.music-player-cover {
+  width: 68px;
+  height: 68px;
+  flex: 0 0 68px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #0F0F0F;
+}
+.music-player-cover img { width: 100%; height: 100%; object-fit: cover; }
+.music-player-main { flex: 1; min-width: 0; }
+.music-player-track, .music-player-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.music-player-track { justify-content: space-between; margin-bottom: 8px; }
+.music-player-titles { display: grid; min-width: 0; gap: 2px; }
+.music-player-titles strong, .music-player-titles span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.music-player-titles strong { font-size: .9rem; }
+.music-player-titles span { color: #A0A0A0; font-size: .78rem; }
+.music-download {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 50%;
+  color: #C0C0C0;
+  text-decoration: none;
+}
+.music-download:hover { background: #2A2A2A; }
+.music-play-button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border: 0;
+  border-radius: 50%;
+  background: #C0C0C0;
+  color: #0F0F0F;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.music-timeline { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.music-timeline input[type="range"] { width: 100%; accent-color: #C0C0C0; margin: 0; }
+.music-time-labels { display: flex; justify-content: space-between; color: #A0A0A0; font-size: .68rem; font-variant-numeric: tabular-nums; }
+.music-player audio { display: none; }
+@media (max-width: 380px) {
+  .music-meta-grid { grid-template-columns: minmax(0, 1fr); }
+  .music-player { gap: 8px; padding: 9px; }
+  .music-player-cover { width: 56px; height: 56px; flex-basis: 56px; }
 }

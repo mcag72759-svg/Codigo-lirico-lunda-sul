@@ -155,6 +155,6 @@ export const LOGIN_WINDOW_MINUTES = 15;
 export const UPLOAD_RULES = {
   imagem: { maxBytes: 10 * 1024 * 1024, types: ["image/jpeg", "image/png", "image/webp", "image/gif"] },
   video: { maxBytes: 200 * 1024 * 1024, types: ["video/mp4", "video/webm", "video/quicktime"] },
-  audio: { maxBytes: 50 * 1024 * 1024, types: ["audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg"] },
+  audio: { maxBytes: 50 * 1024 * 1024, types: ["audio/mpeg"] },
   documento: { maxBytes: 20 * 1024 * 1024, types: ["application/pdf"] },
 } as const satisfies Record<MediaKind, { maxBytes: number; types: readonly string[] }>;

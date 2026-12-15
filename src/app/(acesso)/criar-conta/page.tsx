@@ -26,6 +26,15 @@ export default async function CriarContaPage() {
           <input name="displayName" autoComplete="name" required maxLength={80} />
         </label>
         <label className="field">
+          <span>Nome artístico (opcional)</span>
+          <input name="artisticName" maxLength={80} placeholder="Nome que será mostrado nas publicações" />
+        </label>
+        <label className="field">
+          <span>Identificador público (opcional)</span>
+          <input name="username" placeholder="ex.: mc_ag_eigi" maxLength={80} autoComplete="username" />
+          <small className="hint">Só letras sem acentos e _; sem números. Não aparece nas publicações. Se deixares vazio, será criado a partir do teu nome.</small>
+        </label>
+        <label className="field">
           <span>Telemóvel ou e-mail</span>
           <input name="contact" autoComplete="email" required maxLength={120} />
         </label>

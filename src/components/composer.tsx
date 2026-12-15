@@ -4,15 +4,15 @@ import type { ActionState } from "@/lib/action-state";
 import { Avatar } from "@/components/avatar";
 import { createPostAction } from "@/app/actions/posts";
 import { MediaPicker } from "@/components/media-picker";
+import { MusicUploader } from "@/components/music-uploader";
 import { SubmitButton } from "@/components/submit-button";
 import { POST_KINDS, POST_KIND_LABELS, type PostKind } from "@/lib/constants";
 
-const DEFAULT_ACCEPT = "image/*,video/*,audio/*,application/pdf";
+const DEFAULT_ACCEPT = "image/*,video/*,application/pdf";
 const ACCEPT_BY_KIND: Partial<Record<PostKind, string>> = {
   foto: "image/*",
   panfleto: "image/*,application/pdf",
   video: "video/*",
-  musica: "audio/*",
 };
 
 type Props = { userId: string; defaultKind?: PostKind; displayName: string; avatarUrl: string | null };
@@ -58,22 +58,27 @@ export function Composer({ userId, defaultKind = "publicacao", displayName, avat
           ))}
         </div>
 
-        <input name="title" placeholder="Título (opcional)" maxLength={140} aria-label="Título" />
+        {kind === "musica" ? (
+          <MusicUploader key={pickerKey} userId={userId} displayName={displayName} />
+        ) : (
+          <>
+            <input name="title" placeholder="Título (opcional)" maxLength={140} aria-label="Título" />
+            <MediaPicker
+              key={pickerKey}
+              userId={userId}
+              accept={ACCEPT_BY_KIND[kind] ?? DEFAULT_ACCEPT}
+              label="Anexar ficheiro (imagem, vídeo ou PDF)"
+              urlName="mediaUrl"
+              kindName="mediaKind"
+            />
+          </>
+        )}
         <textarea
           name="body"
           rows={3}
           maxLength={5000}
           placeholder="O que gostarias de partilhar com a comunidade?"
           aria-label="Texto da publicação"
-        />
-
-        <MediaPicker
-          key={pickerKey}
-          userId={userId}
-          accept={ACCEPT_BY_KIND[kind] ?? DEFAULT_ACCEPT}
-          label="Anexar ficheiro (imagem, vídeo, áudio ou PDF)"
-          urlName="mediaUrl"
-          kindName="mediaKind"
         />
 
         <input name="linkUrl" type="url" placeholder="Ligação (opcional) https://…" aria-label="Ligação" />

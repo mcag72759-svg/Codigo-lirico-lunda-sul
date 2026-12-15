@@ -87,7 +87,14 @@ export default async function CreatorStudioPage() {
           </Link>
         </section>
       </main>
-      <BottomNav unreadMessages={nav.unreadMessages} profileHref={`/perfil/${user.username}`} />
+      <BottomNav
+        unreadMessages={nav.unreadMessages}
+        unreadNotifications={nav.unreadNotifications}
+        username={user.username}
+        displayName={user.displayName}
+        avatarUrl={user.avatarUrl}
+        accountType={user.accountType}
+      />
     </>
   );
 }

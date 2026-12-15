@@ -7,6 +7,7 @@ import { users } from "@/db/schema";
 import { type ActionState } from "@/lib/action-state";
 import { requireUser } from "@/lib/auth/guards";
 import { isStoredMediaUrl } from "@/lib/media";
+import { displayUsername } from "@/lib/display-username";
 import { firstIssue, profileSchema } from "@/lib/validation";
 
 export async function updateProfileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -20,11 +21,15 @@ export async function updateProfileAction(_prev: ActionState, formData: FormData
   if (cover && !isStoredMediaUrl(cover)) return { error: "Imagem de capa inválida. Carregue-a de novo." };
 
   const data = parsed.data;
+  const originalUsername = String(formData.get("usernameOriginal") ?? "").trim();
+  const username = originalUsername && data.username === displayUsername(originalUsername)
+    ? originalUsername
+    : data.username;
   try {
     await getDb()
       .update(users)
       .set({
-      username: data.username,
+      username,
       displayName: data.displayName,
       artisticName: data.artisticName ?? null,
       bio: data.bio ?? null,
@@ -47,7 +52,7 @@ export async function updateProfileAction(_prev: ActionState, formData: FormData
   }
 
   revalidatePath(`/perfil/${user.username}`);
-  revalidatePath(`/perfil/${data.username}`);
+  revalidatePath(`/perfil/${username}`);
   revalidatePath("/", "layout");
   return { success: "Perfil atualizado." };
 }

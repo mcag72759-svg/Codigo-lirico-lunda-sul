@@ -1,8 +1,9 @@
 import "server-only";
-import { and, eq, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { blocks, posts, staff, users } from "@/db/schema";
+import { blocks, posts, users } from "@/db/schema";
 import { ACCOUNT_TYPES } from "@/lib/constants";
+import { normalizeSearchText } from "@/lib/normalize-search";
 import { boostNovosTalentos, scoreAlcance, scorePonte, scoreReputacao, scoreTrilho, scoreVitrine } from "@/lib/algorithms/engine";
 
 export type PersonItem = {
@@ -24,10 +25,6 @@ export type PersonItem = {
 
 function followersCount() {
   return sql<number>`(select count(*)::int from follows f where f.followed_id = ${users.id})`;
-}
-
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
 function personColumns(viewerId: string | null) {
@@ -66,6 +63,7 @@ async function loadPeople(options: {
   where?: SQL;
   order: SQL[];
   limit: number;
+  excludeViewer?: boolean;
 }): Promise<PersonItem[]> {
   const rows = await getDb()
     .select(personColumns(options.viewerId))
@@ -74,7 +72,7 @@ async function loadPeople(options: {
       and(
         eq(users.status, "ativo"),
         sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
-        options.viewerId ? ne(users.id, options.viewerId) : undefined,
+        options.excludeViewer !== false && options.viewerId ? ne(users.id, options.viewerId) : undefined,
         notBlockedUser(options.viewerId),
         options.where,
       ),
@@ -91,21 +89,51 @@ export async function getPeople(options: {
   accountType?: string;
 }): Promise<PersonItem[]> {
   const filters: (SQL | undefined)[] = [];
-  const term = options.q?.trim();
+  const term = normalizeSearchText(options.q ?? "");
+
   if (term) {
-    const pattern = `%${escapeLike(term)}%`;
-    filters.push(
-      or(ilike(users.username, pattern), ilike(users.displayName, pattern), ilike(users.artisticName, pattern)),
-    );
+    const escapedTerm = term.replace(/[\\%_]/g, "\\$&");
+    const pattern = "%" + escapedTerm + "%";
+    const searchFields = [
+      sql`public.clls_search_normalize(${users.username})`,
+      sql`public.clls_search_normalize(${users.displayName})`,
+      sql`public.clls_search_normalize(${users.artisticName})`,
+    ];
+
+    const matches: SQL[] = [];
+    for (const field of searchFields) {
+      matches.push(sql`${field} like ${pattern}`);
+      if (term.length >= 3) matches.push(sql`${field} % ${term}`);
+    }
+    filters.push(or(...matches));
   }
+
   if (options.accountType && (ACCOUNT_TYPES as readonly string[]).includes(options.accountType)) {
     filters.push(eq(users.accountType, options.accountType));
   }
 
+  const exactOrder = term
+    ? sql`case
+        when public.clls_search_normalize(${users.username}) = ${term} then 0
+        when public.clls_search_normalize(${users.displayName}) = ${term} then 1
+        when public.clls_search_normalize(${users.artisticName}) = ${term} then 2
+        else 3
+      end`
+    : sql`${followersCount()} desc`;
+
+  const similarityOrder = term
+    ? sql`greatest(
+        similarity(public.clls_search_normalize(${users.username}), ${term}),
+        similarity(public.clls_search_normalize(${users.displayName}), ${term}),
+        similarity(public.clls_search_normalize(${users.artisticName}), ${term})
+      ) desc`
+    : sql`${users.displayName} asc`;
+
   return loadPeople({
     viewerId: options.viewerId,
+    excludeViewer: false,
     where: and(...filters),
-    order: [sql`${followersCount()} desc`, sql`${users.displayName} asc`],
+    order: [exactOrder, similarityOrder, sql`${followersCount()} desc`, sql`${users.displayName} asc`],
     limit: 60,
   });
 }
@@ -156,6 +184,7 @@ export async function getProfile(username: string, viewerId: string | null) {
     .select({
       ...personColumns(viewerId),
       status: users.status,
+      suspendedUntil: users.suspendedUntil,
       websiteUrl: users.websiteUrl,
       coverUrl: users.coverUrl,
       createdAt: users.createdAt,
@@ -175,7 +204,7 @@ export async function getProfile(username: string, viewerId: string | null) {
     ))
     .limit(1);
 
-  if (!row || row.status === "removido") return null;
+  if (!row || row.status !== "ativo" || (row.suspendedUntil && row.suspendedUntil > new Date())) return null;
 
   const isSelf = viewerId === row.id;
   if (viewerId && !isSelf && (await isBlockedBetween(viewerId, row.id))) return null;

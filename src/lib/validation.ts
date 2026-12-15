@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeUsername } from "@/lib/auth/username";
 import {
   ACCOUNT_TYPES,
   LIMITS,
@@ -19,13 +20,13 @@ const optionalText = (max: number) =>
 
 const optionalUrl = z.preprocess(blankToUndefined, z.url("Indique um endereço válido.").max(500).optional());
 
-const usernameField = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .min(LIMITS.usernameMin, "O nome de utilizador tem pelo menos 3 caracteres.")
-  .max(LIMITS.usernameMax, "O nome de utilizador tem no máximo 30 caracteres.")
-  .regex(/^[a-z0-9_]+$/, "Use apenas letras, números e _.");
+const usernameField = z.preprocess(
+  (value) => typeof value === "string" ? normalizeUsername(value) : value,
+  z.string()
+    .min(LIMITS.usernameMin, "O identificador tem pelo menos 3 letras.")
+    .max(LIMITS.usernameMax, "O identificador tem no máximo 30 caracteres.")
+    .regex(/^[a-z_]+$/, "Use apenas letras sem acentos e _. Não use números."),
+);
 
 const passwordField = z
   .string()
@@ -38,6 +39,8 @@ export const registerSchema = z.object({
     .trim()
     .min(LIMITS.displayNameMin, "Indique o nome (mínimo 2 caracteres).")
     .max(LIMITS.displayNameMax),
+  username: z.preprocess(blankToUndefined, z.string().trim().max(80).optional()),
+  artisticName: optionalText(80),
   contact: z.string().trim().min(5, "Indique um telemóvel ou e-mail.").max(120),
   password: passwordField,
   accountType: z.enum(ACCOUNT_TYPES, { message: "Escolha um tipo de conta." }),
@@ -77,6 +80,7 @@ export const postSchema = z.object({
   body: z.string().trim().max(LIMITS.bodyMax, "Máximo de 5000 caracteres."),
   mediaUrl: optionalUrl,
   mediaKind: z.preprocess(blankToUndefined, z.enum(MEDIA_KINDS).optional()),
+  mediaCoverUrl: optionalUrl,
   linkUrl: optionalUrl,
   eventAt: z.preprocess(blankToUndefined, z.string().optional()),
   location: optionalText(120),

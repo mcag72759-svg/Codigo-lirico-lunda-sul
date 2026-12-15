@@ -18,6 +18,7 @@ import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS } from "@/lib/constants";
 import { timeAgo } from "@/lib/format";
 import { getBlockedUsers, getSessionsFor } from "@/lib/queries/account";
 import { getNotificationPreferences } from "@/lib/queries/inbox";
+import { displayUsername } from "@/lib/display-username";
 import { getProfile } from "@/lib/queries/people";
 
 export default async function DefinicoesPage() {
@@ -43,9 +44,10 @@ export default async function DefinicoesPage() {
             <input name="displayName" defaultValue={profile.displayName} required maxLength={80} />
           </label>
           <label className="field">
-            <span>Nome de utilizador</span>
-            <input name="username" defaultValue={profile.username} required minLength={3} maxLength={30} pattern="[a-z0-9_]+" autoComplete="username" />
-            <small className="muted">Podes alterar o teu identificador público. Usa letras minúsculas, números e _.</small>
+            <span>Identificador público</span>
+            <input type="hidden" name="usernameOriginal" value={profile.username} />
+            <input name="username" defaultValue={displayUsername(profile.username)} required minLength={3} maxLength={30} pattern="[a-z_]+" autoComplete="username" />
+            <small className="muted">Endereço curto do perfil: só letras sem acentos e _. Não aparece nas publicações.</small>
           </label>
           <label className="field">
             <span>Nome artístico</span>

@@ -10,7 +10,6 @@ import { getSiteMode } from "@/lib/site-mode";
 import { getViewer } from "@/lib/viewer";
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {
-  // The site-mode lookup is independent of the session lookup; do not serialize them.
   const [viewer, mode] = await Promise.all([getViewer(), getSiteMode()]);
   const user = viewer.user;
 
@@ -44,8 +43,17 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       }
       footer={
         user ? (
-          <Suspense fallback={<BottomNav unreadMessages={0} profileHref={"/perfil/" + user.username} />}>
-            <FooterWithMessages userId={user.id} username={user.username} />
+          <Suspense fallback={
+            <BottomNav
+              unreadMessages={0}
+              unreadNotifications={0}
+              username={user.username}
+              displayName={user.displayName}
+              avatarUrl={user.avatarUrl}
+              accountType={user.accountType}
+            />
+          }>
+            <FooterWithMessages user={user} />
           </Suspense>
         ) : null
       }
@@ -65,9 +73,29 @@ async function HeaderWithNotifications({ user }: { user: Awaited<ReturnType<type
   return <AppHeader user={user} unreadNotifications={unreadNotifications} />;
 }
 
-async function FooterWithMessages({ userId, username }: { userId: string; username: string }) {
-  const unreadMessages = await getUnreadMessageCount(userId);
-  return <BottomNav unreadMessages={unreadMessages} profileHref={"/perfil/" + username} />;
+async function FooterWithMessages({ user }: {
+  user: {
+    id: string;
+    username: string;
+    displayName: string;
+    avatarUrl: string | null;
+    accountType: string;
+  };
+}) {
+  const [unreadMessages, unreadNotifications] = await Promise.all([
+    getUnreadMessageCount(user.id),
+    getUnreadNotificationCount(user.id),
+  ]);
+  return (
+    <BottomNav
+      unreadMessages={unreadMessages}
+      unreadNotifications={unreadNotifications}
+      username={user.username}
+      displayName={user.displayName}
+      avatarUrl={user.avatarUrl}
+      accountType={user.accountType}
+    />
+  );
 }
 
 async function NotificationSoundWithPreferences({ userId }: { userId: string }) {

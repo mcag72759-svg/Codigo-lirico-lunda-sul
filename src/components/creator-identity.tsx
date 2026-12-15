@@ -12,6 +12,7 @@ type Props = {
   accountType: string;
   dateLabel?: string;
   dateTime?: string;
+  dateTitle?: string;
   size?: number;
   tone?: "post" | "reel";
 };
@@ -24,6 +25,7 @@ export function CreatorIdentity({
   accountType,
   dateLabel,
   dateTime,
+  dateTitle,
   size = 44,
   tone = "post",
 }: Props) {
@@ -42,13 +44,13 @@ export function CreatorIdentity({
           {verified && <span className="verified" title="Conta verificada" aria-label="Verificada">✔</span>}
         </strong>
         <small>
-          <span className="creator-meta-handle">@{username}</span>
-          <span aria-hidden="true">·</span>
           <span className="creator-meta-type" title={accountTypeLabel}>{accountTypeLabel}</span>
           {dateLabel && (
             <>
               <span aria-hidden="true">·</span>
-              <time className="creator-meta-time" dateTime={dateTime}>{dateLabel}</time>
+              <time className="creator-meta-time" dateTime={dateTime} title={dateTitle}>
+                {dateLabel}
+              </time>
             </>
           )}
         </small>

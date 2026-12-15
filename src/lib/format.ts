@@ -1,7 +1,20 @@
-// Formatação em português de Angola (ortografia e vocabulário próximos de pt-PT).
-
-const dateFormat = new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "short", year: "numeric" });
-const timeFormat = new Intl.DateTimeFormat("pt-PT", { hour: "2-digit", minute: "2-digit" });
+// Formatação em português de Angola, com horas sempre no fuso de Luanda.
+const dateFormat = new Intl.DateTimeFormat("pt-PT", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Africa/Luanda",
+});
+const compactDateFormat = new Intl.DateTimeFormat("pt-PT", {
+  day: "numeric",
+  month: "short",
+  timeZone: "Africa/Luanda",
+});
+const timeFormat = new Intl.DateTimeFormat("pt-PT", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Africa/Luanda",
+});
 
 export function timeAgo(date: Date, now: Date = new Date()): string {
   const seconds = Math.round((now.getTime() - date.getTime()) / 1000);
@@ -13,6 +26,10 @@ export function timeAgo(date: Date, now: Date = new Date()): string {
   const days = Math.round(hours / 24);
   if (days < 7) return `há ${days} d`;
   return dateFormat.format(date);
+}
+
+export function formatPostTime(date: Date): string {
+  return `${timeFormat.format(date)} · ${compactDateFormat.format(date)}`;
 }
 
 export function formatWhen(date: Date): string {

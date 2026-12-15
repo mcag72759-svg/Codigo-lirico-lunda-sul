@@ -45,6 +45,13 @@ const PATHS = {
   ),
   message: <path d="M4 5h16v11H8l-4 4z" />,
   bookmark: <path d="M6 3h12v18l-6-4-6 4z" />,
+  download: (
+    <>
+      <path d="M12 3v12" />
+      <path d="M7 10l5 5 5-5" />
+      <path d="M4 20h16" />
+    </>
+  ),
   share: (
     <>
       <path d="M4 12v8h16v-8" />

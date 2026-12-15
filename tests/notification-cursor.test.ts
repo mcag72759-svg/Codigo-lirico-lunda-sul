@@ -1,5 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { PGlite } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { fileURLToPath } from "node:url";
@@ -8,7 +10,7 @@ import { notifications } from "@/db/schema";
 import { notificationCursorCondition } from "@/lib/notifications/cursor";
 
 const migrationsFolder = fileURLToPath(new URL("../drizzle", import.meta.url));
-const client = new PGlite();
+const client = new PGlite({ extensions: { pg_trgm, unaccent } });
 const db = drizzle(client);
 
 beforeAll(async () => {

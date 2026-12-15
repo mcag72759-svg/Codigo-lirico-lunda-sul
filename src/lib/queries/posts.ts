@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { bookmarks, comments, postReactions, postReposts, posts, staff, users } from "@/db/schema";
+import { bookmarks, comments, postReactions, postReposts, posts, users } from "@/db/schema";
 import { REACTION_KINDS, type ReactionKind } from "@/lib/constants";
 import { rankFeedCandidates, rankSearchCandidates, scoreAgenda, scoreOportunidade, scoreCena, scoreRadar } from "@/lib/algorithms/engine";
 
@@ -31,6 +31,7 @@ export type PostItem = {
   body: string;
   mediaUrl: string | null;
   mediaKind: string | null;
+  mediaCoverUrl: string | null;
   linkUrl: string | null;
   eventAt: Date | null;
   location: string | null;
@@ -148,13 +149,14 @@ async function selectPosts(options: {
       body: posts.body,
       mediaUrl: posts.mediaUrl,
       mediaKind: posts.mediaKind,
+      mediaCoverUrl: posts.mediaCoverUrl,
       linkUrl: posts.linkUrl,
       eventAt: posts.eventAt,
       location: posts.location,
       createdAt: posts.createdAt,
       authorId: users.id,
       authorUsername: users.username,
-      authorName: users.displayName,
+      authorName: sql<string>`coalesce(nullif(btrim(${users.artisticName}), ''), ${users.displayName})`,
       authorType: users.accountType,
       authorAvatar: users.avatarUrl,
       authorVerified: users.verified,
@@ -222,6 +224,7 @@ async function selectPosts(options: {
     body: row.body,
     mediaUrl: row.mediaUrl,
     mediaKind: row.mediaKind,
+    mediaCoverUrl: row.mediaCoverUrl,
     linkUrl: row.linkUrl,
     eventAt: row.eventAt,
     location: row.location,
@@ -612,7 +615,7 @@ export async function getComments(postId: string, viewerId: string | null): Prom
       createdAt: comments.createdAt,
       authorId: users.id,
       authorUsername: users.username,
-      authorName: users.displayName,
+      authorName: sql<string>`coalesce(nullif(btrim(${users.artisticName}), ''), ${users.displayName})`,
       authorType: users.accountType,
       authorAvatar: users.avatarUrl,
       authorVerified: users.verified,
