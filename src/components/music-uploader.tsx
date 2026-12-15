@@ -97,11 +97,16 @@ export function MusicUploader({ userId, displayName }: { userId: string; display
   const [finalUrl, setFinalUrl] = useState("");
   const [finalCoverUrl, setFinalCoverUrl] = useState("");
 
+  function invalidateFinal() {
+    setFinalUrl("");
+    setFinalCoverUrl("");
+  }
+
   async function selectAudio(file?: File) {
     if (!file) return;
     setError("");
-    setFinalUrl("");
-    setFinalCoverUrl("");
+    invalidateFinal();
+    setSourceUrl("");
     if (!file.name.toLowerCase().endsWith(".mp3") || (file.type && file.type !== "audio/mpeg" && file.type !== "audio/mp3")) {
       setError("Por agora, só são aceites ficheiros MP3.");
       return;
@@ -129,8 +134,9 @@ export function MusicUploader({ userId, displayName }: { userId: string; display
   async function selectCover(file?: File) {
     if (!file) return;
     setError("");
-    setFinalUrl("");
-    setFinalCoverUrl("");
+    invalidateFinal();
+    setCoverUrl("");
+    setCoverPreview("");
     if (!["image/jpeg", "image/png"].includes(file.type)) {
       setError("A capa deve ser JPG ou PNG.");
       return;
@@ -219,16 +225,16 @@ export function MusicUploader({ userId, displayName }: { userId: string; display
     <section className="music-upload stack" aria-label="Dados e ficheiros da música">
       <label className="field">
         <span>Título da música</span>
-        <input name="title" value={title} onChange={(event) => { setTitle(event.target.value); setFinalUrl(""); }} maxLength={140} required />
+        <input name="title" value={title} onChange={(event) => { setTitle(event.target.value); invalidateFinal(); }} maxLength={140} required />
       </label>
       <div className="music-meta-grid">
         <label className="field">
           <span>Artista</span>
-          <input value={artist} onChange={(event) => setArtist(event.target.value)} maxLength={80} required />
+          <input value={artist} onChange={(event) => { setArtist(event.target.value); invalidateFinal(); }} maxLength={80} required />
         </label>
         <label className="field">
           <span>Álbum</span>
-          <input value={album} onChange={(event) => setAlbum(event.target.value)} maxLength={80} />
+          <input value={album} onChange={(event) => { setAlbum(event.target.value); invalidateFinal(); }} maxLength={80} />
         </label>
         <label className="field">
           <span>Ano</span>
@@ -236,7 +242,7 @@ export function MusicUploader({ userId, displayName }: { userId: string; display
         </label>
         <label className="field">
           <span>Género</span>
-          <input value={genre} onChange={(event) => setGenre(event.target.value)} maxLength={40} placeholder="Rap, Trap…" />
+          <input value={genre} onChange={(event) => { setGenre(event.target.value); invalidateFinal(); }} maxLength={40} placeholder="Rap, Trap…" />
         </label>
         <label className="field">
           <span>N.º da faixa</span>
