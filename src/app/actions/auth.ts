@@ -115,8 +115,8 @@ await getDb().update(users).set({ lastLoginAt: now }).where(eq(users.id, user.id
     .limit(1);
 
   await createSession(user.id);
-  // A equipa regressa à entrada privada depois do login; artistas/visitantes vão para o Início.
-  redirect(staffMember ? (env.adminPrivatePath() ?? "/") : "/");
+  // A equipa regressa ao hostname administrativo dedicado; restantes contas vão para o site público.
+  redirect(staffMember ? (env.adminPrivateUrl() ?? env.adminPrivatePath() ?? "/") : env.appUrl() + "/");
 }
 
 export async function logoutAction(): Promise<void> {
