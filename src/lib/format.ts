@@ -29,7 +29,7 @@ export function timeAgo(date: Date, now: Date = new Date()): string {
 }
 
 export function formatPostTime(date: Date): string {
-  return `${compactDateFormat.format(date)} · ${timeFormat.format(date)}`;
+  return `${timeFormat.format(date)} · ${compactDateFormat.format(date)}`;
 }
 
 export function formatWhen(date: Date): string {
