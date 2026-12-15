@@ -163,7 +163,7 @@ export const posts = pgTable(
     check("posts_kind_values", oneOf("kind", POST_KINDS)),
     check("posts_status_values", oneOf("status", POST_STATUSES)),
     check("posts_media_kind_values", oneOf("media_kind", MEDIA_KINDS)),
-    check("posts_media_cover_url_https", sql`${t.mediaCoverUrl} is null or ${t.mediaCoverUrl} ~ '^https://[^/]+\\.public\\.blob\\.vercel-storage\\.com/'`),
+    check("posts_media_cover_url_https", sql`${t.mediaCoverUrl} is null or ${t.mediaCoverUrl} ~ '^https://[^/]+[.]public[.]blob[.]vercel-storage[.]com/'`),
     check("posts_title_length", sql`${t.title} is null or char_length(${t.title}) <= 140`),
     check("posts_body_length", sql`char_length(${t.body}) <= 5000`),
     check(
