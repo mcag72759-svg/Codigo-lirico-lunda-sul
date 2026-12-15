@@ -158,6 +158,14 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("menuitem", { name: "Adoro", exact: true }).click();
   await expect(reactionTrigger).toContainText("Adoro");
 
+  // Profile publication cards use the same reaction controls and show the saved reaction.
+  await page.goto(`/perfil/${artistUsername}`);
+  const profilePostCard = page.locator("article.post").filter({ hasText: postBody });
+  await expect(profilePostCard).toBeVisible();
+  await expect(profilePostCard.locator(".reaction-trigger")).toContainText("Adoro");
+  await expect(profilePostCard.locator(".post-actions")).toBeVisible();
+  await page.goto("/");
+
   // Moving the finger cancels the long press so scrolling never opens the picker accidentally.
   await reactionTrigger.evaluate(async (element) => {
     const target = element as HTMLButtonElement;
