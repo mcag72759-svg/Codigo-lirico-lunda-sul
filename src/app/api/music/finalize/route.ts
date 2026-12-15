@@ -170,7 +170,7 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const finalPath = `${user.id}/music/final/${crypto.randomUUID()}-${safePathPart(title)}-${safePathPart(artist)}.mp3`;
-    const finalBlob = await put(finalPath, Readable.toWeb(createReadStream(audioPath)), {
+    const finalBlob = await put(finalPath, Readable.toWeb(createReadStream(audioPath)) as unknown as ReadableStream<Uint8Array>, {
       access: "public",
       contentType: "audio/mpeg",
       addRandomSuffix: false,
