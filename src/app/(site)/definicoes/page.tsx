@@ -46,8 +46,8 @@ export default async function DefinicoesPage() {
           <label className="field">
             <span>Identificador público</span>
             <input type="hidden" name="usernameOriginal" value={profile.username} />
-            <input name="username" defaultValue={displayUsername(profile.username)} required minLength={3} maxLength={30} pattern="[a-z0-9_]+" autoComplete="username" />
-            <small className="muted">Este é o nome curto que aparece no teu perfil. Podes alterá-lo quando quiseres.</small>
+            <input name="username" defaultValue={displayUsername(profile.username)} required minLength={3} maxLength={30} pattern="[a-z_]+" autoComplete="username" />
+            <small className="muted">Endereço curto do perfil: só letras sem acentos e _. Não aparece nas publicações.</small>
           </label>
           <label className="field">
             <span>Nome artístico</span>
