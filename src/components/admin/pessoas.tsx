@@ -148,7 +148,7 @@ export async function AdminWatch() {
 }
 
 export async function AdminReports({ fechadas }: { fechadas: boolean }) {
-  const adminPath = env.adminPrivatePath() ?? "/admin";
+  const adminPath = env.adminPrivatePath() ?? "/";
   const statuses = fechadas ? ["resolvida", "rejeitada"] : ["aberta", "em_analise"];
   const reports = await getReports(statuses);
 
@@ -171,6 +171,7 @@ export async function AdminReports({ fechadas }: { fechadas: boolean }) {
               Por {report.reporterName} · {timeAgo(report.createdAt)}
               {report.reportedName ? ` · Sobre ${report.reportedName}` : ""}
             </div>
+            {report.reason === "fora_do_criativo" && <p className="small muted">Sinal encaminhado à equipa Código Lírico (comunicação institucional, não mensagem privada).</p>}
             {report.details && <p className="small">{report.details}</p>}
             {report.postId && (
               <p className="small">
