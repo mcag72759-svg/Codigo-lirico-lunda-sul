@@ -79,15 +79,7 @@ export default async function HomePage({
 
       <section className="home-main-column" aria-label="Feed da comunidade">
         <section className="page-heading home-heading">
-          <div>
-            <p className="eyebrow">Comunidade artística</p>
-            <h1>Início</h1>
-            <p className="muted small">Acompanha artistas, partilha trabalhos e descobre o que está a acontecer.</p>
-          </div>
-          <Link href="/notificacoes" className="home-notifications-link">
-            <Icon name="bell" size={18} />
-            Notificações
-          </Link>
+          <h1>Início</h1>
         </section>
 
         <nav className="feed-tabs" aria-label="Separadores do Início">
@@ -126,12 +118,9 @@ export default async function HomePage({
                 <Icon name={view === "seguindo" ? "users" : "home"} size={27} />
               </div>
               <div className="empty-feed-copy">
-                <p className="eyebrow">O teu espaço na comunidade</p>
-                <h2>{view === "seguindo" ? "Ainda não segues artistas." : "O teu feed está pronto para ganhar vida."}</h2>
+                <h2>{view === "seguindo" ? "Ainda não segues artistas." : "Ainda não há publicações."}</h2>
                 <p className="muted">
-                  {view === "seguindo"
-                    ? "Encontra músicos, beatmakers e criadores para acompanhares as novidades."
-                    : "Segue criadores e partilha o teu trabalho. As publicações reais da comunidade vão aparecer aqui."}
+                  {view === "seguindo" ? "Encontra artistas para acompanhar." : "Sê dos primeiros a partilhar o teu trabalho."}
                 </p>
               </div>
               <div className="empty-feed-actions">
@@ -141,7 +130,7 @@ export default async function HomePage({
                 </Link>
                 <Link href="/reels" className="btn">
                   <Icon name="play" size={17} />
-                  Explorar vídeos
+                  Ver Reels
                 </Link>
                 <Link href="/oportunidades" className="btn">
                   <Icon name="calendar" size={17} />
@@ -187,8 +176,7 @@ export default async function HomePage({
         </section>
 
         <section className="home-rail-note home-rail-note-secondary">
-          <strong>Uma comunidade para criar em conjunto.</strong>
-          <p>Descobre colaboradores, divulga o teu trabalho e acompanha a cena artística angolana.</p>
+          <strong>Da Lunda Sul para o mundo.</strong>
         </section>
       </aside>
     </div>
