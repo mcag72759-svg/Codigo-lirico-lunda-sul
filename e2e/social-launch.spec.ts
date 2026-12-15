@@ -100,6 +100,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page).toHaveURL(/\/perfil\/[a-z0-9_]{3,30}$/);
   const artistUsername = new URL(page.url()).pathname.split("/").filter(Boolean).pop() ?? "";
   expect(artistUsername).toMatch(/^[a-z0-9_]{3,30}$/);
+  const visibleArtistHandle = artistUsername.replace(/_[a-f0-9]{16}$/i, "");
 
   // Social experiences must load for a freely registered account.
   await page.goto("/reels");
@@ -126,7 +127,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   const postCard = page.locator("article.post").filter({ hasText: postBody });
   await expect(postCard).toBeVisible();
   await expect(postCard.locator(".creator-identity")).toBeVisible();
-  await expect(postCard.locator(".creator-meta-handle")).toHaveText(`@${artistUsername}`);
+  await expect(postCard.locator(".creator-meta-handle")).toHaveText(`@${visibleArtistHandle}`);
   await expect(postCard.locator(".creator-meta-type")).toHaveText("Músico");
   await expect(postCard.locator(".post-kind-badge")).toHaveText("Publicação");
 
