@@ -92,8 +92,8 @@ export async function getPeople(options: {
   const term = normalizeSearchText(options.q ?? "");
 
   if (term) {
-    const escapedTerm = term.replace(/[\\\\%_]/g, "\\\\const pattern = `%${term.replace(/[\\\\%_]/g, "\\\\$&")} %`.replace(/ %$/, "%");");
-    const pattern = `%${escapedTerm}%`;
+    const escapedTerm = term.replace(/[\\%_]/g, "\\$&");
+    const pattern = \`%\${escapedTerm}%\`;
     const searchFields = [
       sql`public.clls_search_normalize(${users.username})`,
       sql`public.clls_search_normalize(${users.displayName})`,
