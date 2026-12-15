@@ -68,19 +68,20 @@ type ViewerFeedContext = {
 
 // Preferências derivadas de escolhas explícitas: géneros/localização do perfil e formatos guardados.
 async function getViewerFeedContext(viewerId: string): Promise<ViewerFeedContext> {
-  const [viewer] = await getDb()
-    .select({ genres: users.genres, location: users.location })
-    .from(users)
-    .where(eq(users.id, viewerId))
-    .limit(1);
-
-  const savedKinds = await getDb()
-    .select({ mediaKind: posts.mediaKind, kind: posts.kind })
-    .from(bookmarks)
-    .innerJoin(posts, eq(bookmarks.postId, posts.id))
-    .where(eq(bookmarks.userId, viewerId))
-    .orderBy(desc(bookmarks.createdAt))
-    .limit(100);
+  const [[viewer], savedKinds] = await Promise.all([
+    getDb()
+      .select({ genres: users.genres, location: users.location })
+      .from(users)
+      .where(eq(users.id, viewerId))
+      .limit(1),
+    getDb()
+      .select({ mediaKind: posts.mediaKind, kind: posts.kind })
+      .from(bookmarks)
+      .innerJoin(posts, eq(bookmarks.postId, posts.id))
+      .where(eq(bookmarks.userId, viewerId))
+      .orderBy(desc(bookmarks.createdAt))
+      .limit(100),
+  ]);
 
   const preferredKinds = [...new Set(
     savedKinds
@@ -286,30 +287,39 @@ async function attachRepostStats(items: PostItem[], viewerId: string | null): Pr
 }
 
 export async function getFeed(viewerId: string, page = 0): Promise<PostItem[]> {
-  const viewerContext = await getViewerFeedContext(viewerId);
   const baseWhere = sql`${posts.createdAt} > now() - interval '30 days'`;
-  let candidates: PostItem[];
-  try {
-    candidates = await selectPosts({
-      viewerId,
-      where: and(baseWhere, sql`not exists (
-        select 1 from feed_feedback ff where ff.user_id = ${viewerId} and ff.post_id = ${posts.id}
-      )`),
-      order: [sql`${feedScore(viewerId)} desc`, desc(posts.createdAt)],
-      limit: PAGE_SIZE * 4,
-      offset: page * PAGE_SIZE,
-    });
-  } catch (error) {
-    if (!isMissingSocialTable(error)) throw error;
-    candidates = await selectPosts({
-      viewerId,
-      where: baseWhere,
-      order: [sql`${feedScore(viewerId)} desc`, desc(posts.createdAt)],
-      limit: PAGE_SIZE * 4,
-      offset: page * PAGE_SIZE,
-    });
-  }
-  candidates = await attachRepostStats(candidates, viewerId);
+
+  // O contexto pessoal e os candidatos do feed são independentes.
+  // Consultá-los em paralelo elimina uma espera sequencial pela base de dados.
+  const viewerContextPromise = getViewerFeedContext(viewerId);
+  const candidatesPromise = (async (): Promise<PostItem[]> => {
+    try {
+      return await selectPosts({
+        viewerId,
+        where: and(baseWhere, sql`not exists (
+          select 1 from feed_feedback ff where ff.user_id = ${viewerId} and ff.post_id = ${posts.id}
+        )`),
+        order: [sql`${feedScore(viewerId)} desc`, desc(posts.createdAt)],
+        limit: PAGE_SIZE * 4,
+        offset: page * PAGE_SIZE,
+      });
+    } catch (error) {
+      if (!isMissingSocialTable(error)) throw error;
+      return selectPosts({
+        viewerId,
+        where: baseWhere,
+        order: [sql`${feedScore(viewerId)} desc`, desc(posts.createdAt)],
+        limit: PAGE_SIZE * 4,
+        offset: page * PAGE_SIZE,
+      });
+    }
+  })();
+
+  const [viewerContext, initialCandidates] = await Promise.all([
+    viewerContextPromise,
+    candidatesPromise,
+  ]);
+  const candidates = await attachRepostStats(initialCandidates, viewerId);
   if (candidates.length === 0) return [];
 
   const now = Date.now();
