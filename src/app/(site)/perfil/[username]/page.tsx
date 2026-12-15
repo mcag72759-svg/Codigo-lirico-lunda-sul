@@ -74,7 +74,9 @@ export default async function PerfilPublicoPage({ params }: { params: Promise<{ 
           {profile.isSelf ? (
             <>
               <Link href="/definicoes" className="btn">Editar perfil</Link>
-              <Link href="/painel" className="btn">Painel do criador</Link>
+              {profile.accountType !== "visitante" && (
+                <Link href="/painel" className="btn">Painel do criador</Link>
+              )}
             </>
           ) : user ? (
             <>
