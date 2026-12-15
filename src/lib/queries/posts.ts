@@ -615,7 +615,7 @@ export async function getComments(postId: string, viewerId: string | null): Prom
       createdAt: comments.createdAt,
       authorId: users.id,
       authorUsername: users.username,
-      authorName: users.displayName,
+      authorName: sql<string>`coalesce(nullif(btrim(${users.artisticName}), ''), ${users.displayName})`,
       authorType: users.accountType,
       authorAvatar: users.avatarUrl,
       authorVerified: users.verified,
