@@ -3,11 +3,17 @@ import { redirect } from "next/navigation";
 import { loginAction } from "@/app/actions/auth";
 import { ActionForm } from "@/components/action-form";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getStaffMember } from "@/lib/auth/guards";
+import { env } from "@/lib/env";
 
 export const metadata = { title: "Entrar" };
 
 export default async function EntrarPage() {
-  if (await getCurrentUser()) redirect("/");
+  const user = await getCurrentUser();
+  if (user) {
+    const member = await getStaffMember(user.id);
+    redirect(member ? (env.adminPrivateUrl() ?? env.adminPrivatePath() ?? "/") : env.appUrl() + "/");
+  }
 
   return (
     <section className="card stack">
