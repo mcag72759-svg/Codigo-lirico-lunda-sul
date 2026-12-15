@@ -83,9 +83,9 @@ export async function warnUserAction(_prev: ActionState, formData: FormData): Pr
   await getDb().insert(warnings).values({ userId: parsed.data.userId, issuedBy: user.id, reason: parsed.data.reason });
   await notify({
     recipientId: parsed.data.userId,
-    actorId: user.id,
+    actorId: null,
     kind: "aviso",
-    body: "A equipa enviou-lhe um aviso sobre a sua conta. Consulte as regras da comunidade.",
+    body: "Código Lírico: recebeu um aviso sobre a sua conta. Consulte as regras da comunidade.",
     href: "/ajuda",
   });
   await writeAudit({
