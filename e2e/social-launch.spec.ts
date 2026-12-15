@@ -295,14 +295,17 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.goto(adminPath);
   await page.getByRole("link", { name: "Equipa", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Equipa", exact: true })).toBeVisible();
-  await page.locator("summary").filter({ hasText: "Criar mini-administrador" }).click();
-  await page.getByLabel("Nome público").fill("Mini E2E " + stamp);
-  await page.getByLabel("Telemóvel ou e-mail para iniciar sessão").fill(miniEmail);
-  await page.getByLabel("Palavra-passe inicial (mínimo 8 caracteres)").fill(miniPassword);
-  await page.locator('input[name="permissions"][value="moderar_conteudo"]').check();
-  await page.getByLabel("Confirme a sua palavra-passe").fill(password);
-  await page.getByRole("button", { name: "Criar mini-administrador" }).click();
-  await expect(page.getByText("Mini-administrador criado. O acesso usa o telemóvel/e-mail e a palavra-passe definidos.", { exact: true })).toBeVisible();
+  const miniAdminPanel = page.locator("details.card").filter({
+    has: page.locator("summary").filter({ hasText: "Criar mini-administrador" }),
+  });
+  await miniAdminPanel.locator("summary").click();
+  await miniAdminPanel.getByLabel("Nome público").fill("Mini E2E " + stamp);
+  await miniAdminPanel.getByLabel("Telemóvel ou e-mail para iniciar sessão").fill(miniEmail);
+  await miniAdminPanel.getByLabel("Palavra-passe inicial (mínimo 8 caracteres)").fill(miniPassword);
+  await miniAdminPanel.locator('input[name="permissions"][value="moderar_conteudo"]').check();
+  await miniAdminPanel.getByLabel("Confirme a sua palavra-passe").fill(password);
+  await miniAdminPanel.getByRole("button", { name: "Criar mini-administrador" }).click();
+  await expect(miniAdminPanel.getByText("Mini-administrador criado. O acesso usa o telemóvel/e-mail e a palavra-passe definidos.", { exact: true })).toBeVisible();
 
   // Team accounts see an institutional channel, not a private-message inbox.
   await page.getByRole("button", { name: "Terminar sessão" }).click();
