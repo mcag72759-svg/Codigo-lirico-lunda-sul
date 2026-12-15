@@ -1045,3 +1045,69 @@ details.card summary { cursor: pointer; font-weight: 600; }
   .empty-feed-actions .btn { flex: 1 1 auto; }
   .home-side-card { padding: 12px; }
 }
+
+
+/* Ajustes de leitura: cartões mais compactos e controlos visíveis em ecrãs pequenos. */
+.post-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.post-body-wrap { min-width: 0; }
+.post-body-collapsed {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.post-expand-button {
+  display: inline-flex;
+  margin: 5px 14px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--silver);
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.post-expand-button:focus-visible { outline: 2px solid var(--silver); outline-offset: 3px; }
+
+/* Menu principal em ecrã inteiro, acessível a partir do cabeçalho ou da barra inferior. */
+.drawer {
+  inset: 0;
+  width: auto;
+  border-left: 0;
+  padding: calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+}
+.drawer-head { justify-content: space-between; }
+.drawer-profile { max-width: 720px; }
+.drawer-group { max-width: 720px; }
+.drawer-nav { max-width: 720px; }
+.drawer-link { min-height: 46px; }
+.drawer-install { max-width: 720px; }
+.drawer-note { max-width: 720px; margin: 6px 10px; }
+
+/* Cinco destinos fixos: o menu substitui o antigo separador Perfil. */
+.bottom-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.bottom-nav-menu-trigger {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: .68rem;
+  cursor: pointer;
+}
+.bottom-nav-menu-trigger[aria-expanded="true"] { color: var(--silver); }
+.bottom-nav-menu-trigger .nav-label { display: block; }
+.bottom-nav-menu-trigger:focus-visible { outline: 2px solid var(--silver); outline-offset: -2px; }
+@media (max-width: 360px) {
+  .creator-identity-copy small { gap: 4px; font-size: .62rem; }
+  .post-kind-badge { max-width: 68px; }
+  .bottom-nav a, .bottom-nav-menu-trigger { font-size: .62rem; }
+}
