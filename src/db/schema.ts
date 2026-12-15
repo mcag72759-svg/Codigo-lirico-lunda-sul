@@ -149,6 +149,7 @@ export const posts = pgTable(
     body: text("body").notNull().default(""),
     mediaUrl: text("media_url"),
     mediaKind: text("media_kind"),
+    mediaCoverUrl: text("media_cover_url"),
     linkUrl: text("link_url"),
     eventAt: timestamp("event_at", { withTimezone: true }),
     location: text("location"),
