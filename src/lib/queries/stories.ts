@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { stories, users } from "@/db/schema";
+import { staff, stories, users } from "@/db/schema";
 
 export type StoryItem = {
   id: string;
@@ -56,6 +56,7 @@ export async function getStoriesForViewer(viewerId: string): Promise<StoryItem[]
     .where(and(
       gt(stories.expiresAt, now),
       eq(users.status, "ativo"),
+      sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
       sql`(
         ${stories.authorId} = ${viewerId}
         or exists (
