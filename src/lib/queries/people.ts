@@ -184,6 +184,7 @@ export async function getProfile(username: string, viewerId: string | null) {
     .select({
       ...personColumns(viewerId),
       status: users.status,
+      suspendedUntil: users.suspendedUntil,
       websiteUrl: users.websiteUrl,
       coverUrl: users.coverUrl,
       createdAt: users.createdAt,
@@ -203,7 +204,7 @@ export async function getProfile(username: string, viewerId: string | null) {
     ))
     .limit(1);
 
-  if (!row || row.status === "removido") return null;
+  if (!row || row.status !== "ativo" || (row.suspendedUntil && row.suspendedUntil > new Date())) return null;
 
   const isSelf = viewerId === row.id;
   if (viewerId && !isSelf && (await isBlockedBetween(viewerId, row.id))) return null;
