@@ -2,17 +2,10 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { posts, users } from "@/db/schema";
 import { isStoredMediaUrl } from "@/lib/media";
+import { safeMusicFilename } from "@/lib/music";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function filenamePart(value: string): string {
-  return value.normalize("NFC")
-    .replace(/[\u0000-\u001f\u007f\/\\<>:"|?*]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 100) || "Música";
-}
 
 function asciiFallback(value: string): string {
   return value.normalize("NFKD")
@@ -49,7 +42,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const upstream = await fetch(post.mediaUrl);
   if (!upstream.ok || !upstream.body) return new Response("Ficheiro indisponível.", { status: 502 });
 
-  const filename = `${filenamePart(post.title ?? "Música")} - ${filenamePart(post.artist)}.mp3`;
+  const filename = safeMusicFilename(post.title ?? "Música", post.artist);
   const fallback = asciiFallback(filename);
   const encoded = encodeURIComponent(filename).replace(/['()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
   const headers = new Headers({
