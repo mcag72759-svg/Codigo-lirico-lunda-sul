@@ -13,6 +13,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   const password = "E2E-Password-2026!Safe";
   const ownerEmail = "owner-" + stamp + "@example.test";
   const artistEmail = "artist-" + stamp + "@example.test";
+  const artistName = "MC AG EIGI " + stamp;
   const viewerEmail = "viewer-" + stamp + "@example.test";
   const postBody = "E2E CLLS " + stamp + " — " + "Teste funcional da comunidade artística. ".repeat(35);
   const commentBody = "Comentário E2E " + stamp;
@@ -58,12 +59,19 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByText("Nome de utilizador", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Nome de utilizador")).toHaveCount(0);
   await expect(page.locator('input[name="username"]')).toHaveCount(0);
-  await page.getByLabel("Nome", { exact: true }).fill("Artista E2E " + stamp);
+  await page.getByLabel("Nome", { exact: true }).fill(artistName);
   await page.getByLabel("Telemóvel ou e-mail").fill(artistEmail);
   await page.getByLabel("Palavra-passe").fill(password);
   await page.getByLabel("Tipo de conta").selectOption("musico");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
+
+  // Public artist discovery is immediate: no approval queue or pending-profile state.
+  await page.goto("/pessoas?q=eigi");
+  await expect(page.getByRole("link", { name: artistName })).toBeVisible();
+  await page.goto("/pesquisa?q=MC%20AG%20EIGI");
+  await expect(page.getByRole("link", { name: artistName })).toBeVisible();
+  await page.goto("/");
   await expect(page.getByRole("navigation", { name: "Separadores do Início" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Para ti", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "A seguir", exact: true })).toBeVisible();
