@@ -25,6 +25,9 @@ function asciiFallback(value: string): string {
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> {
   const { id } = await params;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    return new Response("Música não encontrada.", { status: 404 });
+  }
   const [post] = await getDb()
     .select({
       title: posts.title,
@@ -33,7 +36,6 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       kind: posts.kind,
       status: posts.status,
       artist: users.displayName,
-      artistStatus: users.status,
     })
     .from(posts)
     .innerJoin(users, eq(users.id, posts.authorId))
