@@ -3,8 +3,9 @@
 import { and, eq, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
-import { sessions, users } from "@/db/schema";
+import { sessions, staff, users } from "@/db/schema";
 import { requireUser } from "@/lib/auth/guards";
+import { env } from "@/lib/env";
 import { isLoginBlocked, recordLoginAttempt } from "@/lib/auth/rate-limit";
 import { clearSessionCookie, clientIp, createSession, getCurrentUser, revokeOtherSessions } from "@/lib/auth/session";
 import { type ActionState, isUniqueViolation } from "@/lib/action-state";
@@ -107,8 +108,15 @@ if (needsPasswordRehash(user.passwordHash)) {
     .where(eq(users.id, user.id));
 }
 await getDb().update(users).set({ lastLoginAt: now }).where(eq(users.id, user.id));
+  const [staffMember] = await getDb()
+    .select({ role: staff.role })
+    .from(staff)
+    .where(eq(staff.userId, user.id))
+    .limit(1);
+
   await createSession(user.id);
-  redirect("/");
+  // A equipa regressa à entrada privada depois do login; artistas/visitantes vão para o Início.
+  redirect(staffMember ? (env.adminPrivatePath() ?? "/") : "/");
 }
 
 export async function logoutAction(): Promise<void> {
