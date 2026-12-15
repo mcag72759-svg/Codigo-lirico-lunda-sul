@@ -35,7 +35,7 @@ function cleanText(value: unknown, max = MAX_TEXT): string {
 
 function safePathPart(value: string): string {
   return value.normalize("NFKD")
-    .replace(/\\p{M}/gu, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-zA-Z0-9_-]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60) || "musica";
