@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/logo";
 import { Icon } from "@/components/icons";
@@ -77,9 +76,9 @@ export function MusicPlayer({ url, title, artist, coverUrl, downloadUrl }: Props
             <strong>{title ?? "Música"}</strong>
             <span>{artist ?? "Artista"}</span>
           </div>
-          <Link href={downloadUrl} className="music-download" aria-label="Descarregar MP3" title="Descarregar">
+          <a href={downloadUrl} className="music-download" aria-label="Descarregar MP3" title="Descarregar" download>
             <Icon name="download" size={19} />
-          </Link>
+          </a>
         </div>
         <div className="music-player-controls">
           <button type="button" className="music-play-button" onClick={togglePlayback} aria-label={playing ? "Pausar música" : "Reproduzir música"}>
