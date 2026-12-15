@@ -1,4 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
+import { unaccent } from "@electric-sql/pglite/contrib/unaccent";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import { fileURLToPath } from "node:url";
@@ -6,7 +8,7 @@ import { describe, expect, it } from "vitest";
 const migrationsFolder = fileURLToPath(new URL("../drizzle", import.meta.url));
 describe("migrações numa base vazia", () => {
   it("criam as tabelas, a vista Eco e as funções de algoritmos", async () => {
-    const client = new PGlite();
+    const client = new PGlite({ extensions: { pg_trgm, unaccent } });
     try {
       await migrate(drizzle(client), { migrationsFolder });
       const tables = await client.query<{ table_name: string }>("select table_name from information_schema.tables where table_schema = 'public'");
@@ -34,6 +36,14 @@ describe("migrações numa base vazia", () => {
       expect(views.rows.map((row) => row.matviewname)).toContain("trending_posts");
       const functions = await client.query<{ proname: string }>("select proname from pg_proc where proname in ('trilho_sugestoes', 'guardiao_ocultar_publicacao', 'relogio_limpar', 'farol_pesquisar', 'pulso_pontuacao', 'afinidade_pontuacao', 'descoberta_pontuacao', 'vitrine_pontuacao', 'radar_hashtags')");
       expect(functions.rows.length).toBe(9);
+      const normalized = await client.query<{ value: string }>(
+        "select public.clls_search_normalize('MC ÁG EIGI') as value",
+      );
+      expect(normalized.rows[0].value).toBe("mcageigi");
+      const searchIndexes = await client.query<{ indexname: string }>(
+        "select indexname from pg_indexes where schemaname = 'public' and indexname in ('users_username_search_trgm_idx', 'users_display_name_search_trgm_idx', 'users_artistic_name_search_trgm_idx')",
+      );
+      expect(searchIndexes.rows).toHaveLength(3);
     } finally {
       await client.close();
     }
