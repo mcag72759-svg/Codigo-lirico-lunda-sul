@@ -93,7 +93,7 @@ export async function getPeople(options: {
 
   if (term) {
     const escapedTerm = term.replace(/[\\%_]/g, "\\$&");
-    const pattern = \`%\${escapedTerm}%\`;
+    const pattern = "%" + escapedTerm + "%";
     const searchFields = [
       sql`public.clls_search_normalize(${users.username})`,
       sql`public.clls_search_normalize(${users.displayName})`,
