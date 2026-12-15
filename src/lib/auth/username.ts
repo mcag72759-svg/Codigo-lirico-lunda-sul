@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 
 /**
- * Gera um identificador único, curto e legível.
- * A parte aleatória fica curta; o nome artístico continua a ser o centro do identificador.
+ * Gera um identificador técnico único.
+ * O sufixo forte mantém unicidade; a interface apresenta apenas o nome legível.
  */
 export function generateUsername(displayName: string): string {
   const base =
@@ -12,7 +12,7 @@ export function generateUsername(displayName: string): string {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "_")
       .replace(/^_+|_+$/g, "")
-      .slice(0, 20) || "membro";
+      .slice(0, 13) || "membro";
 
-  return `${base}_${randomBytes(2).toString("hex")}`;
+  return `${base}_${randomBytes(8).toString("hex")}`;
 }
