@@ -92,7 +92,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
 
   // The compact composer opens only when selected, then uses the real Server Action.
   await expect(page.locator("details#publicar")).not.toHaveAttribute("open");
-  await page.getByText(/No que estás a pensar/).click();
+  await page.locator("details#publicar > summary").click();
   await expect(page.locator("details#publicar")).toHaveAttribute("open");
   await page.getByLabel("Texto da publicação").fill(postBody);
   await page.getByRole("button", { name: "Publicar" }).click();
@@ -165,6 +165,11 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
     await reactionOption.evaluate((element) => (element as HTMLButtonElement).click());
     await expect(postCard.getByRole("button").filter({ hasText: reaction }).first()).toBeVisible();
   }
+
+  // Reload proves the selected reaction persisted; its aggregate remains one row after six changes.
+  await page.reload();
+  await expect(postCard.locator(".reaction-trigger")).toContainText("Triste");
+  await expect(postCard.locator(".summary > span").first()).toContainText("1");
 
   // Read and comment on the full publication page.
   await postCard.getByRole("link", { name: "Comentar" }).click();
