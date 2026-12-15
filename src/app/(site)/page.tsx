@@ -32,7 +32,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ pagina?: string; vista?: string }>;
+  searchParams: Promise<{ pagina?: string; vista?: string; tipo?: string }>;
 }) {
   const { user, canModerate } = await getViewer();
   if (!user) return <Landing />;
@@ -109,6 +109,7 @@ export default async function HomePage({
           userId={user.id}
           displayName={user.displayName}
           avatarUrl={user.avatarUrl}
+          defaultKind={params.tipo === "musica" ? "musica" : "publicacao"}
         />
 
         <section className="feed-stream" aria-label={view === "para-ti" ? "Publicações recomendadas" : view === "seguindo" ? "Publicações de quem segues" : "Publicações recentes"}>
