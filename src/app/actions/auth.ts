@@ -47,7 +47,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
         : eq(users.phone, contact.value),
     )
     .limit(1);
-  if (taken) return { error: "Já existe uma conta com este contacto." };
+  if (taken) return { error: "Este contacto já pertence a uma conta. Use Entrar para aceder a essa conta ou outro e-mail/telemóvel para criar uma conta separada." };
 
   try {
     const [created] = await db
@@ -63,7 +63,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
       .returning({ id: users.id });
     await createSession(created.id);
   } catch (error) {
-    if (isUniqueViolation(error)) return { error: "Já existe uma conta com este contacto." };
+    if (isUniqueViolation(error)) return { error: "Este contacto ou identificador já está em uso. Use Entrar para aceder à conta existente ou tente novamente com outro contacto." };
     throw error;
   }
 

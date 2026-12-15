@@ -166,7 +166,12 @@ export async function getProfile(username: string, viewerId: string | null) {
     .from(users)
     .where(and(
       sql`lower(${users.username}) = ${username.toLowerCase()}`,
-      sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
+      viewerId
+        ? or(
+            eq(users.id, viewerId),
+            sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
+          )
+        : sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
     ))
     .limit(1);
 

@@ -1,6 +1,6 @@
 import "server-only";
 import { alias } from "drizzle-orm/pg-core";
-import { desc, eq, gte, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, inArray, or, sql } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { auditLog, posts, reports, staff, users } from "@/db/schema";
 import { scoreColmeia } from "@/lib/algorithms/engine";
@@ -8,8 +8,8 @@ import { scoreColmeia } from "@/lib/algorithms/engine";
 export async function getAdminOverview() {
   const [row] = await getDb()
     .select({
-      utilizadores: sql<number>`(select count(*)::int from users where status = 'ativo')`,
-      suspensos: sql<number>`(select count(*)::int from users where status = 'suspenso')`,
+      utilizadores: sql<number>`(select count(*)::int from users u where u.status = 'ativo' and not exists (select 1 from staff s where s.user_id = u.id))`,
+      suspensos: sql<number>`(select count(*)::int from users u where u.status = 'suspenso' and not exists (select 1 from staff s where s.user_id = u.id))`,
       publicacoes: sql<number>`(select count(*)::int from posts where status = 'publicado')`,
       ocultas: sql<number>`(select count(*)::int from posts where status = 'oculto')`,
       denunciasAbertas: sql<number>`(select count(*)::int from reports where status in ('aberta', 'em_analise'))`,
@@ -92,7 +92,10 @@ export async function searchUsersAdmin(q: string) {
       contactKind: sql<string>`case when ${users.phone} is not null then 'telemóvel' else 'e-mail' end`,
     })
     .from(users)
-    .where(term ? or(ilike(users.username, pattern), ilike(users.displayName, pattern)) : undefined)
+    .where(and(
+      sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
+      term ? or(ilike(users.username, pattern), ilike(users.displayName, pattern)) : undefined,
+    ))
     .orderBy(desc(users.createdAt))
     .limit(100);
 }

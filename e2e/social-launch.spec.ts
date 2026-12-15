@@ -253,7 +253,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Telemóvel ou e-mail").fill(ownerEmail);
   await page.getByLabel("Palavra-passe").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Administração", exact: true })).toBeVisible();
   await page.goto(adminPath);
   await expect(page.getByRole("heading", { name: "Administração" })).toBeVisible();
   await expect(page.getByText("CENTRO DE CONTROLO · ÁREA ADMINISTRATIVA")).toBeVisible();
