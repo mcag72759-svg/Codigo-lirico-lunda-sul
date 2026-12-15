@@ -208,7 +208,7 @@ export async function reportAction(_prev: ActionState, formData: FormData): Prom
       recipientId: member.userId,
       actorId: null,
       kind: "sistema",
-      body: "Novo sinal recebido no Código Lírico: uma publicação foi marcada como fora do âmbito criativo.",
+      body: "Código Lírico: recebemos um sinal sobre uma publicação fora do âmbito criativo.",
       href: privateAdminPath ? privateAdminPath + "?seccao=denuncias" : null,
     })));
     return { success: "Sinal enviado à equipa Código Lírico. Obrigado por ajudar a manter o foco na música, arte e cultura." };
