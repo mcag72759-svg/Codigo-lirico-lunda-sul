@@ -300,7 +300,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
 
   // Team accounts see an institutional channel, not a private-message inbox.
   await page.getByRole("button", { name: "Terminar sessão" }).click();
-  await expect(page).toHaveURL(/\\/entrar/);
+  await expect(page).toHaveURL(/\/entrar/);
   await page.getByLabel("Telemóvel ou e-mail").fill(miniEmail);
   await page.getByLabel("Palavra-passe").fill(miniPassword);
   await page.getByRole("button", { name: "Entrar" }).click();
