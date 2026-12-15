@@ -1,8 +1,8 @@
 import "server-only";
-import { and, count, desc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { cache } from "react";
 import { getDb } from "@/db/client";
-import { conversationMembers, conversations, messages, notificationPreferences, notifications, users } from "@/db/schema";
+import { conversationMembers, conversations, messages, notificationPreferences, notifications, staff, users } from "@/db/schema";
 import { scoreConversa, scoreMensageiro } from "@/lib/algorithms/engine";
 
 export const getUnreadNotificationCount = cache(async (userId: string): Promise<number> => {
@@ -14,6 +14,8 @@ export const getUnreadNotificationCount = cache(async (userId: string): Promise<
 });
 
 export const getUnreadMessageCount = cache(async (userId: string): Promise<number> => {
+  const [staffAccount] = await getDb().select({ userId: staff.userId }).from(staff).where(eq(staff.userId, userId)).limit(1);
+  if (staffAccount) return 0;
   const [row] = await getDb()
     .select({ total: sql<number>`count(*)::int` })
     .from(messages)
@@ -22,6 +24,7 @@ export const getUnreadMessageCount = cache(async (userId: string): Promise<numbe
       eq(conversationMembers.userId, userId),
       sql`${messages.senderId} is distinct from ${userId}`,
       sql`${messages.createdAt} > coalesce(${conversationMembers.lastReadAt}, 'epoch'::timestamptz)`,
+      sql`not exists (select 1 from conversation_members cm join staff s on s.user_id = cm.user_id where cm.conversation_id = ${conversationMembers.conversationId})`,
     ));
   return Number(row?.total ?? 0);
 });
@@ -67,6 +70,8 @@ export type ConversationRow = {
 export type InboxTab = "entrada" | "nao_lidas" | "negociacoes";
 
 export async function getConversations(userId: string, tab: InboxTab, searchQuery = ""): Promise<ConversationRow[]> {
+  const [staffAccount] = await getDb().select({ userId: staff.userId }).from(staff).where(eq(staff.userId, userId)).limit(1);
+  if (staffAccount) return [];
   const search = searchQuery.trim().slice(0, 80);
   const pattern = `%${search}%`;
   const searchFilter = search
@@ -119,6 +124,11 @@ export async function getConversations(userId: string, tab: InboxTab, searchQuer
     from conversation_members me
     join conversations c on c.id = me.conversation_id
     where me.user_id = ${userId}
+      and not exists (
+        select 1 from conversation_members staff_member
+        inner join staff staff_access on staff_access.user_id = staff_member.user_id
+        where staff_member.conversation_id = c.id
+      )
     ${searchFilter}
     order by "ultimaEm" desc
     limit 100
@@ -132,6 +142,8 @@ export async function getConversations(userId: string, tab: InboxTab, searchQuer
 
 export async function getConversationForMember(conversationId: string, userId: string) {
   const db = getDb();
+  const [staffAccount] = await db.select({ userId: staff.userId }).from(staff).where(eq(staff.userId, userId)).limit(1);
+  if (staffAccount) return null;
   const [conversation] = await db
     .select({ id: conversations.id, kind: conversations.kind, subject: conversations.subject })
     .from(conversationMembers)
@@ -145,6 +157,11 @@ export async function getConversationForMember(conversationId: string, userId: s
     .from(conversationMembers)
     .innerJoin(users, eq(users.id, conversationMembers.userId))
     .where(and(eq(conversationMembers.conversationId, conversationId), ne(conversationMembers.userId, userId)));
+
+  if (others.length > 0) {
+    const staffParticipants = await db.select({ userId: staff.userId }).from(staff).where(inArray(staff.userId, others.map((other) => other.id)));
+    if (staffParticipants.length > 0) return null;
+  }
 
   return { ...conversation, others };
 }
