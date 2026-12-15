@@ -63,6 +63,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
       .values({
         username,
         displayName: parsed.data.displayName,
+        artisticName: parsed.data.artisticName ?? null,
         email: contact.kind === "email" ? contact.value : null,
         phone: contact.kind === "phone" ? contact.value : null,
         passwordHash: await hashPassword(parsed.data.password),
