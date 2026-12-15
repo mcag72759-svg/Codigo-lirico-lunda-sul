@@ -4,7 +4,7 @@ import { isValidMp3Signature, readJpegDimensions, safeMusicFilename } from "@/li
 
 describe("publicação de música", () => {
   it("gera o nome de download pedido e remove caracteres inválidos", () => {
-    expect(safeMusicFilename("Minha: Música/ao vivo", "MC AG?")).toBe("Minha  Música ao vivo - MC AG .mp3");
+    expect(safeMusicFilename("Minha: Música/ao vivo", "MC AG?")).toBe("Minha Música ao vivo - MC AG.mp3");
     expect(safeMusicFilename("D'África", "EiGi")).toBe("D'África - EiGi.mp3");
   });
 
