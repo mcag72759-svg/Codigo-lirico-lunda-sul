@@ -30,7 +30,7 @@ export default async function ConfigurarPage() {
         <p className="admin-setup-eyebrow">ÁREA ADMINISTRATIVA RESTRITA</p>
         <h1>Administrador já configurado</h1>
         <p className="muted">A conta principal de administração já existe. Usa a ligação privada para entrar no centro de controlo.</p>
-        <Link href={privatePath ?? "/entrar"} className="btn primary">Abrir administração</Link>
+        <Link href={env.adminPrivateUrl() ?? privatePath ?? "/entrar"} className="btn primary">Abrir administração</Link>
       </section>
     );
   }
