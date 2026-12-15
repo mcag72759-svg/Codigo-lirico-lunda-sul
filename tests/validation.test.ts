@@ -1,22 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { passwordChangeSchema, postSchema, registerSchema, reportSchema } from "@/lib/validation";
+import { passwordChangeSchema, postSchema, profileSchema, registerSchema, reportSchema } from "@/lib/validation";
 import { generateUsername } from "@/lib/auth/username";
 describe("registo", () => {
   const base = { displayName: "Ana Lunda", contact: "923456789", password: "palavra-segura", accountType: "musico" };
   it("aceita dados válidos", () => {
     expect(registerSchema.safeParse(base).success).toBe(true);
   });
-  it("não exige nem aceita um nome de utilizador escolhido no formulário", () => {
-    const parsed = registerSchema.safeParse({ ...base, username: "nome com espaços!" });
+  it("aceita um identificador público opcional no registo", () => {
+    const parsed = registerSchema.safeParse({ ...base, username: "MC ÁG 7" });
     expect(parsed.success).toBe(true);
-    if (parsed.success) expect(parsed.data).not.toHaveProperty("username");
+    if (parsed.success) expect(parsed.data.username).toBe("MC ÁG 7");
   });
-  it("gera identificadores internos válidos e distintos", () => {
-    const first = generateUsername("Músico de Lunda Sul");
-    const second = generateUsername("Músico de Lunda Sul");
-    expect(first).toMatch(/^[a-z0-9_]{3,30}$/);
-    expect(second).toMatch(/^[a-z0-9_]{3,30}$/);
-    expect(second).not.toBe(first);
+  it("gera identificadores curtos, sem acentos, números nem sufixos aleatórios", () => {
+    const first = generateUsername("Músico de Lunda Sul 2026");
+    const second = generateUsername("Músico de Lunda Sul 2026");
+    expect(first).toBe("musico_de_lunda_sul");
+    expect(second).toBe(first);
+    expect(first).toMatch(/^[a-z_]{3,30}$/);
+  });
+  it("normaliza o identificador ao guardar o perfil", () => {
+    const parsed = profileSchema.safeParse({
+      username: "MC ÁG_2026",
+      displayName: "MC AG",
+      accountType: "musico",
+      genres: "",
+      openToWork: false,
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.username).toBe("mc_ag");
   });
   it("recusa palavras-passe curtas e tipos de conta desconhecidos", () => {
     expect(registerSchema.safeParse({ ...base, password: "curta" }).success).toBe(false);
