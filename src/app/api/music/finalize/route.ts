@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const MAX_COVER_BYTES = 2 * 1024 * 1024;
-const MAX_TEXT = 120;
+const MAX_TEXT = 140;
 
 type Payload = {
   sourceUrl?: unknown;
@@ -175,7 +175,7 @@ export async function POST(request: Request): Promise<Response> {
       contentType: "audio/mpeg",
       addRandomSuffix: false,
       cacheControlMaxAge: 31_536_000,
-      multipart: true,
+      multipart: receivedBytes > 20 * 1024 * 1024,
     });
 
     await del(sourceUrl).catch(() => undefined);
