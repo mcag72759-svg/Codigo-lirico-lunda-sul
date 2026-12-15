@@ -56,8 +56,12 @@ describe("publicação de música", () => {
     expect(read.year).toBe("2026");
     expect(read.genre).toBe("Rap");
     expect(read.trackNumber).toBe("3");
-    expect(read.image?.mime).toBe("image/jpeg");
-    expect(read.image?.type.id).toBe(3);
-    expect(read.image?.imageBuffer.equals(cover)).toBe(true);
+    const imageTag = read.image;
+    if (!imageTag || typeof imageTag === "string") {
+      throw new Error("A capa frontal APIC não foi encontrada.");
+    }
+    expect(imageTag.mime).toBe("image/jpeg");
+    expect(imageTag.type.id).toBe(3);
+    expect(imageTag.imageBuffer.equals(cover)).toBe(true);
   });
 });
