@@ -138,15 +138,9 @@ export function DrawerMenu({
               <PwaInstallButton />
             </div>
 
-            {unreadNotifications > 0 && (
-              <p className="drawer-note muted small">
-                Tens {unreadNotifications > 99 ? "mais de 99" : unreadNotifications} notificações por ler. Consulta o sino no cabeçalho.
-              </p>
-            )}
-
             <form action={logoutAction}>
               <button type="submit" className="drawer-link danger">
-                <Icon name="logout" /> Terminar sessão
+                <Icon name="logout" /> Sair
               </button>
             </form>
           </aside>
