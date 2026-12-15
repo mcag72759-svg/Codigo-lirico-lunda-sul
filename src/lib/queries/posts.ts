@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { bookmarks, comments, postReactions, postReposts, posts, staff, users } from "@/db/schema";
+import { bookmarks, comments, postReactions, postReposts, posts, users } from "@/db/schema";
 import { REACTION_KINDS, type ReactionKind } from "@/lib/constants";
 import { rankFeedCandidates, rankSearchCandidates, scoreAgenda, scoreOportunidade, scoreCena, scoreRadar } from "@/lib/algorithms/engine";
 
