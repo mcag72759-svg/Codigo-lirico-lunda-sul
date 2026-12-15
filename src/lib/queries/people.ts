@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { blocks, posts, users } from "@/db/schema";
+import { blocks, posts, staff, users } from "@/db/schema";
 import { ACCOUNT_TYPES } from "@/lib/constants";
 import { boostNovosTalentos, scoreAlcance, scorePonte, scoreReputacao, scoreTrilho, scoreVitrine } from "@/lib/algorithms/engine";
 
@@ -73,6 +73,7 @@ async function loadPeople(options: {
     .where(
       and(
         eq(users.status, "ativo"),
+        sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
         options.viewerId ? ne(users.id, options.viewerId) : undefined,
         notBlockedUser(options.viewerId),
         options.where,
@@ -163,7 +164,10 @@ export async function getProfile(username: string, viewerId: string | null) {
       reactionsReceived: sql<number>`(select count(*)::int from post_reactions pr join posts p on p.id = pr.post_id where p.author_id = ${users.id})`,
     })
     .from(users)
-    .where(sql`lower(${users.username}) = ${username.toLowerCase()}`)
+    .where(and(
+      sql`lower(${users.username}) = ${username.toLowerCase()}`,
+      sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
+    ))
     .limit(1);
 
   if (!row || row.status === "removido") return null;
