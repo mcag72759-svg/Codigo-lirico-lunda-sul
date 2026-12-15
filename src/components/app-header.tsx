@@ -36,11 +36,15 @@ export function AppHeader({ user, unreadNotifications }: Props) {
                 displayName={user.displayName}
                 username={user.username}
                 avatarUrl={user.avatarUrl}
+                accountType={user.accountType}
                 unreadNotifications={unreadNotifications}
               />
             </>
           ) : (
             <>
+              <Link href="/pesquisa" className="icon-btn" aria-label="Pesquisar">
+                <Icon name="search" />
+              </Link>
               <Link href="/entrar" className="btn ghost small">Entrar</Link>
               <Link href="/criar-conta" className="btn primary small">Criar conta</Link>
             </>
