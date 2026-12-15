@@ -49,7 +49,7 @@ export function DrawerMenu({
       <button
         type="button"
         className={compact ? "bottom-nav-menu-trigger" : "icon-btn"}
-        aria-label="Abrir menu"
+        aria-label={unreadNotifications > 0 ? `Abrir menu, ${unreadNotifications} notificações por ler` : "Abrir menu"}
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen(true)}
@@ -121,7 +121,7 @@ export function DrawerMenu({
               <section className="drawer-group">
                 <h2 className="drawer-group-title">Espaço do artista</h2>
                 <nav className="drawer-nav" aria-label="Espaço do artista">
-                  <Link href="/#publicar" className="drawer-link" onClick={close}>
+                  <Link href="/?tipo=musica#publicar" className="drawer-link" onClick={close}>
                     <Icon name="play" /> <span>Carregar música</span>
                   </Link>
                   <Link href={`/perfil/${username}#publicacoes`} className="drawer-link" onClick={close}>
