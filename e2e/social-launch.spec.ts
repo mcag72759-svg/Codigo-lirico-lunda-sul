@@ -68,9 +68,9 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
 
   // Public artist discovery is immediate: no approval queue or pending-profile state.
   await page.goto("/pessoas?q=eigi");
-  await expect(page.getByRole("link", { name: artistName })).toBeVisible();
+  await expect(page.getByRole("link", { name: artistName, exact: true })).toBeVisible();
   await page.goto("/pesquisa?q=MC%20AG%20EIGI");
-  await expect(page.getByRole("link", { name: artistName })).toBeVisible();
+  await expect(page.getByRole("link", { name: artistName, exact: true })).toBeVisible();
   await page.goto("/");
   await expect(page.getByRole("navigation", { name: "Separadores do Início" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Para ti", exact: true })).toBeVisible();
