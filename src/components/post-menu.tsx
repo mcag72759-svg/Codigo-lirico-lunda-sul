@@ -10,10 +10,11 @@ type Props = {
   postId: string;
   canDelete: boolean;
   saved: boolean;
+  downloadable?: boolean;
   redirectAfterDelete?: string;
 };
 
-export function PostMenu({ postId, canDelete, saved, redirectAfterDelete }: Props) {
+export function PostMenu({ postId, canDelete, saved, downloadable = false, redirectAfterDelete }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [reporting, setReporting] = useState(false);
@@ -70,6 +71,17 @@ export function PostMenu({ postId, canDelete, saved, redirectAfterDelete }: Prop
           <button type="button" role="menuitem" onClick={save}>
             <Icon name="bookmark" size={18} /> {isSaved ? "Remover dos guardados" : "Guardar"}
           </button>
+          {downloadable && (
+            <a
+              href={`/api/music/download/${postId}`}
+              className="dropdown-item"
+              role="menuitem"
+              download
+              onClick={() => setOpen(false)}
+            >
+              <Icon name="download" size={18} /> Descarregar
+            </a>
+          )}
           <button type="button" role="menuitem" onClick={copyLink}>
             <Icon name="copy" size={18} /> {copied ? "Ligação copiada" : "Copiar ligação"}
           </button>
