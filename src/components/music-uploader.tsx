@@ -238,7 +238,7 @@ export function MusicUploader({ userId, displayName }: { userId: string; display
         </label>
         <label className="field">
           <span>Ano</span>
-          <input inputMode="numeric" value={year} onChange={(event) => setYear(event.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="2026" />
+          <input inputMode="numeric" value={year} onChange={(event) => { setYear(event.target.value.replace(/\D/g, "").slice(0, 4)); invalidateFinal(); }} placeholder="2026" />
         </label>
         <label className="field">
           <span>Género</span>
@@ -246,7 +246,7 @@ export function MusicUploader({ userId, displayName }: { userId: string; display
         </label>
         <label className="field">
           <span>N.º da faixa</span>
-          <input inputMode="numeric" value={track} onChange={(event) => setTrack(event.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="1" />
+          <input inputMode="numeric" value={track} onChange={(event) => { setTrack(event.target.value.replace(/\D/g, "").slice(0, 3)); invalidateFinal(); }} placeholder="1" />
         </label>
       </div>
 
