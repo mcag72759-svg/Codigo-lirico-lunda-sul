@@ -108,7 +108,7 @@ export type StaffRole = (typeof STAFF_ROLES)[number];
 export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
   proprietario: "Proprietário",
   administrador: "Administrador",
-  moderador: "Moderador",
+  moderador: "Mini-administrador",
 };
 export const STAFF_PERMISSIONS = [
   "moderar_conteudo",
