@@ -9,6 +9,7 @@ import { PostCard } from "@/components/post-card";
 import { SubmitButton } from "@/components/submit-button";
 import { ACCOUNT_TYPE_LABELS, type AccountType } from "@/lib/constants";
 import { formatCount } from "@/lib/format";
+import { displayUsername } from "@/lib/display-username";
 import { getProfile } from "@/lib/queries/people";
 import { getAuthorPosts } from "@/lib/queries/posts";
 import { getViewer } from "@/lib/viewer";
@@ -39,7 +40,7 @@ export default async function PerfilPublicoPage({ params }: { params: Promise<{ 
             {profile.verified && <span className="verified" title="Conta verificada">✔</span>}
           </h1>
           <p className="muted small" style={{ margin: 0 }}>
-            @{profile.username} · {ACCOUNT_TYPE_LABELS[profile.accountType as AccountType] ?? "Criador"}
+            @{displayUsername(profile.username)} · {ACCOUNT_TYPE_LABELS[profile.accountType as AccountType] ?? "Criador"}
             {profile.location ? ` · ${profile.location}` : ""}
           </p>
           {profile.artisticName && <p style={{ margin: "6px 0 0" }}>{profile.artisticName}</p>}
@@ -99,7 +100,7 @@ export default async function PerfilPublicoPage({ params }: { params: Promise<{ 
         </div>
       </section>
 
-      <h2>Publicações</h2>
+      <h2 id="publicacoes">Publicações</h2>
       {posts.length === 0 && <p className="empty">Ainda sem publicações.</p>}
       {posts.map((post) => (
         <PostCard key={post.id} post={post} me={me} />
