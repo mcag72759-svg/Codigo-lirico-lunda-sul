@@ -12,7 +12,7 @@ O Código Lírico combina uma comunidade de publicações e perfis, inspirada na
 - **Histórias:** fotografias e vídeos visíveis apenas a seguidores, com expiração automática após 24 horas e registo de visualizações.
 - **Pesquisa e descoberta:** pesquisa de publicações, hashtags, artistas e criadores.
 - **Perfis:** identidade artística, biografia, géneros, localização, trabalhos e seguidores.
-- **Mensagens:** conversas directas e de negociação, com contagem de mensagens não lidas.
+- **Mensagens:** conversas directas e de negociação entre utilizadores; as contas da equipa Código Lírico não recebem mensagens privadas. Sinais de publicações fora do âmbito seguem pelo motivo “Fora do âmbito criativo” e chegam à equipa como notificações institucionais.
 - **Oportunidades:** eventos, parcerias e oportunidades culturais.
 - **Estúdio do Criador:** métricas privadas dos últimos 30 dias para publicações, visualizações, reacções, comentários e reposts.
 - **Segurança comunitária:** bloqueios, denúncias, moderação, auditoria e conteúdo público sujeito às regras da plataforma.
@@ -21,7 +21,7 @@ O Código Lírico combina uma comunidade de publicações e perfis, inspirada na
 
 A criação de conta normal é **pública e gratuita**. Não exige convite, código administrativo, aprovação manual nem pagamento. O registo permite escolher Músico, Beatmaker, Criador de conteúdos digitais, Produtora musical ou Visitante. Uma conta normal fica activa após o registo válido e início de sessão.
 
-O painel administrativo é separado da experiência pública. O acesso usa `ADMIN_PRIVATE_PATH`, guardado como variável sensível na Vercel, e uma assinatura HMAC derivada de `SETUP_TOKEN`. O primeiro proprietário é criado uma única vez em `/setup` dentro do endereço privado; a página emite um HMAC oculto derivado de `SETUP_TOKEN`, e a Server Action valida-o novamente. Não existe um token adicional para o utilizador escrever no formulário. Os caminhos públicos `/admin` e `/configurar` respondem com 404 quando não são chamados através da rota privada. O caminho secreto nunca deve ser incluído no Git, em metadados, documentação pública ou menu da aplicação.
+O painel administrativo é separado da experiência pública e usa um único endereço privado configurado em `ADMIN_PRIVATE_PATH`, guardado como variável sensível na Vercel, e uma assinatura HMAC derivada de `SETUP_TOKEN`. Os antigos aliases de endereço administrativo não são rotas de entrada; os caminhos públicos `/admin` e `/configurar` continuam a responder com 404 quando não são chamados através da rota privada. O primeiro proprietário é criado uma única vez em `/setup` dentro do endereço privado; a página emite um HMAC oculto derivado de `SETUP_TOKEN`, e a Server Action valida-o novamente. Não existe um token adicional para o utilizador escrever no formulário. Os caminhos públicos `/admin` e `/configurar` respondem com 404 quando não são chamados através da rota privada. O caminho secreto nunca deve ser incluído no Git, em metadados, documentação pública ou menu da aplicação. O proprietário e os membros com permissão de gestão de equipa podem criar mini-administradores com nome público, telemóvel/e-mail para iniciar sessão, palavra-passe inicial e permissões limitadas. O papel de mini-administrador não pode ser promovido a proprietário por utilizadores sem esse nível de acesso.
 
 ## Algoritmos
 
