@@ -3,7 +3,7 @@ import { startConversationAction } from "@/app/actions/messages";
 import { ActionForm } from "@/components/action-form";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icons";
-import { requireUser } from "@/lib/auth/guards";
+import { getStaffMember, requireUser } from "@/lib/auth/guards";
 import { CONVERSATION_KINDS } from "@/lib/constants";
 import { timeAgo } from "@/lib/format";
 import { getConversations, type InboxTab } from "@/lib/queries/inbox";
@@ -22,6 +22,22 @@ export default async function MensagensPage({
   searchParams: Promise<{ aba?: string; q?: string }>;
 }) {
   const user = await requireUser();
+  if (await getStaffMember(user.id)) {
+    return (
+      <>
+        <header className="inbox-heading">
+          <div>
+            <p className="eyebrow">Canal institucional</p>
+            <h1>Comunicação do Código Lírico</h1>
+          </div>
+        </header>
+        <section className="card stack">
+          <h2>A equipa não recebe mensagens privadas</h2>
+          <p className="muted">Para sinalizar uma publicação fora do âmbito musical, artístico ou cultural do Código Lírico Lunda Sul, abra a publicação, escolha Denunciar e seleccione “Fora do âmbito criativo”. O sinal chega à equipa como comunicação oficial do Código Lírico.</p>
+        </section>
+      </>
+    );
+  }
   const { aba = "entrada", q = "" } = await searchParams;
   const tab: InboxTab = aba === "nao_lidas" || aba === "negociacoes" ? aba : "entrada";
   const query = q.trim().slice(0, 80);
