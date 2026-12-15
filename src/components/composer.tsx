@@ -8,12 +8,11 @@ import { MusicUploader } from "@/components/music-uploader";
 import { SubmitButton } from "@/components/submit-button";
 import { POST_KINDS, POST_KIND_LABELS, type PostKind } from "@/lib/constants";
 
-const DEFAULT_ACCEPT = "image/*,video/*,audio/*,application/pdf";
+const DEFAULT_ACCEPT = "image/*,video/*,application/pdf";
 const ACCEPT_BY_KIND: Partial<Record<PostKind, string>> = {
   foto: "image/*",
   panfleto: "image/*,application/pdf",
   video: "video/*",
-  musica: "audio/*",
 };
 
 type Props = { userId: string; defaultKind?: PostKind; displayName: string; avatarUrl: string | null };
