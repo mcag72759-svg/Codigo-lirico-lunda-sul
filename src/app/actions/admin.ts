@@ -255,7 +255,7 @@ export async function createMiniAdminAction(_prev: ActionState, formData: FormDa
     recipientId: createdUserId,
     actorId: null,
     kind: "sistema",
-    body: "A sua conta de mini-administrador do Código Lírico foi criada. Entre com o contacto e a palavra-passe definidos pela equipa.",
+    body: "Código Lírico: a sua conta de mini-administrador foi criada. Entre com o contacto e a palavra-passe definidos pela equipa.",
   });
   revalidatePath("/admin");
   revalidatePath("/", "layout");
