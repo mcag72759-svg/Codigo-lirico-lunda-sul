@@ -27,6 +27,12 @@ describe("publicação de música", () => {
 
   it("escreve e lê etiquetas ID3 no MP3 final", () => {
     const audio = Buffer.from([0xff, 0xfb, 0x90, 0x64, ...new Array(128).fill(0)]);
+    const cover = Buffer.from([
+      0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08,
+      0x02, 0x58, 0x02, 0x58, 0x03, 0x01, 0x11,
+      0x00, 0x02, 0x11, 0x00, 0x03, 0x11, 0x00,
+      0xff, 0xd9,
+    ]);
     const tagged = NodeID3.write({
       title: "Ainda de Pé",
       artist: "MC AG",
@@ -34,6 +40,12 @@ describe("publicação de música", () => {
       year: "2026",
       genre: "Rap",
       trackNumber: "3",
+      image: {
+        mime: "image/jpeg",
+        type: { id: 3 },
+        description: "Capa frontal",
+        imageBuffer: cover,
+      },
     }, audio);
     expect(Buffer.isBuffer(tagged)).toBe(true);
     if (!Buffer.isBuffer(tagged)) throw new Error("O MP3 não recebeu etiquetas ID3.");
@@ -44,5 +56,8 @@ describe("publicação de música", () => {
     expect(read.year).toBe("2026");
     expect(read.genre).toBe("Rap");
     expect(read.trackNumber).toBe("3");
+    expect(read.image?.mime).toBe("image/jpeg");
+    expect(read.image?.type.id).toBe(3);
+    expect(read.image?.imageBuffer.equals(cover)).toBe(true);
   });
 });
