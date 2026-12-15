@@ -239,7 +239,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Nome de utilizador da pessoa").fill(artistUsername);
   await page.getByLabel("Tipo").selectOption("direta");
   await page.getByRole("button", { name: "Abrir conversa" }).click();
-  await expect(page.getByRole("heading", { name: "Artista E2E " + stamp })).toBeVisible();
+  await expect(page.getByRole("heading", { name: artistName })).toBeVisible();
   await page.getByRole("textbox", { name: "Mensagem" }).fill(firstMessage);
   await page.getByRole("button", { name: "Enviar" }).click();
   await expect(page.getByText("Enviada.", { exact: true })).toBeVisible();
