@@ -29,11 +29,12 @@ export const metadata = { title: "Administração | Código Lírico" };
 export default async function AdminPage({ searchParams }: { searchParams: Promise<Params> }) {
   const user = await requireUser();
   const member = await getStaffMember(user.id);
-  if (!member) redirect("/");
+  if (!member) redirect(env.appUrl() + "/");
 
   const params = await searchParams;
   const adminPath = env.adminPrivatePath();
-  if (!adminPath) redirect("/");
+  if (!adminPath) redirect(env.appUrl() + "/");
+  const adminBasePath = env.adminPrivateHost() ? "/admin" : adminPath;
   const visible = SECTIONS.filter((section) => section.permission === null || can(member, section.permission));
   const current = visible.find((section) => section.id === params.seccao) ?? visible[0];
 
@@ -50,7 +51,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
       <nav className="tabs admin-console-tabs" aria-label="Secções de administração">
         {visible.map((section) => (
-          <Link key={section.id} href={adminPath + "?seccao=" + section.id} className={`tab${section.id === current.id ? " active" : ""}`}>
+          <Link key={section.id} href={adminBasePath + "?seccao=" + section.id} className={`tab${section.id === current.id ? " active" : ""}`}>
             {section.label}
           </Link>
         ))}
