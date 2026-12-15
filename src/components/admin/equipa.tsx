@@ -1,8 +1,7 @@
-import { grantStaffAction, revokeStaffAction, setSiteModeAction } from "@/app/actions/admin";
+import { createMiniAdminAction, grantStaffAction, revokeStaffAction, setSiteModeAction } from "@/app/actions/admin";
 import { ActionForm } from "@/components/action-form";
 import { SubmitButton } from "@/components/submit-button";
 import {
-  STAFF_PERMISSIONS,
   STAFF_PERMISSION_LABELS,
   STAFF_ROLES,
   STAFF_ROLE_LABELS,
@@ -13,7 +12,7 @@ import { formatWhen } from "@/lib/format";
 import { getAuditList, getStaffList } from "@/lib/queries/admin";
 import { getSiteMode } from "@/lib/site-mode";
 
-export async function AdminStaff({ currentUserId }: { currentUserId: string }) {
+export async function AdminStaff({ currentUserId, availablePermissions, canCreateOwner }: { currentUserId: string; availablePermissions: StaffPermission[]; canCreateOwner: boolean }) {
   const team = await getStaffList();
 
   return (
@@ -40,7 +39,43 @@ export async function AdminStaff({ currentUserId }: { currentUserId: string }) {
       </ul>
 
       <details className="card">
-        <summary>Conceder acesso</summary>
+        <summary>Criar mini-administrador</summary>
+        <div style={{ marginTop: 12 }}>
+          <p className="small muted">Cria uma conta independente. A pessoa entra com o telemóvel ou e-mail e a palavra-passe inicial que definires. O nome de utilizador é gerado automaticamente.</p>
+          <ActionForm action={createMiniAdminAction} submitLabel="Criar mini-administrador" pendingLabel="A criar conta…" resetOnSuccess>
+            <label className="field">
+              <span>Nome público</span>
+              <input name="displayName" required minLength={2} maxLength={80} autoComplete="name" />
+            </label>
+            <label className="field">
+              <span>Telemóvel ou e-mail para iniciar sessão</span>
+              <input name="contact" required maxLength={120} autoComplete="off" placeholder="+244 9XX XXX XXX ou nome@email.com" />
+            </label>
+            <label className="field">
+              <span>Palavra-passe inicial (mínimo 8 caracteres)</span>
+              <input name="password" type="password" required minLength={8} maxLength={200} autoComplete="new-password" />
+            </label>
+            <fieldset className="field" style={{ border: 0, padding: 0 }}>
+              <span>Permissões do mini-administrador</span>
+              <div className="checks">
+                {availablePermissions.map((permission) => (
+                  <label key={permission} className="field inline">
+                    <input type="checkbox" name="permissions" value={permission} />
+                    <span>{STAFF_PERMISSION_LABELS[permission]}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <label className="field">
+              <span>Confirme a sua palavra-passe</span>
+              <input name="confirmacao" type="password" autoComplete="current-password" required />
+            </label>
+          </ActionForm>
+        </div>
+      </details>
+
+      <details className="card">
+        <summary>Promover conta existente</summary>
         <div style={{ marginTop: 12 }}>
           <ActionForm action={grantStaffAction} submitLabel="Conceder" pendingLabel="A guardar…" resetOnSuccess>
             <label className="field">
@@ -50,7 +85,7 @@ export async function AdminStaff({ currentUserId }: { currentUserId: string }) {
             <label className="field">
               <span>Cargo</span>
               <select name="role" defaultValue="moderador">
-                {STAFF_ROLES.map((role) => (
+                {STAFF_ROLES.filter((role) => canCreateOwner || role !== "proprietario").map((role) => (
                   <option key={role} value={role}>{STAFF_ROLE_LABELS[role]}</option>
                 ))}
               </select>
@@ -58,7 +93,7 @@ export async function AdminStaff({ currentUserId }: { currentUserId: string }) {
             <fieldset className="field" style={{ border: 0, padding: 0 }}>
               <span>Permissões (se nenhuma for marcada, usa as do cargo)</span>
               <div className="checks">
-                {STAFF_PERMISSIONS.map((permission) => (
+                {availablePermissions.map((permission) => (
                   <label key={permission} className="field inline">
                     <input type="checkbox" name="permissions" value={permission} />
                     <span>{STAFF_PERMISSION_LABELS[permission]}</span>

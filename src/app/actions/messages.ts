@@ -7,7 +7,7 @@ import { z } from "zod";
 import { getDb } from "@/db/client";
 import { conversationMembers, conversations, messages, users } from "@/db/schema";
 import { type ActionState } from "@/lib/action-state";
-import { requireUser } from "@/lib/auth/guards";
+import { getStaffMember, requireUser } from "@/lib/auth/guards";
 import { CONVERSATION_KINDS, LIMITS } from "@/lib/constants";
 import { notify } from "@/lib/notify";
 import { isBlockedBetween } from "@/lib/queries/people";
@@ -22,6 +22,7 @@ const startSchema = z.object({
 // Conversa direta reutiliza a existente entre as duas pessoas. Negociação abre sempre uma nova, com assunto.
 export async function startConversationAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await requireUser();
+  if (await getStaffMember(user.id)) return { error: "A equipa Código Lírico não recebe mensagens privadas. Para sinalizar uma publicação fora do âmbito, use Denunciar → Fora do âmbito criativo." };
   const parsed = startSchema.safeParse({
     username: formData.get("username"),
     kind: formData.get("kind") ?? "direta",
@@ -36,6 +37,7 @@ export async function startConversationAction(_prev: ActionState, formData: Form
     .where(and(sql`lower(${users.username}) = ${parsed.data.username.toLowerCase()}`, eq(users.status, "ativo")))
     .limit(1);
   if (!target || target.id === user.id) return { error: "Utilizador não encontrado." };
+  if (await getStaffMember(target.id)) return { error: "A conta da equipa Código Lírico não recebe mensagens privadas. Use Denunciar → Fora do âmbito criativo na publicação." };
   if (await isBlockedBetween(user.id, target.id)) return { error: "Não é possível enviar mensagens a este utilizador." };
 
   const subject = parsed.data.kind === "negociacao" ? (parsed.data.subject || "Negociação").slice(0, LIMITS.titleMax) : null;
@@ -80,6 +82,7 @@ export async function sendMessageAction(
   formData: FormData,
 ): Promise<ActionState> {
   const user = await requireUser();
+  if (await getStaffMember(user.id)) return { error: "As contas da equipa Código Lírico não usam mensagens privadas." };
   const parsed = messageSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstIssue(parsed) };
 
@@ -95,6 +98,8 @@ export async function sendMessageAction(
     .select({ userId: conversationMembers.userId })
     .from(conversationMembers)
     .where(and(eq(conversationMembers.conversationId, conversationId), ne(conversationMembers.userId, user.id)));
+  const otherStaff = await Promise.all(others.map((other) => getStaffMember(other.userId)));
+  if (otherStaff.some(Boolean)) return { error: "A equipa Código Lírico não recebe mensagens privadas. Sinalize o conteúdo através de Denunciar → Fora do âmbito criativo." };
   for (const other of others) {
     if (await isBlockedBetween(user.id, other.userId)) return { error: "Não pode responder nesta conversa." };
   }

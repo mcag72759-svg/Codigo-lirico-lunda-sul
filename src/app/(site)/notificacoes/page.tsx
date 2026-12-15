@@ -45,13 +45,14 @@ function NotificationSection({ title, items }: { title: string; items: Item[] })
           const kind = (NOTIFICATION_KINDS as readonly string[]).includes(item.kind)
             ? KIND_LABELS[item.kind as NotificationKind]
             : item.kind;
+          const sourceLabel = item.body.startsWith("Código Lírico:") ? "Código Lírico" : kind;
           const href = item.href ?? (item.postId ? `/publicacao/${item.postId}` : null);
           const content = (
             <>
               <div className="grow">
                 <div>{item.body}</div>
                 <div className="small muted">
-                  {kind} · {timeAgo(new Date(item.createdAt))} · {formatWhen(new Date(item.createdAt))}
+                  {sourceLabel} · {timeAgo(new Date(item.createdAt))} · {formatWhen(new Date(item.createdAt))}
                 </div>
               </div>
             </>

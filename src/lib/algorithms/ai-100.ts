@@ -153,7 +153,6 @@ function buildSignals(input: AI100Input): Signals {
   const newTalent = 1 / (1 + accountAge / 60);
   const emerging = 1 / (1 + followers / 250);
   const creatorActivity = Math.exp(-inactiveDays / 30);
-  const postGenres = input.postGenres ?? [];
   const reactionKinds = ["gostei", "adoro", "apoio", "haha", "uau", "triste"] as const;
   const interactionKinds = reactionKinds.filter((kindName) => (reactions[kindName] ?? 0) > 0).length;
   const hasText = bodyLength > 0;

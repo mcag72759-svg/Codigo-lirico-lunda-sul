@@ -8,7 +8,7 @@ import { sendInterwebSms } from "@/lib/communications/interweb-sms";
 // Guarda a notificação interna e respeita a preferência SMS apenas para números verificados.
 export async function notify(input: {
   recipientId: string;
-  actorId: string;
+  actorId: string | null;
   kind: NotificationKind;
   body: string;
   postId?: string | null;
@@ -24,13 +24,13 @@ export async function notify(input: {
 
 async function deliverNotification(input: {
   recipientId: string;
-  actorId: string;
+  actorId: string | null;
   kind: NotificationKind;
   body: string;
   postId?: string | null;
   href?: string | null;
 }): Promise<void> {
-  if (input.recipientId === input.actorId) return;
+  if (input.actorId && input.recipientId === input.actorId) return;
 
   const db = getDb();
   const [preference] = await db

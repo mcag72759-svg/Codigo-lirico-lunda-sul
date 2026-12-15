@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminReports, AdminUsers, AdminWatch } from "@/components/admin/pessoas";
 import { AdminAudit, AdminSite, AdminStaff } from "@/components/admin/equipa";
+import { AdminAlgorithms } from "@/components/admin/algoritmos";
 import { can, getStaffMember, requireUser } from "@/lib/auth/guards";
 import type { StaffPermission } from "@/lib/constants";
 import { formatCount } from "@/lib/format";
@@ -18,6 +19,7 @@ const SECTIONS: Section[] = [
   { id: "equipa", label: "Equipa", permission: "gerir_equipa" },
   { id: "auditoria", label: "Auditoria", permission: "ver_auditoria" },
   { id: "site", label: "Site", permission: "gerir_site" },
+  { id: "algoritmos", label: "Algoritmos", permission: "ver_auditoria" },
 ];
 
 type Params = { seccao?: string; q?: string; estado?: string };
@@ -30,7 +32,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (!member) redirect("/");
 
   const params = await searchParams;
-  const adminPath = env.adminPrivatePath() ?? "/admin";
+  const adminPath = env.adminPrivatePath();
+  if (!adminPath) redirect("/");
   const visible = SECTIONS.filter((section) => section.permission === null || can(member, section.permission));
   const current = visible.find((section) => section.id === params.seccao) ?? visible[0];
 
@@ -57,9 +60,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       {current.id === "utilizadores" && <AdminUsers q={params.q ?? ""} />}
       {current.id === "vigilancia" && <AdminWatch />}
       {current.id === "denuncias" && <AdminReports fechadas={params.estado === "fechadas"} />}
-      {current.id === "equipa" && <AdminStaff currentUserId={user.id} />}
+      {current.id === "equipa" && <AdminStaff currentUserId={user.id} availablePermissions={member.permissions as StaffPermission[]} canCreateOwner={member.role === "proprietario"} />}
       {current.id === "auditoria" && <AdminAudit />}
       {current.id === "site" && <AdminSite />}
+      {current.id === "algoritmos" && <AdminAlgorithms />}
     </>
   );
 }

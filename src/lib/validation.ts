@@ -123,6 +123,13 @@ export const staffGrantSchema = z.object({
   permissions: z.array(z.enum(STAFF_PERMISSIONS)).default([]),
 });
 
+export const miniAdminCreateSchema = z.object({
+  displayName: z.string().trim().min(LIMITS.displayNameMin, "Indique o nome (mínimo 2 caracteres).").max(LIMITS.displayNameMax),
+  contact: z.string().trim().min(5, "Indique um telemóvel ou e-mail.").max(120),
+  password: passwordField,
+  permissions: z.array(z.enum(STAFF_PERMISSIONS)).default([]),
+});
+
 export const warningSchema = z.object({
   userId: z.uuid(),
   reason: z.string().trim().min(1, "Indique o motivo do aviso.").max(LIMITS.warningMax),

@@ -26,6 +26,14 @@ function hasValidGate(request: NextRequest, expected: string | null): boolean {
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const privatePath = normalizedPrivatePath();
+  const isPrivateEntry = Boolean(privatePath && (path === privatePath || path === privatePath + "/setup"));
+  const isInternalRoute =
+    path === "/admin" || path.startsWith("/admin/") ||
+    path === "/configurar" || path.startsWith("/configurar/");
+
+  // Skip normal pages and static requests; only inspect the configured private URL and protected internals.
+  if (!isPrivateEntry && !isInternalRoute) return NextResponse.next();
+
   const gate = privatePath ? internalGate(privatePath) : null;
 
   if (privatePath && gate && (path === privatePath || path === privatePath + "/setup")) {
@@ -51,5 +59,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/configurar/:path*", "/administracao/:path*", "/admin", "/configurar", "/owner-console"],
+  // ADMIN_PRIVATE_PATH is an environment value and cannot be embedded in a static matcher.
+  // Match application routes, while excluding Next.js assets and public static files.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?|css|js|map)$).*)"],
 };

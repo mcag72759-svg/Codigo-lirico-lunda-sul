@@ -92,7 +92,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
 
   // The compact composer opens only when selected, then uses the real Server Action.
   await expect(page.locator("details#publicar")).not.toHaveAttribute("open");
-  await page.getByText(/No que estás a pensar/).click();
+  await page.locator("details#publicar > summary").click();
   await expect(page.locator("details#publicar")).toHaveAttribute("open");
   await page.getByLabel("Texto da publicação").fill(postBody);
   await page.getByRole("button", { name: "Publicar" }).click();
@@ -166,6 +166,11 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
     await expect(postCard.getByRole("button").filter({ hasText: reaction }).first()).toBeVisible();
   }
 
+  // Reload proves the selected reaction persisted; its aggregate remains one row after six changes.
+  await page.reload();
+  await expect(postCard.locator(".reaction-trigger")).toContainText("Triste");
+  await expect(postCard.locator(".summary > span").first()).toContainText("1");
+
   // Read and comment on the full publication page.
   await postCard.getByRole("link", { name: "Comentar" }).click();
   await expect(page.getByRole("heading", { name: /Comentários/ })).toBeVisible();
@@ -238,8 +243,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("menuitem", { name: "Denunciar" }).click();
   await page.getByLabel("Motivo").selectOption("spam");
   await page.getByLabel("Detalhes (opcional)").fill("Denúncia de teste automatizado " + stamp);
-  await page.getByRole("button", { name: "Enviar denúncia" }).click();
-  await expect(page.getByText("Denúncia enviada. A equipa vai analisar.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Enviar à equipa Código Lírico" }).click();
+  await expect(page.getByText("Denúncia enviada à equipa Código Lírico. A equipa vai analisar.", { exact: true })).toBeVisible();
 
   // Owner signs back in and handles the report using the private URL.
   await page.getByRole("button", { name: "Abrir menu" }).click();
@@ -282,6 +287,40 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   expect(manifest.display).toBe("standalone");
   const workerResponse = await request.get("/sw.js");
   expect(workerResponse.status()).toBe(200);
-  expect(await workerResponse.text()).toContain("const CACHE_NAME = CACHE_PREFIX + \"v5\";");
+  expect(await workerResponse.text()).toContain("const CACHE_NAME = CACHE_PREFIX + \"v6\";");
+
+  // Mini-admin accounts have their own credentials and only the permissions assigned by the owner.
+  const miniEmail = "mini-admin-" + stamp + "@example.test";
+  const miniPassword = "Mini-E2E-Password-2026!Safe";
+  await page.goto(adminPath);
+  await page.getByRole("link", { name: "Equipa", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Equipa", exact: true })).toBeVisible();
+  const miniAdminPanel = page.locator("details.card").filter({
+    has: page.locator("summary").filter({ hasText: "Criar mini-administrador" }),
+  });
+  await miniAdminPanel.locator("summary").click();
+  await miniAdminPanel.getByLabel("Nome público").fill("Mini E2E " + stamp);
+  await miniAdminPanel.getByLabel("Telemóvel ou e-mail para iniciar sessão").fill(miniEmail);
+  await miniAdminPanel.getByLabel("Palavra-passe inicial (mínimo 8 caracteres)").fill(miniPassword);
+  await miniAdminPanel.locator('input[name="permissions"][value="moderar_conteudo"]').check();
+  await miniAdminPanel.getByLabel("Confirme a sua palavra-passe").fill(password);
+  await miniAdminPanel.getByRole("button", { name: "Criar mini-administrador" }).click();
+  await expect(miniAdminPanel.getByText("Mini-administrador criado. O acesso usa o telemóvel/e-mail e a palavra-passe definidos.", { exact: true })).toBeVisible();
+
+  // Team accounts see an institutional channel, not a private-message inbox.
+  await page.getByRole("button", { name: "Terminar sessão" }).click();
+  await expect(page).toHaveURL(/\/entrar/);
+  await page.getByLabel("Telemóvel ou e-mail").fill(miniEmail);
+  await page.getByLabel("Palavra-passe").fill(miniPassword);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
+  await page.goto("/mensagens");
+  await expect(page.getByRole("heading", { name: "Comunicação do Código Lírico" })).toBeVisible();
+  await expect(page.getByText("A equipa não recebe mensagens privadas")).toBeVisible();
+  await expect(page.locator("details.inbox-new-conversation")).toHaveCount(0);
+  await page.goto(adminPath);
+  await expect(page.getByRole("heading", { name: "Administração" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Equipa", exact: true })).toHaveCount(0);
+
   await expect.poll(async () => page.evaluate(async () => Boolean(await navigator.serviceWorker.getRegistration("/")))).toBe(true);
 });

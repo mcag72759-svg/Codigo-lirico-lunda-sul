@@ -3,13 +3,14 @@
 import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db/client";
-import { blocks, commentLikes, comments, feedFeedback, follows, notifications, postReposts, posts, reports, stories, storyViews } from "@/db/schema";
+import { blocks, commentLikes, comments, feedFeedback, follows, notifications, postReposts, posts, reports, staff, stories, storyViews } from "@/db/schema";
 import { type ActionState } from "@/lib/action-state";
 import { can, getStaffMember, requireUser } from "@/lib/auth/guards";
 import { writeAudit } from "@/lib/audit";
 import { notify } from "@/lib/notify";
 import { isStoredMediaUrl } from "@/lib/media";
 import { isBlockedBetween } from "@/lib/queries/people";
+import { env } from "@/lib/env";
 import { commentSchema, firstIssue, reportSchema } from "@/lib/validation";
 
 export async function commentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -183,6 +184,7 @@ export async function reportAction(_prev: ActionState, formData: FormData): Prom
   const { targetType, targetId, reason, details } = parsed.data;
 
   if (targetType === "utilizador" && targetId === user.id) return { error: "Não pode denunciar a própria conta." };
+  if (reason === "fora_do_criativo" && targetType !== "publicacao") return { error: "Este sinal só pode ser enviado sobre uma publicação." };
 
   const target =
     targetType === "publicacao"
@@ -199,7 +201,19 @@ export async function reportAction(_prev: ActionState, formData: FormData): Prom
     }
     throw error;
   }
-  return { success: "Denúncia enviada. A equipa vai analisar." };
+  if (reason === "fora_do_criativo") {
+    const team = await getDb().select({ userId: staff.userId }).from(staff);
+    const privateAdminPath = env.adminPrivatePath();
+    await Promise.all(team.map((member) => notify({
+      recipientId: member.userId,
+      actorId: null,
+      kind: "sistema",
+      body: "Código Lírico: recebemos um sinal sobre uma publicação fora do âmbito criativo.",
+      href: privateAdminPath ? privateAdminPath + "?seccao=denuncias" : null,
+    })));
+    return { success: "Sinal enviado à equipa Código Lírico. Obrigado por ajudar a manter o foco na música, arte e cultura." };
+  }
+  return { success: "Denúncia enviada à equipa Código Lírico. A equipa vai analisar." };
 }
 
 export async function markNotificationsReadAction(): Promise<void> {

@@ -9,7 +9,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     <div className="admin-console-shell">
       <header className="admin-console-header">
         <div className="admin-console-header-inner">
-          <Link href={env.adminPrivatePath() ?? "/admin"} className="brand admin-console-brand" aria-label="Voltar à administração">
+          <Link href={env.adminPrivatePath() ?? "/"} className="brand admin-console-brand" aria-label="Voltar à administração">
             <Logo size={38} />
             <span>
               <strong>Código Lírico</strong>
