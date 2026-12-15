@@ -290,6 +290,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.goto(adminPath);
   await page.getByRole("link", { name: "Equipa", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Equipa", exact: true })).toBeVisible();
+  await page.locator("summary").filter({ hasText: "Criar mini-administrador" }).click();
   await page.getByLabel("Nome público").fill("Mini E2E " + stamp);
   await page.getByLabel("Telemóvel ou e-mail para iniciar sessão").fill(miniEmail);
   await page.getByLabel("Palavra-passe inicial (mínimo 8 caracteres)").fill(miniPassword);
