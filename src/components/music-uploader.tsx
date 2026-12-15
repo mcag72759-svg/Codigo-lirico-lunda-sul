@@ -1,7 +1,7 @@
 "use client";
 
 import { upload } from "@vercel/blob/client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 const MAX_COVER_BYTES = 10 * 1024 * 1024;
@@ -96,6 +96,17 @@ export function MusicUploader({ userId, displayName }: { userId: string; display
   const [error, setError] = useState("");
   const [finalUrl, setFinalUrl] = useState("");
   const [finalCoverUrl, setFinalCoverUrl] = useState("");
+  const previewUrl = useRef<string | null>(null);
+
+  function setPreview(blob: Blob | null) {
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    previewUrl.current = blob ? URL.createObjectURL(blob) : null;
+    setCoverPreview(previewUrl.current ?? "");
+  }
+
+  useEffect(() => () => {
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+  }, []);
 
   function invalidateFinal() {
     setFinalUrl("");
@@ -136,7 +147,7 @@ export function MusicUploader({ userId, displayName }: { userId: string; display
     setError("");
     invalidateFinal();
     setCoverUrl("");
-    setCoverPreview("");
+    setPreview(null);
     if (!["image/jpeg", "image/png"].includes(file.type)) {
       setError("A capa deve ser JPG ou PNG.");
       return;
@@ -151,7 +162,7 @@ export function MusicUploader({ userId, displayName }: { userId: string; display
       const jpeg = await imageToJpeg(file);
       const url = await uploadMusicBlob(userId, "covers", "jpg", jpeg, "music-cover", "image/jpeg");
       setCoverUrl(url);
-      setCoverPreview(URL.createObjectURL(jpeg));
+      setPreview(jpeg);
       setStatus("Capa enviada.");
     } catch (caught) {
       setCoverUrl("");
@@ -189,7 +200,7 @@ export function MusicUploader({ userId, displayName }: { userId: string; display
         const fallback = await defaultSilverCover();
         readyCoverUrl = await uploadMusicBlob(userId, "covers", "jpg", fallback, "music-cover", "image/jpeg");
         setCoverUrl(readyCoverUrl);
-        setCoverPreview(URL.createObjectURL(fallback));
+        setPreview(fallback);
       }
 
       const response = await fetch("/api/music/finalize", {
