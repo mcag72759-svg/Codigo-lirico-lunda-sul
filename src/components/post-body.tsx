@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 
-const PREVIEW_LENGTH = 220;
+const PREVIEW_LENGTH = 120;
 
 export function PostBody({ body }: { body: string }) {
   const [expanded, setExpanded] = useState(false);
