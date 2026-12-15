@@ -58,7 +58,7 @@ export function PostCard({ post, me, detail = false }: Props) {
 
       {post.mediaUrl && post.mediaKind && (
         <div className="post-media">
-          <MediaView url={post.mediaUrl} kind={post.mediaKind} title={post.title ?? undefined} />
+          <MediaView url={post.mediaUrl} kind={post.mediaKind} title={post.title ?? undefined} artist={author.displayName} coverUrl={post.mediaCoverUrl} postId={post.id} />
         </div>
       )}
 
