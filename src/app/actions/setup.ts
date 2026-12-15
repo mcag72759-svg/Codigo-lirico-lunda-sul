@@ -46,38 +46,41 @@ export async function createOwnerAction(_prev: ActionState, formData: FormData):
   if (!contact) return { error: "Indique um telemóvel angolano de 9 dígitos ou um e-mail válido." };
 
   const db = getDb();
-  const [existing] = await db.select({ userId: staff.userId }).from(staff).where(eq(staff.role, "proprietario")).limit(1);
+  const [existing] = await db
+    .select({ userId: staff.userId })
+    .from(staff)
+    .where(eq(staff.role, "proprietario"))
+    .limit(1);
   if (existing) return { error: "Já existe um proprietário. Esta configuração só pode ser feita uma vez." };
 
+  let ownerId: string;
   try {
-    const [owner] = await db
-      .insert(users)
-      .values({
-        username: generateUsername(parsed.data.displayName),
-        displayName: parsed.data.displayName,
-        email: contact.kind === "email" ? contact.value : null,
-        phone: contact.kind === "phone" ? contact.value : null,
-        passwordHash: await hashPassword(parsed.data.password),
-        accountType: "visitante",
-        verified: true,
-      })
-      .returning({ id: users.id });
+    const passwordHash = await hashPassword(parsed.data.password);
 
-    await db.insert(staff).values({
-      userId: owner.id,
-      role: "proprietario",
-      permissions: [...ROLE_DEFAULT_PERMISSIONS.proprietario],
+    // Criar o utilizador e atribuir-lhe a função de proprietário numa só transacção.
+    // Se a atribuição falhar (por exemplo, por concorrência), o utilizador também é revertido.
+    ownerId = await db.transaction(async (tx) => {
+      const [owner] = await tx
+        .insert(users)
+        .values({
+          username: generateUsername(parsed.data.displayName),
+          displayName: parsed.data.displayName,
+          email: contact.kind === "email" ? contact.value : null,
+          phone: contact.kind === "phone" ? contact.value : null,
+          passwordHash,
+          accountType: "visitante",
+          verified: true,
+        })
+        .returning({ id: users.id });
+
+      await tx.insert(staff).values({
+        userId: owner.id,
+        role: "proprietario",
+        permissions: [...ROLE_DEFAULT_PERMISSIONS.proprietario],
+      });
+
+      return owner.id;
     });
-
-    await writeAudit({
-      actorId: owner.id,
-      action: "configuracao.proprietario",
-      targetType: "utilizador",
-      targetId: owner.id,
-      ipHash: hashIp(await clientIp()),
-    });
-
-    await createSession(owner.id);
   } catch (error) {
     if (isUniqueViolation(error)) {
       const constraint = typeof error === "object" && error !== null
@@ -91,5 +94,14 @@ export async function createOwnerAction(_prev: ActionState, formData: FormData):
     throw error;
   }
 
+  await writeAudit({
+    actorId: ownerId,
+    action: "configuracao.proprietario",
+    targetType: "utilizador",
+    targetId: ownerId,
+    ipHash: hashIp(await clientIp()),
+  });
+
+  await createSession(ownerId);
   redirect(env.adminPrivatePath() ?? "/entrar");
 }
