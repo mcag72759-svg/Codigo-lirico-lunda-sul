@@ -78,10 +78,10 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByRole("link", { name: "Recentes", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "A tua história" })).toBeVisible();
   await expect(page.locator(".bottom-nav a")).toHaveCount(4);
-  await expect(page.getByRole("link", { name: "Início" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Reels" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Artistas" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Mensagens" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Início", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Reels", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Artistas", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Mensagens", exact: true })).toBeVisible();
   await page.getByRole("button", { name: /Abrir menu/ }).click();
   const mainMenu = page.getByRole("dialog", { name: "Menu principal" });
   await expect(mainMenu).toBeVisible();
