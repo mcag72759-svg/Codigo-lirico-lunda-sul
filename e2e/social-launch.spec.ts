@@ -238,8 +238,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("menuitem", { name: "Denunciar" }).click();
   await page.getByLabel("Motivo").selectOption("spam");
   await page.getByLabel("Detalhes (opcional)").fill("Denúncia de teste automatizado " + stamp);
-  await page.getByRole("button", { name: "Enviar denúncia" }).click();
-  await expect(page.getByText("Denúncia enviada. A equipa vai analisar.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Enviar à equipa Código Lírico" }).click();
+  await expect(page.getByText("Denúncia enviada à equipa Código Lírico. A equipa vai analisar.", { exact: true })).toBeVisible();
 
   // Owner signs back in and handles the report using the private URL.
   await page.getByRole("button", { name: "Abrir menu" }).click();
