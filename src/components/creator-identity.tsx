@@ -47,12 +47,14 @@ export function CreatorIdentity({
         <small>
           <span className="creator-meta-handle">@{displayUsername(username)}</span>
           <span aria-hidden="true">·</span>
-          {dateLabel ? (
-            <time className="creator-meta-time" dateTime={dateTime} title={dateTitle}>
-              {dateLabel}
-            </time>
-          ) : (
-            <span className="creator-meta-type" title={accountTypeLabel}>{accountTypeLabel}</span>
+          <span className="creator-meta-type" title={accountTypeLabel}>{accountTypeLabel}</span>
+          {dateLabel && (
+            <>
+              <span aria-hidden="true">·</span>
+              <time className="creator-meta-time" dateTime={dateTime} title={dateTitle}>
+                {dateLabel}
+              </time>
+            </>
           )}
         </small>
       </span>
