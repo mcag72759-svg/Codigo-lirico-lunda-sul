@@ -112,7 +112,7 @@ export function DrawerMenu({
                   <Icon name="calendar" /> <span>Eventos</span>
                 </Link>
                 <Link href="/oportunidades" className="drawer-link" onClick={close}>
-                  <Icon name="briefcase-business" /> <span>Oportunidades</span>
+                  <Icon name="store" /> <span>Oportunidades</span>
                 </Link>
               </nav>
             </section>
@@ -122,13 +122,13 @@ export function DrawerMenu({
                 <h2 className="drawer-group-title">Espaço do artista</h2>
                 <nav className="drawer-nav" aria-label="Espaço do artista">
                   <Link href="/#publicar" className="drawer-link" onClick={close}>
-                    <Icon name="music" /> <span>Carregar música</span>
+                    <Icon name="play" /> <span>Carregar música</span>
                   </Link>
                   <Link href={`/perfil/${username}#publicacoes`} className="drawer-link" onClick={close}>
-                    <Icon name="disc-3" /> <span>Os meus lançamentos</span>
+                    <Icon name="image" /> <span>Os meus lançamentos</span>
                   </Link>
                   <Link href="/estudio" className="drawer-link" onClick={close}>
-                    <Icon name="chart-no-axes-combined" /> <span>Estatísticas</span>
+                    <Icon name="chart" /> <span>Estatísticas</span>
                   </Link>
                 </nav>
               </section>
