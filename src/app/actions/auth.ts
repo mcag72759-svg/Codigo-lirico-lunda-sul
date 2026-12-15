@@ -115,8 +115,14 @@ await getDb().update(users).set({ lastLoginAt: now }).where(eq(users.id, user.id
     .limit(1);
 
   await createSession(user.id);
-  // A equipa regressa ao hostname administrativo dedicado; restantes contas vão para o site público.
-  redirect(staffMember ? (env.adminPrivateUrl() ?? env.adminPrivatePath() ?? "/") : env.appUrl() + "/");
+  // Only the proprietor is sent directly to the private administration entry.
+  // Limited moderators sign in on the public app and open only the admin sections
+  // permitted by their staff permissions.
+  redirect(
+    staffMember?.role === "proprietario"
+      ? (env.adminPrivateUrl() ?? env.adminPrivatePath() ?? "/")
+      : env.appUrl() + "/",
+  );
 }
 
 export async function logoutAction(): Promise<void> {
