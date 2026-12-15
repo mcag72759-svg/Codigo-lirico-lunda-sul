@@ -45,7 +45,14 @@ export default async function FeedPreferencesPage() {
           {hiddenCount === 0 && <p className="muted small">Ainda não marcaste conteúdos para ocultar.</p>}
         </section>
       </main>
-      <BottomNav unreadMessages={nav.unreadMessages} profileHref={`/perfil/${user.username}`} />
+            <BottomNav
+        unreadMessages={nav.unreadMessages}
+        unreadNotifications={nav.unreadNotifications}
+        username={user.username}
+        displayName={user.displayName}
+        avatarUrl={user.avatarUrl}
+        accountType={user.accountType}
+      />
     </>
   );
 }
