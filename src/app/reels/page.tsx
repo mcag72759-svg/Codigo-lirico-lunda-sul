@@ -49,14 +49,14 @@ export default async function ReelsPage({
             </section>
           )}
       </main>
-      {user &&       {user && <BottomNav
+      {user && <BottomNav
         unreadMessages={nav.unreadMessages}
         unreadNotifications={nav.unreadNotifications}
         username={user.username}
         displayName={user.displayName}
         avatarUrl={user.avatarUrl}
         accountType={user.accountType}
-      />}}
+      />}
     </>
   );
 }
