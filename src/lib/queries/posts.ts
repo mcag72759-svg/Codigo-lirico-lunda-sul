@@ -31,6 +31,7 @@ export type PostItem = {
   body: string;
   mediaUrl: string | null;
   mediaKind: string | null;
+  mediaCoverUrl: string | null;
   linkUrl: string | null;
   eventAt: Date | null;
   location: string | null;
@@ -148,6 +149,7 @@ async function selectPosts(options: {
       body: posts.body,
       mediaUrl: posts.mediaUrl,
       mediaKind: posts.mediaKind,
+      mediaCoverUrl: posts.mediaCoverUrl,
       linkUrl: posts.linkUrl,
       eventAt: posts.eventAt,
       location: posts.location,
@@ -222,6 +224,7 @@ async function selectPosts(options: {
     body: row.body,
     mediaUrl: row.mediaUrl,
     mediaKind: row.mediaKind,
+    mediaCoverUrl: row.mediaCoverUrl,
     linkUrl: row.linkUrl,
     eventAt: row.eventAt,
     location: row.location,
