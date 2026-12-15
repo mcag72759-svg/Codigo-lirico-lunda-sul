@@ -6,56 +6,28 @@ import { logoutAction } from "@/app/actions/auth";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icons";
 import { PwaInstallButton } from "@/components/pwa-install-button";
+import { displayUsername } from "@/lib/display-username";
 
 type Props = {
   displayName: string;
   username: string;
   avatarUrl: string | null;
+  accountType: string;
   unreadNotifications: number;
+  compact?: boolean;
 };
 
-const GROUPS = [
-  {
-    label: "Comunidade",
-    links: [
-      { href: "/", label: "Início · Para ti", icon: "home" as const },
-      { href: "/seguindo", label: "A seguir", icon: "users" as const },
-      { href: "/pessoas", label: "Encontrar pessoas e artistas", icon: "users" as const },
-      { href: "/historias", label: "Histórias", icon: "image" as const },
-      { href: "/videos", label: "Vídeos", icon: "play" as const },
-      { href: "/reels", label: "Reels", icon: "play" as const },
-      { href: "/oportunidades", label: "Eventos e oportunidades", icon: "store" as const },
-    ],
-  },
-  {
-    label: "O teu espaço",
-    links: [
-      { href: "/perfil", label: "O meu perfil", icon: "user" as const },
-      { href: "/mensagens", label: "Mensagens", icon: "message" as const },
-      { href: "/notificacoes", label: "Notificações", icon: "bell" as const },
-      { href: "/guardados", label: "Guardados", icon: "bookmark" as const },
-    ],
-  },
-  {
-    label: "Ferramentas do criador",
-    links: [
-      { href: "/painel", label: "Painel profissional", icon: "chart" as const },
-      { href: "/estudio", label: "Estúdio do Criador", icon: "chart" as const },
-    ],
-  },
-  {
-    label: "Conta e preferências",
-    links: [
-      { href: "/pesquisa", label: "Pesquisar", icon: "search" as const },
-      { href: "/preferencias-feed", label: "Preferências do feed", icon: "settings" as const },
-      { href: "/definicoes", label: "Definições e privacidade", icon: "settings" as const },
-      { href: "/ajuda", label: "Ajuda e regras", icon: "help" as const },
-    ],
-  },
-];
-
-export function DrawerMenu({ displayName, username, avatarUrl, unreadNotifications }: Props) {
+export function DrawerMenu({
+  displayName,
+  username,
+  avatarUrl,
+  accountType,
+  unreadNotifications,
+  compact = false,
+}: Props) {
   const [open, setOpen] = useState(false);
+  const menuId = compact ? "clls-bottom-menu" : "clls-header-menu";
+  const isCreator = accountType !== "visitante";
 
   useEffect(() => {
     if (!open) return;
@@ -76,19 +48,26 @@ export function DrawerMenu({ displayName, username, avatarUrl, unreadNotificatio
     <>
       <button
         type="button"
-        className="icon-btn"
+        className={compact ? "bottom-nav-menu-trigger" : "icon-btn"}
         aria-label="Abrir menu"
         aria-expanded={open}
-        aria-controls="clls-main-menu"
+        aria-controls={menuId}
         onClick={() => setOpen(true)}
       >
-        <Icon name="menu" />
+        <Icon name="menu" size={22} />
+        {compact && <span className="nav-label">Menu</span>}
       </button>
 
       {open && (
         <div className="drawer-root" role="presentation">
           <button type="button" className="drawer-scrim" aria-label="Fechar menu" onClick={close} />
-          <aside className="drawer" id="clls-main-menu" role="dialog" aria-modal="true" aria-label="Menu principal">
+          <aside
+            className="drawer"
+            id={menuId}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu principal"
+          >
             <div className="drawer-head">
               <strong>Menu</strong>
               <button type="button" className="icon-btn" aria-label="Fechar menu" onClick={close}>
@@ -96,35 +75,74 @@ export function DrawerMenu({ displayName, username, avatarUrl, unreadNotificatio
               </button>
             </div>
 
-            <Link href={"/perfil/" + username} className="drawer-profile" onClick={close}>
+            <Link href={`/perfil/${username}`} className="drawer-profile" onClick={close}>
               <Avatar src={avatarUrl} name={displayName} size={48} />
               <span>
                 <strong>{displayName}</strong>
-                <small>@{username}</small>
+                <small>@{displayUsername(username)}</small>
               </span>
               <span className="drawer-profile-arrow" aria-hidden="true">›</span>
             </Link>
 
-            {GROUPS.map((group) => (
-              <section className="drawer-group" key={group.label}>
-                <h2 className="drawer-group-title">{group.label}</h2>
-                <nav className="drawer-nav" aria-label={group.label}>
-                  {group.links.map((link) => (
-                    <Link key={link.href} href={link.href} className="drawer-link" onClick={close}>
-                      <Icon name={link.icon} />
-                      <span>{link.label}</span>
-                      {link.label === "Notificações" && unreadNotifications > 0 && (
-                        <span className="drawer-count">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>
-                      )}
-                    </Link>
-                  ))}
+            <section className="drawer-group">
+              <h2 className="drawer-group-title">A tua conta</h2>
+              <nav className="drawer-nav" aria-label="A tua conta">
+                <Link href={`/perfil/${username}`} className="drawer-link" onClick={close}>
+                  <Icon name="user" /> <span>Perfil</span>
+                </Link>
+                <Link href="/guardados" className="drawer-link" onClick={close}>
+                  <Icon name="bookmark" /> <span>Guardados</span>
+                </Link>
+                <Link href="/downloads" className="drawer-link" onClick={close}>
+                  <Icon name="download" /> <span>Downloads</span>
+                </Link>
+                <Link href="/definicoes" className="drawer-link" onClick={close}>
+                  <Icon name="settings" /> <span>Definições</span>
+                </Link>
+                <Link href="/ajuda" className="drawer-link" onClick={close}>
+                  <Icon name="help" /> <span>Ajuda</span>
+                </Link>
+              </nav>
+            </section>
+
+            <section className="drawer-group">
+              <h2 className="drawer-group-title">Descobrir</h2>
+              <nav className="drawer-nav" aria-label="Descobrir">
+                <Link href="/oportunidades?tipo=evento" className="drawer-link" onClick={close}>
+                  <Icon name="calendar" /> <span>Eventos</span>
+                </Link>
+                <Link href="/oportunidades" className="drawer-link" onClick={close}>
+                  <Icon name="briefcase-business" /> <span>Oportunidades</span>
+                </Link>
+              </nav>
+            </section>
+
+            {isCreator && (
+              <section className="drawer-group">
+                <h2 className="drawer-group-title">Espaço do artista</h2>
+                <nav className="drawer-nav" aria-label="Espaço do artista">
+                  <Link href="/#publicar" className="drawer-link" onClick={close}>
+                    <Icon name="music" /> <span>Carregar música</span>
+                  </Link>
+                  <Link href={`/perfil/${username}#publicacoes`} className="drawer-link" onClick={close}>
+                    <Icon name="disc-3" /> <span>Os meus lançamentos</span>
+                  </Link>
+                  <Link href="/estudio" className="drawer-link" onClick={close}>
+                    <Icon name="chart-no-axes-combined" /> <span>Estatísticas</span>
+                  </Link>
                 </nav>
               </section>
-            ))}
+            )}
 
             <div className="drawer-install">
               <PwaInstallButton />
             </div>
+
+            {unreadNotifications > 0 && (
+              <p className="drawer-note muted small">
+                Tens {unreadNotifications > 99 ? "mais de 99" : unreadNotifications} notificações por ler. Consulta o sino no cabeçalho.
+              </p>
+            )}
 
             <form action={logoutAction}>
               <button type="submit" className="drawer-link danger">
