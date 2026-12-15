@@ -283,5 +283,35 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   const workerResponse = await request.get("/sw.js");
   expect(workerResponse.status()).toBe(200);
   expect(await workerResponse.text()).toContain("const CACHE_NAME = CACHE_PREFIX + \"v5\";");
+
+  // Mini-admin accounts have their own credentials and only the permissions assigned by the owner.
+  const miniEmail = "mini-admin-" + stamp + "@example.test";
+  const miniPassword = "Mini-E2E-Password-2026!Safe";
+  await page.goto(adminPath);
+  await page.getByRole("link", { name: "Equipa", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Equipa", exact: true })).toBeVisible();
+  await page.getByLabel("Nome público").fill("Mini E2E " + stamp);
+  await page.getByLabel("Telemóvel ou e-mail para iniciar sessão").fill(miniEmail);
+  await page.getByLabel("Palavra-passe inicial (mínimo 8 caracteres)").fill(miniPassword);
+  await page.locator('input[name="permissions"][value="moderar_conteudo"]').check();
+  await page.getByLabel("Confirme a sua palavra-passe").fill(password);
+  await page.getByRole("button", { name: "Criar mini-administrador" }).click();
+  await expect(page.getByText("Mini-administrador criado. O acesso usa o telemóvel/e-mail e a palavra-passe definidos.", { exact: true })).toBeVisible();
+
+  // Team accounts see an institutional channel, not a private-message inbox.
+  await page.getByRole("button", { name: "Terminar sessão" }).click();
+  await expect(page).toHaveURL(/\\/entrar/);
+  await page.getByLabel("Telemóvel ou e-mail").fill(miniEmail);
+  await page.getByLabel("Palavra-passe").fill(miniPassword);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
+  await page.goto("/mensagens");
+  await expect(page.getByRole("heading", { name: "Comunicação do Código Lírico" })).toBeVisible();
+  await expect(page.getByText("A equipa não recebe mensagens privadas")).toBeVisible();
+  await expect(page.locator("details.inbox-new-conversation")).toHaveCount(0);
+  await page.goto(adminPath);
+  await expect(page.getByRole("heading", { name: "Administração" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Equipa", exact: true })).toHaveCount(0);
+
   await expect.poll(async () => page.evaluate(async () => Boolean(await navigator.serviceWorker.getRegistration("/")))).toBe(true);
 });
