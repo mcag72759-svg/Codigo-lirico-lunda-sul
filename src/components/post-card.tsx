@@ -48,6 +48,7 @@ export function PostCard({ post, me, detail = false }: Props) {
             postId={post.id}
             canDelete={isOwner || me.canModerate}
             saved={post.viewerSaved}
+            downloadable={post.kind === "musica" && post.mediaKind === "audio"}
             redirectAfterDelete={detail ? "/" : undefined}
           />
         )}
