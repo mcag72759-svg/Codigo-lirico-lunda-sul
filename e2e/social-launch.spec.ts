@@ -95,9 +95,9 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
 
   // A criação musical apresenta o campo de capa, sem o mostrar noutras publicações.
   await page.locator("details#publicar > summary").click();
-  await page.locator('input[name="kind"][value="musica"]').check();
+  await page.locator("label.chip").filter({ has: page.locator('input[name="kind"][value="musica"]') }).click();
   await expect(page.getByLabel("Capa da música (JPG ou PNG)")).toBeVisible();
-  await page.locator('input[name="kind"][value="publicacao"]').check();
+  await page.locator("label.chip").filter({ has: page.locator('input[name="kind"][value="publicacao"]') }).click();
   await expect(page.getByLabel("Capa da música (JPG ou PNG)")).toHaveCount(0);
   await page.locator("details#publicar > summary").click();
   await page.goto("/perfil");
