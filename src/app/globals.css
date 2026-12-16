@@ -1099,3 +1099,61 @@ body {
     padding: 8px 10px;
   }
 }
+
+
+/* Texto longo no feed: resumo curto com expansão acessível. */
+.post-body-toggle {
+  min-width: 0;
+  padding: 8px 14px 0;
+}
+
+.post-body-toggle > summary {
+  display: block;
+  cursor: pointer;
+  list-style: none;
+  color: var(--text);
+}
+
+.post-body-toggle > summary::-webkit-details-marker {
+  display: none;
+}
+
+.post-body-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.post-body-more,
+.post-body-less {
+  display: inline-block;
+  margin-top: 5px;
+  color: var(--silver);
+  font-size: .84rem;
+  font-weight: 750;
+}
+
+.post-body-less,
+.post-body-toggle[open] .post-body-preview,
+.post-body-toggle[open] .post-body-more {
+  display: none;
+}
+
+.post-body-toggle[open] .post-body-less {
+  display: inline-block;
+}
+
+.post-body-full {
+  margin: 7px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .post-body-toggle {
+    padding-inline: 10px;
+  }
+}
