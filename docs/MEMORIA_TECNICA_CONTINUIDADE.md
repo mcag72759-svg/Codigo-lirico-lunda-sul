@@ -13,7 +13,7 @@ O Código Lírico Lunda Sul é uma plataforma social/cultural para músicos, bea
 - Página principal chama-se **Início**, não “Feed”.
 - Início mantém vistas separadas: **Para ti**, **A seguir** e **Recentes**.
 - Reels é uma área própria de vídeo vertical; Histórias expiram após 24 horas.
-- Registo normal é livre e público; administração fica numa rota privada, fora da navegação pública.
+- Registo normal é livre e público; a pessoa escolhe um @utilizador curto e único, que é normalizado para minúsculas. Administração fica numa rota privada, fora da navegação pública.
 - Publicações entram sem aprovação prévia; a equipa pode moderar, ocultar ou remover.
 - Visual preto/prata e interface leve para Android de entrada/redes móveis instáveis.
 - Cabeçalho do criador consistente em publicações e Reels.
@@ -48,7 +48,8 @@ O Código Lírico Lunda Sul é uma plataforma social/cultural para músicos, bea
 ### Cabeçalho comum
 
 `CreatorIdentity` é partilhado por cartões de publicação e Reels.
-- Avatar, nome, selo de verificação, @utilizador e tipo de conta.
+- Avatar, nome artístico (ou nome público), selo de verificação e tipo de conta.
+- O @utilizador é apenas o identificador do perfil e não aparece no cabeçalho das publicações nem dos Reels.
 - Publicações acrescentam tempo decorrido; a categoria da publicação fica num selo separado.
 - Reels mantém o botão Seguir separado e alinhado à direita.
 - Nomes compridos truncam sem empurrar menus para fora do cartão.

@@ -11,7 +11,6 @@ import { clearSessionCookie, clientIp, createSession, getCurrentUser, revokeOthe
 import { type ActionState, isUniqueViolation } from "@/lib/action-state";
 import { hashPassword, equalizeLoginTiming, hashIdentifier, hashIp, verifyPassword, needsPasswordRehash } from "@/lib/security/crypto";
 import { parseContact } from "@/lib/normalize";
-import { generateUsername } from "@/lib/auth/username";
 import { firstIssue, loginSchema, passwordChangeSchema, registerSchema } from "@/lib/validation";
 
 type Contact = { kind: "email" | "phone"; value: string };
@@ -38,7 +37,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
   if (!contact) return { error: "Indique um telemóvel angolano de 9 dígitos ou um e-mail válido." };
 
   const db = getDb();
-  const [taken] = await db
+  const [takenContact] = await db
     .select({ id: users.id })
     .from(users)
     .where(
@@ -47,13 +46,20 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
         : eq(users.phone, contact.value),
     )
     .limit(1);
-  if (taken) return { error: "Este contacto já pertence a uma conta. Use Entrar para aceder a essa conta ou outro e-mail/telemóvel para criar uma conta separada." };
+  if (takenContact) return { error: "Este contacto já pertence a uma conta. Use Entrar para aceder a essa conta ou outro e-mail/telemóvel para criar uma conta separada." };
+
+  const [takenUsername] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(sql`lower(${users.username}) = ${parsed.data.username}`)
+    .limit(1);
+  if (takenUsername) return { error: "Este nome de utilizador já está em uso. Escolhe outro identificador." };
 
   try {
     const [created] = await db
       .insert(users)
       .values({
-        username: generateUsername(parsed.data.displayName),
+        username: parsed.data.username,
         displayName: parsed.data.displayName,
         email: contact.kind === "email" ? contact.value : null,
         phone: contact.kind === "phone" ? contact.value : null,
@@ -63,7 +69,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
       .returning({ id: users.id });
     await createSession(created.id);
   } catch (error) {
-    if (isUniqueViolation(error)) return { error: "Este contacto ou identificador já está em uso. Use Entrar para aceder à conta existente ou tente novamente com outro contacto." };
+    if (isUniqueViolation(error)) return { error: "Este contacto ou nome de utilizador já está em uso. Confirma os dados e tenta novamente." };
     throw error;
   }
 

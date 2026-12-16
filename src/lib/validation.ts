@@ -19,13 +19,15 @@ const optionalText = (max: number) =>
 
 const optionalUrl = z.preprocess(blankToUndefined, z.url("Indique um endereço válido.").max(500).optional());
 
-const usernameField = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .min(LIMITS.usernameMin, "O nome de utilizador tem pelo menos 3 caracteres.")
-  .max(LIMITS.usernameMax, "O nome de utilizador tem no máximo 30 caracteres.")
-  .regex(/^[a-z0-9_]+$/, "Use apenas letras, números e _.");
+const usernameField = z.preprocess(
+  (value) => typeof value === "string"
+    ? value.trim().toLowerCase().replace(/^@/, "")
+    : value,
+  z.string()
+    .min(LIMITS.usernameMin, "O nome de utilizador tem pelo menos 3 caracteres.")
+    .max(LIMITS.usernameMax, "O nome de utilizador tem no máximo 30 caracteres.")
+    .regex(/^[a-z0-9_]+$/, "Use letras, números ou _, sem espaços nem acentos."),
+);
 
 const passwordField = z
   .string()
@@ -33,6 +35,7 @@ const passwordField = z
   .max(LIMITS.passwordMax);
 
 export const registerSchema = z.object({
+  username: usernameField,
   displayName: z
     .string()
     .trim()

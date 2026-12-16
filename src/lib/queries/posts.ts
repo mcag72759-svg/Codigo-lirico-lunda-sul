@@ -154,7 +154,7 @@ async function selectPosts(options: {
       createdAt: posts.createdAt,
       authorId: users.id,
       authorUsername: users.username,
-      authorName: users.displayName,
+      authorName: sql<string>`coalesce(nullif(btrim(${users.artisticName}), ''), ${users.displayName})`,
       authorType: users.accountType,
       authorAvatar: users.avatarUrl,
       authorVerified: users.verified,

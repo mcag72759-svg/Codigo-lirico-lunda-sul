@@ -10,6 +10,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   test.setTimeout(240_000);
   const adminPath = requiredEnv("ADMIN_PRIVATE_PATH");
   const stamp = Date.now().toString();
+  const artistUsername = "e2eartista" + stamp.slice(-8);
+  const viewerUsername = "e2evisitante" + stamp.slice(-8);
   const password = "E2E-Password-2026!Safe";
   const ownerEmail = "owner-" + stamp + "@example.test";
   const artistEmail = "artist-" + stamp + "@example.test";
@@ -55,10 +57,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page).toHaveURL(/\/entrar/);
   await page.goto("/criar-conta");
   await expect(page.getByRole("heading", { name: "Criar a tua conta" })).toBeVisible();
-  await expect(page.getByText("Nome de utilizador", { exact: true })).toHaveCount(0);
-  await expect(page.getByLabel("Nome de utilizador")).toHaveCount(0);
-  await expect(page.locator('input[name="username"]')).toHaveCount(0);
   await page.getByLabel("Nome", { exact: true }).fill("Artista E2E " + stamp);
+  await page.getByLabel("Nome de utilizador").fill("@" + artistUsername);
   await page.getByLabel("Telemóvel ou e-mail").fill(artistEmail);
   await page.getByLabel("Palavra-passe").fill(password);
   await page.getByLabel("Tipo de conta").selectOption("musico");
@@ -72,8 +72,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.locator(".bottom-nav a")).toHaveCount(5);
   await page.goto("/perfil");
   await expect(page).toHaveURL(/\/perfil\/[a-z0-9_]{3,30}$/);
-  const artistUsername = new URL(page.url()).pathname.split("/").filter(Boolean).pop() ?? "";
-  expect(artistUsername).toMatch(/^[a-z0-9_]{3,30}$/);
+  const registeredArtistUsername = new URL(page.url()).pathname.split("/").filter(Boolean).pop() ?? "";
+  expect(registeredArtistUsername).toBe(artistUsername);
 
   // Social experiences must load for a freely registered account.
   await page.goto("/reels");
@@ -100,7 +100,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   const postCard = page.locator("article.post").filter({ hasText: postBody });
   await expect(postCard).toBeVisible();
   await expect(postCard.locator(".creator-identity")).toBeVisible();
-  await expect(postCard.locator(".creator-meta-handle")).toHaveText(`@${artistUsername}`);
+  await expect(postCard.locator(".creator-meta-handle")).toHaveCount(0);
+  await expect(postCard.locator(".creator-display-name")).toHaveText("Artista E2E " + stamp);
   await expect(postCard.locator(".creator-meta-type")).toHaveText("Músico");
   await expect(postCard.locator(".post-kind-badge")).toHaveText("Publicação");
 
@@ -186,9 +187,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("button", { name: "Terminar sessão" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.goto("/criar-conta");
-  await expect(page.getByLabel("Nome de utilizador")).toHaveCount(0);
-  await expect(page.locator('input[name="username"]')).toHaveCount(0);
   await page.getByLabel("Nome", { exact: true }).fill("Visitante E2E " + stamp);
+  await page.getByLabel("Nome de utilizador").fill(viewerUsername);
   await page.getByLabel("Telemóvel ou e-mail").fill(viewerEmail);
   await page.getByLabel("Palavra-passe").fill(password);
   await page.getByLabel("Tipo de conta").selectOption("visitante");

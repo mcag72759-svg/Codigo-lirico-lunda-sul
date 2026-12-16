@@ -1,22 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { passwordChangeSchema, postSchema, registerSchema, reportSchema } from "@/lib/validation";
-import { generateUsername } from "@/lib/auth/username";
 describe("registo", () => {
-  const base = { displayName: "Ana Lunda", contact: "923456789", password: "palavra-segura", accountType: "musico" };
+  const base = { displayName: "Ana Lunda", username: "analunda", contact: "923456789", password: "palavra-segura", accountType: "musico" };
   it("aceita dados válidos", () => {
     expect(registerSchema.safeParse(base).success).toBe(true);
   });
-  it("não exige nem aceita um nome de utilizador escolhido no formulário", () => {
-    const parsed = registerSchema.safeParse({ ...base, username: "nome com espaços!" });
+  it("aceita @mcageigi e guarda o identificador sem @ e em minúsculas", () => {
+    const parsed = registerSchema.safeParse({ ...base, username: "@MCAGEIGI" });
     expect(parsed.success).toBe(true);
-    if (parsed.success) expect(parsed.data).not.toHaveProperty("username");
+    if (parsed.success) expect(parsed.data.username).toBe("mcageigi");
   });
-  it("gera identificadores internos válidos e distintos", () => {
-    const first = generateUsername("Músico de Lunda Sul");
-    const second = generateUsername("Músico de Lunda Sul");
-    expect(first).toMatch(/^[a-z0-9_]{3,30}$/);
-    expect(second).toMatch(/^[a-z0-9_]{3,30}$/);
-    expect(second).not.toBe(first);
+  it("rejeita identificadores com espaços, acentos ou símbolos", () => {
+    for (const username of ["nome com espaços", "músico", "mc.ag", "ab"]) {
+      expect(registerSchema.safeParse({ ...base, username }).success).toBe(false);
+    }
   });
   it("recusa palavras-passe curtas e tipos de conta desconhecidos", () => {
     expect(registerSchema.safeParse({ ...base, password: "curta" }).success).toBe(false);
