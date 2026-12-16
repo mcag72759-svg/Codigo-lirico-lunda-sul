@@ -27,7 +27,7 @@ describe("palavra-passe nova", () => {
   });
 });
 describe("publicações e denúncias", () => {
-  it("aceita capa opcional apenas em publicações de áudio", () => {
+  it("exige capa JPG/PNG lógica para música e só permite capa em áudio", () => {
     const audio = postSchema.safeParse({
       kind: "musica",
       body: "Single de teste",
@@ -36,6 +36,13 @@ describe("publicações e denúncias", () => {
       coverUrl: "https://example.test/capa.webp",
     });
     expect(audio.success).toBe(true);
+    const missingCover = postSchema.safeParse({
+      kind: "musica",
+      body: "Single sem capa",
+      mediaUrl: "https://example.test/faixa.mp3",
+      mediaKind: "audio",
+    });
+    expect(missingCover.success).toBe(false);
     const textWithCover = postSchema.safeParse({
       kind: "publicacao",
       body: "Texto normal",

@@ -87,3 +87,8 @@ npx playwright test
 ``
 
 A pipeline de publicação deve passar todos os controlos antes da integração em `main` e do deploy de produção.
+
+
+## Descarga de música com capa incorporada
+
+As publicações musicais usam ficheiros MP3 e capas JPG/PNG. A descarga prepara um MP3 com etiquetas ID3v2.3: título, nome artístico, álbum e imagem frontal (APIC). A capa fica dentro do próprio ficheiro, para aparecer nos leitores de música do telemóvel mesmo sem ligação à plataforma. O original guardado no Blob não é alterado; a preparação é feita apenas no pedido de descarga.

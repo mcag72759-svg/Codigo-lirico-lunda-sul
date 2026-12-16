@@ -12,7 +12,7 @@ const ACCEPT_BY_KIND: Partial<Record<PostKind, string>> = {
   foto: "image/*",
   panfleto: "image/*,application/pdf",
   video: "video/*",
-  musica: "audio/*",
+  musica: "audio/mpeg,.mp3",
 };
 
 type Props = { userId: string; defaultKind?: PostKind; displayName: string; avatarUrl: string | null };
@@ -80,10 +80,11 @@ export function Composer({ userId, defaultKind = "publicacao", displayName, avat
           <MediaPicker
             key={`cover-${pickerKey}`}
             userId={userId}
-            accept="image/*"
-            label="Capa da música (opcional)"
+            accept="image/jpeg,image/png"
+            label="Capa da música (JPG ou PNG)"
             urlName="coverUrl"
             onlyKind="imagem"
+            required
           />
         )}
 

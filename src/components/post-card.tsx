@@ -64,6 +64,7 @@ export function PostCard({ post, me, detail = false }: Props) {
             title={post.title ?? undefined}
             coverUrl={post.coverUrl}
             artistName={author.displayName}
+            postId={post.id}
           />
         </div>
       )}

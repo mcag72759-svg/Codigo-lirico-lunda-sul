@@ -12,6 +12,7 @@ type Props = {
   urlName: string;
   kindName?: string;
   onlyKind?: MediaKind;
+  required?: boolean;
   defaultUrl?: string | null;
   defaultKind?: string;
 };
@@ -19,7 +20,7 @@ type Props = {
 const LARGE_FILE = 20 * 1024 * 1024;
 
 // Escolhe um ficheiro, envia-o diretamente para o Blob e guarda o URL num campo escondido.
-export function MediaPicker({ userId, accept, label, urlName, kindName, onlyKind, defaultUrl, defaultKind }: Props) {
+export function MediaPicker({ userId, accept, label, urlName, kindName, onlyKind, required = false, defaultUrl, defaultKind }: Props) {
   const [url, setUrl] = useState<string>(defaultUrl ?? "");
   const [kind, setKind] = useState<string>(defaultKind ?? (defaultUrl ? "imagem" : ""));
   const [busy, setBusy] = useState(false);
@@ -77,7 +78,7 @@ export function MediaPicker({ userId, accept, label, urlName, kindName, onlyKind
     <div className="stack">
       <label className="field">
         <span>{label}</span>
-        <input ref={inputRef} type="file" accept={accept} disabled={busy} onChange={(event) => handleFile(event.currentTarget.files?.[0])} />
+        <input ref={inputRef} type="file" accept={accept} required={required && !url} disabled={busy} onChange={(event) => handleFile(event.currentTarget.files?.[0])} />
       </label>
       {busy && <p className="hint">A enviar {name}…</p>}
       {error && <p className="notice error" role="alert">{error}</p>}

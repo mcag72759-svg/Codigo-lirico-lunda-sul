@@ -6,12 +6,14 @@ export function MediaView({
   title,
   coverUrl,
   artistName,
+  postId,
 }: {
   url: string;
   kind: string;
   title?: string;
   coverUrl?: string | null;
   artistName?: string;
+  postId?: string;
 }) {
   if (kind === "imagem") {
     return <img className="media media-img" src={url} alt={title ?? "Imagem da publicação"} loading="lazy" />;
@@ -20,7 +22,7 @@ export function MediaView({
     return <video className="media media-video" src={url} controls playsInline preload="metadata" />;
   }
   if (kind === "audio") {
-    const downloadUrl = url + (url.includes("?") ? "&" : "?") + "download=1";
+    const downloadUrl = postId ? `/api/music/${postId}/download` : undefined;
     return (
       <section className="audio-player" aria-label="Leitor de música">
         <div className="audio-player-head">
@@ -32,10 +34,12 @@ export function MediaView({
           <div className="audio-player-copy">
             <strong>{title || "Faixa de áudio"}</strong>
             {artistName && <span>{artistName}</span>}
-            <a className="audio-download" href={downloadUrl}>
-              <span aria-hidden="true">↓</span>
-              Descarregar
-            </a>
+            {downloadUrl && coverUrl && (
+              <a className="audio-download" href={downloadUrl} download>
+                <span aria-hidden="true">↓</span>
+                Descarregar MP3 com capa
+              </a>
+            )}
           </div>
         </div>
         <audio className="media-audio" src={url} controls preload="none">

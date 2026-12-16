@@ -87,6 +87,9 @@ export const postSchema = z.object({
 }).refine((value) => !value.coverUrl || value.mediaKind === "audio", {
   message: "A capa só pode ser associada a uma publicação de áudio.",
   path: ["coverUrl"],
+}).refine((value) => value.kind !== "musica" || Boolean(value.coverUrl), {
+  message: "Anexa uma capa à música para permitir a descarga com imagem no leitor.",
+  path: ["coverUrl"],
 });
 
 export const commentSchema = z.object({

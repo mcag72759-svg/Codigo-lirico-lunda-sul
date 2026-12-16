@@ -34,6 +34,9 @@ export async function createPostAction(_prev: ActionState, formData: FormData): 
   if (requiredMedia && !data.mediaUrl) {
     return { error: `Esta publicação precisa de um ficheiro de ${requiredMedia}.` };
   }
+  if (data.kind === "musica" && !data.coverUrl) {
+    return { error: "Anexa a capa da música para que a descarga a inclua no leitor do telemóvel." };
+  }
   if (data.kind === "link" && !data.linkUrl) return { error: "Indique o link." };
   if (!data.body && !data.mediaUrl && !data.linkUrl) {
     return { error: "Escreva alguma coisa ou junte um ficheiro." };
