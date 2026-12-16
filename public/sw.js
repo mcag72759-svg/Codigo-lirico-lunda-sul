@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "clls-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v6";
-const PRECACHE_URLS = ["/offline", "/icon.svg"];
+const CACHE_NAME = CACHE_PREFIX + "v7";
+const PRECACHE_URLS = ["/offline", "/icon.svg", "/icon-maskable.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -67,7 +67,7 @@ self.addEventListener("fetch", (event) => {
   const cacheable =
     url.pathname.startsWith("/_next/static/") ||
     request.destination === "font" ||
-    url.pathname === "/icon.svg";
+    url.pathname === "/icon.svg" ||\n    url.pathname === "/icon-maskable.svg";
 
   if (!cacheable) return;
 
