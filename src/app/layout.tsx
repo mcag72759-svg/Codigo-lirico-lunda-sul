@@ -5,11 +5,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Código Lírico Lunda Sul", template: "%s · Código Lírico" },
-  applicationName: "Código Lírico",
+  applicationName: "CL",
   description: "Rede social para artistas da Lunda Sul e de Angola: publique, conecte-se e negocie.",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.svg", apple: "/icon.svg" },
-  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Código Lírico" },
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "CL" },
 };
 
 export const viewport: Viewport = {
