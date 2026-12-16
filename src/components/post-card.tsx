@@ -54,7 +54,18 @@ export function PostCard({ post, me, detail = false }: Props) {
       </header>
 
       {post.title && <h2 className="post-title">{post.title}</h2>}
-      {post.body && <p className="post-body">{post.body}</p>}
+      {post.body && (post.body.length > 260 && !detail ? (
+        <details className="post-body-toggle">
+          <summary>
+            <span className="post-body-preview">{post.body}</span>
+            <span className="post-body-more">Ver mais</span>
+            <span className="post-body-less">Ver menos</span>
+          </summary>
+          <p className="post-body-full">{post.body}</p>
+        </details>
+      ) : (
+        <p className="post-body">{post.body}</p>
+      ))}
 
       {post.mediaUrl && post.mediaKind && (
         <div className="post-media">
