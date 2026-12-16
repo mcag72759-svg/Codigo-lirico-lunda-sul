@@ -1,6 +1,6 @@
 # Memória técnica de continuidade — Código Lírico Lunda Sul
 
-**Actualizada em:** 14 de Dezembro de 2026.  
+**Actualizada em:** 16 de Dezembro de 2026.
 **Objectivo:** preservar estado verificado, decisões de produto, limites e plano técnico.  
 **Segurança:** sem palavras-passe, tokens, connection strings, caminhos privados ou dados pessoais.
 
@@ -118,14 +118,11 @@ Limites oficiais consultados:
 
 ### Estado da base na consulta
 
-- 2 utilizadores;
-- 0 publicações;
-- 0 follows;
-- 0 reacções;
-- 0 comentários;
-- catálogo `social_algorithm_catalog`: 30 algoritmos activos em quatro categorias;
-- histórico Drizzle: oito registos, `0000` a `0007`;
-- tabelas de histórias, reposts e feedback existem; `0007_social_experience` já está registada.
+- Consulta read-only da branch de produção em 16-12-2026: 2 utilizadores, 1 publicação, 0 follows, 1 reacção e 1 comentário.
+- Catálogo `social_algorithm_catalog`: 130 algoritmos activos e 130 entradas; função `social_feed_rank(jsonb)` presente.
+- Histórico Drizzle: nove registos, `0000` a `0008`; a migração `0008_algoritmos_ia_100` está aplicada na produção.
+- Tabelas de histórias, reposts e feedback existem; `0007_social_experience` já está registada.
+- O motor está ligado, mas a amostra de produção é demasiado pequena (uma publicação e nenhum follow) para produzir recomendações visivelmente personalizadas. Mais nomes de algoritmos não substituem candidatos, sinais de utilização, métricas e testes de ranking.
 
 Este volume não comprova capacidade para um milhão de utilizadores.
 

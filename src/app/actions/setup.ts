@@ -16,7 +16,8 @@ import { firstIssue, registerSchema } from "@/lib/validation";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 
-const setupSchema = registerSchema.omit({ accountType: true }).extend({
+// A conta do proprietário é interna e não escolhe um @ público no formulário privado.
+const setupSchema = registerSchema.omit({ username: true, accountType: true }).extend({
   privateGate: z.string().length(64, "A sessão privada de configuração é inválida."),
 });
 

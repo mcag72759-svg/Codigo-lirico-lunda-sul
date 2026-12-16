@@ -39,7 +39,7 @@ export function Composer({ userId, defaultKind = "publicacao", displayName, avat
     <details id="publicar" className="card composer composer-collapsible">
       <summary className="composer-launch" aria-label="Abrir criação de publicação">
         <Avatar src={avatarUrl} name={displayName} size={42} />
-        <span className="composer-launch-placeholder">No que estás a pensar, {displayName.split(" ")[0]}?</span>
+        <span className="composer-launch-placeholder">Criar publicação</span>
         <span className="composer-launch-action">Publicar</span>
       </summary>
       <form ref={formRef} action={formAction} className="stack">
@@ -71,10 +71,21 @@ export function Composer({ userId, defaultKind = "publicacao", displayName, avat
           key={pickerKey}
           userId={userId}
           accept={ACCEPT_BY_KIND[kind] ?? DEFAULT_ACCEPT}
-          label="Anexar ficheiro (imagem, vídeo, áudio ou PDF)"
+          label={kind === "musica" ? "Ficheiro de áudio" : "Anexar ficheiro (imagem, vídeo ou PDF)"}
           urlName="mediaUrl"
           kindName="mediaKind"
         />
+
+        {kind === "musica" && (
+          <MediaPicker
+            key={`cover-${pickerKey}`}
+            userId={userId}
+            accept="image/*"
+            label="Capa da música (opcional)"
+            urlName="coverUrl"
+            onlyKind="imagem"
+          />
+        )}
 
         <input name="linkUrl" type="url" placeholder="Ligação (opcional) https://…" aria-label="Ligação" />
 

@@ -27,6 +27,9 @@ export async function createPostAction(_prev: ActionState, formData: FormData): 
   if (data.mediaUrl && !isStoredMediaUrl(data.mediaUrl)) {
     return { error: "Ficheiro inválido. Carregue-o de novo." };
   }
+  if (data.coverUrl && !isStoredMediaUrl(data.coverUrl)) {
+    return { error: "Capa inválida. Carregue-a de novo." };
+  }
   const requiredMedia = REQUIRED_MEDIA_BY_KIND[data.kind];
   if (requiredMedia && !data.mediaUrl) {
     return { error: `Esta publicação precisa de um ficheiro de ${requiredMedia}.` };
@@ -46,6 +49,7 @@ export async function createPostAction(_prev: ActionState, formData: FormData): 
     body: data.body,
     mediaUrl: data.mediaUrl ?? null,
     mediaKind: data.mediaKind ?? requiredMedia ?? null,
+    coverUrl: data.coverUrl ?? null,
     linkUrl: data.linkUrl ?? null,
     eventAt,
     location: data.location ?? null,

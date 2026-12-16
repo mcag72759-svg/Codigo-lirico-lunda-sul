@@ -149,6 +149,7 @@ export const posts = pgTable(
     body: text("body").notNull().default(""),
     mediaUrl: text("media_url"),
     mediaKind: text("media_kind"),
+    coverUrl: text("cover_url"),
     linkUrl: text("link_url"),
     eventAt: timestamp("event_at", { withTimezone: true }),
     location: text("location"),
@@ -162,6 +163,7 @@ export const posts = pgTable(
     check("posts_kind_values", oneOf("kind", POST_KINDS)),
     check("posts_status_values", oneOf("status", POST_STATUSES)),
     check("posts_media_kind_values", oneOf("media_kind", MEDIA_KINDS)),
+    check("posts_cover_audio_only", sql`${t.coverUrl} is null or (${t.mediaKind} is not null and ${t.mediaKind} = 'audio')`),
     check("posts_title_length", sql`${t.title} is null or char_length(${t.title}) <= 140`),
     check("posts_body_length", sql`char_length(${t.body}) <= 5000`),
     check(

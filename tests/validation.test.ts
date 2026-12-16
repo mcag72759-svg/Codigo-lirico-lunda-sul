@@ -27,6 +27,22 @@ describe("palavra-passe nova", () => {
   });
 });
 describe("publicações e denúncias", () => {
+  it("aceita capa opcional apenas em publicações de áudio", () => {
+    const audio = postSchema.safeParse({
+      kind: "musica",
+      body: "Single de teste",
+      mediaUrl: "https://example.test/faixa.mp3",
+      mediaKind: "audio",
+      coverUrl: "https://example.test/capa.webp",
+    });
+    expect(audio.success).toBe(true);
+    const textWithCover = postSchema.safeParse({
+      kind: "publicacao",
+      body: "Texto normal",
+      coverUrl: "https://example.test/capa.webp",
+    });
+    expect(textWithCover.success).toBe(false);
+  });
   it("aceita uma publicação de texto vazia de título", () => {
     const parsed = postSchema.safeParse({ kind: "poesia", body: "Verso curto", mediaUrl: "", linkUrl: "" });
     expect(parsed.success).toBe(true);

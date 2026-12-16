@@ -25,9 +25,9 @@ O painel administrativo é separado da experiência pública e usa um único end
 
 ## Algoritmos
 
-O motor TypeScript contém **130 algoritmos: 30 de base + 100 adicionais**, com pontuações determinísticas e explicáveis para actualidade, relações, formatos, afinidade musical, descoberta, diversidade, oportunidades e qualidade. A personalização usa géneros e localização escolhidos no perfil e formatos inferidos de publicações guardadas pela própria pessoa. A preferência “Não me interessa” é persistida por utilizador e publicação; bloqueios mútuos excluem conteúdo das listas sociais.
+O motor TypeScript contém **130 algoritmos determinísticos: 30 de base + 100 adicionais**, com pontuações explicáveis para actualidade, relações, formatos, afinidade musical, descoberta, diversidade, oportunidades e qualidade. A personalização usa géneros e localização escolhidos no perfil e formatos inferidos de publicações guardadas pela própria pessoa. A preferência “Não me interessa” é persistida por utilizador e publicação; bloqueios mútuos excluem conteúdo das listas sociais.
 
-A CI verifica os 130 algoritmos e exige pontuações numéricas. A migração SQL `0008_algoritmos_ia_100.sql` foi ensaiada na branch de validação: 130 entradas activas e 130 pontuações numéricas. **A branch de produção ainda mantém 30 entradas SQL**; enquanto não houver recuperação comprovada, o feed usa o motor TypeScript de reserva com os 130 algoritmos. Estes módulos são inteligência algorítmica determinística, não modelos de aprendizagem automática treinados nem IA generativa.
+A CI verifica os 130 algoritmos e exige pontuações numéricas. A migração SQL `0008_algoritmos_ia_100.sql` está aplicada na branch de produção: consulta read-only em 16-12-2026 confirmou 130 entradas activas, 130 no total e as funções de ranking presentes. Estes módulos são inteligência algorítmica determinística, não modelos de aprendizagem automática treinados nem IA generativa. O catálogo está operacional, mas com apenas uma publicação e zero follows na produção, a recomendação não dispõe de dados suficientes para mostrar grande diferença.
 
 ## PWA e dispositivos móveis
 

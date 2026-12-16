@@ -66,9 +66,11 @@ As preferências de género e o estado de seguir/guardar são usados apenas quan
 
 ## Estado da implementação na base de dados
 
-Na base de dados de referência, os 30 algoritmos de base estavam registados e activos. Nesta branch, os 100 módulos adicionais já estão no motor TypeScript e a migração `drizzle/0008_algoritmos_ia_100.sql` cria as entradas 31–130 e as respectivas funções SQL. A produção só deve ser considerada 130/130 depois de a migração 0008 ser aplicada e a consulta de verificação confirmar as 130 entradas. A migração não foi aplicada directamente à produção nesta tarefa.
+Consulta read-only à branch Neon de produção em 16-12-2026 confirmou **130/130 algoritmos activos** no catálogo SQL, com as funções `social_feed_rank(jsonb)` e `social_ai_100_score(text,jsonb)` disponíveis. A migração `0008_algoritmos_ia_100.sql` está registada na produção. O motor TypeScript mantém-se como fallback.
 
-As seis funções adicionais preservam a mesma finalidade das respectivas funções TypeScript. Farol respeita bloqueios nos dois sentidos; Pulso pondera as seis reacções permitidas; Afinidade usa apenas géneros declarados; Descoberta reduz a pontuação de publicações já vistas; Vitrine considera sete campos públicos de perfil e o estado de verificação; Radar exige pelo menos duas publicações públicas com a mesma hashtag. As funções são cobertas por teste PostgreSQL de integração.
+O catálogo tem 130 módulos determinísticos e explicáveis; não são 130 modelos treinados nem IA generativa. A execução do ranking está ligada ao Início, mas a qualidade visível depende do volume de conteúdo e de sinais de utilização. Na consulta de 16-12-2026 havia apenas uma publicação e zero follows na produção. Com esse inventário, não existe diversidade suficiente para recomendações significativas.
+
+Próxima evolução: instrumentar impressões, reproduções iniciadas/concluídas, tempo de escuta, skips, guardados, partilhas e feedback; separar retrieval, ranking inicial, reranking/diversidade e paginação; medir cobertura, diversidade de autores, actualidade, taxa de reprodução/escuta e latência antes de alterar pesos. Aumentar a contagem de algoritmos sem novos sinais apenas acrescenta complexidade, não inteligência.
 
 
 ## Catálogo SQL configurável (migração 0005)

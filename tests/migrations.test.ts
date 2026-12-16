@@ -21,6 +21,14 @@ describe("migrações numa base vazia", () => {
       for (const name of ["stories_expiry_window", "stories_audience_values", "post_reposts_comment_length", "feed_feedback_kind_values"]) {
         expect(constraintNames).toContain(name);
       }
+      const coverColumn = await client.query<{ column_name: string }>(
+        "select column_name from information_schema.columns where table_schema = 'public' and table_name = 'posts' and column_name = 'cover_url'",
+      );
+      expect(coverColumn.rows).toHaveLength(1);
+      const coverConstraint = await client.query<{ conname: string }>(
+        "select conname from pg_constraint where conname = 'posts_cover_audio_only'",
+      );
+      expect(coverConstraint.rows).toHaveLength(1);
       const algorithmCount = await client.query<{ total: number; enabled: number }>(
         "select count(*)::int as total, count(*) filter (where enabled)::int as enabled from social_algorithm_catalog",
       );

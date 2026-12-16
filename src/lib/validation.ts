@@ -80,9 +80,13 @@ export const postSchema = z.object({
   body: z.string().trim().max(LIMITS.bodyMax, "Máximo de 5000 caracteres."),
   mediaUrl: optionalUrl,
   mediaKind: z.preprocess(blankToUndefined, z.enum(MEDIA_KINDS).optional()),
+  coverUrl: optionalUrl,
   linkUrl: optionalUrl,
   eventAt: z.preprocess(blankToUndefined, z.string().optional()),
   location: optionalText(120),
+}).refine((value) => !value.coverUrl || value.mediaKind === "audio", {
+  message: "A capa só pode ser associada a uma publicação de áudio.",
+  path: ["coverUrl"],
 });
 
 export const commentSchema = z.object({

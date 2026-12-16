@@ -1,6 +1,18 @@
 /* eslint-disable @next/next/no-img-element */
-// Mostra o ficheiro de uma publicação conforme o tipo (imagem, vídeo, áudio ou PDF).
-export function MediaView({ url, kind, title }: { url: string; kind: string; title?: string }) {
+// Renderiza o anexo no formato correcto. O áudio usa capa e download directo do Blob.
+export function MediaView({
+  url,
+  kind,
+  title,
+  coverUrl,
+  artistName,
+}: {
+  url: string;
+  kind: string;
+  title?: string;
+  coverUrl?: string | null;
+  artistName?: string;
+}) {
   if (kind === "imagem") {
     return <img className="media media-img" src={url} alt={title ?? "Imagem da publicação"} loading="lazy" />;
   }
@@ -8,7 +20,29 @@ export function MediaView({ url, kind, title }: { url: string; kind: string; tit
     return <video className="media media-video" src={url} controls playsInline preload="metadata" />;
   }
   if (kind === "audio") {
-    return <audio className="media-audio" src={url} controls preload="none" />;
+    const downloadUrl = url + (url.includes("?") ? "&" : "?") + "download=1";
+    return (
+      <section className="audio-player" aria-label="Leitor de música">
+        <div className="audio-player-head">
+          {coverUrl ? (
+            <img className="audio-player-cover" src={coverUrl} alt={title ? `Capa de ${title}` : "Capa da música"} loading="lazy" />
+          ) : (
+            <div className="audio-player-cover audio-player-cover-empty" aria-hidden="true">♫</div>
+          )}
+          <div className="audio-player-copy">
+            <strong>{title || "Faixa de áudio"}</strong>
+            {artistName && <span>{artistName}</span>}
+            <a className="audio-download" href={downloadUrl}>
+              <span aria-hidden="true">↓</span>
+              Descarregar
+            </a>
+          </div>
+        </div>
+        <audio className="media-audio" src={url} controls preload="none">
+          O teu navegador não suporta reprodução de áudio.
+        </audio>
+      </section>
+    );
   }
   return (
     <a className="media-doc" href={url} target="_blank" rel="noopener noreferrer">

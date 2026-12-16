@@ -139,6 +139,39 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--silver); ou
 .media-img { width: 100%; height: auto; max-height: 560px; object-fit: contain; }
 .media-video { width: 100%; max-height: 560px; }
 .media-audio { width: 100%; }
+.home-feed { display: grid; gap: 12px; min-width: 0; }
+.home-feed-heading { padding: 2px 0 0; }
+.home-feed-heading h1 { margin: 0; font-size: 1.5rem; letter-spacing: -.02em; }
+.audio-player {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: linear-gradient(145deg, #202020, #131313);
+}
+.audio-player-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.audio-player-cover {
+  width: 76px; height: 76px; flex: 0 0 76px;
+  border-radius: 9px; object-fit: cover;
+  background: linear-gradient(145deg, #444, #171717);
+}
+.audio-player-cover-empty {
+  display: grid; place-items: center; color: var(--silver);
+  font-size: 2rem; border: 1px solid var(--border);
+}
+.audio-player-copy { display: grid; gap: 5px; min-width: 0; }
+.audio-player-copy strong, .audio-player-copy > span {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.audio-player-copy > span { color: var(--muted); font-size: .83rem; }
+.audio-download {
+  display: inline-flex; align-items: center; gap: 6px;
+  width: fit-content; padding: 5px 10px; border-radius: 8px;
+  background: var(--card-2); border: 1px solid var(--border);
+  color: var(--silver); font-size: .8rem; font-weight: 650;
+}
+.audio-player .media-audio { display: block; min-height: 42px; }
 .media-doc { display: inline-block; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; }
 
 /* Publicações */

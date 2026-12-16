@@ -26,22 +26,6 @@ export default async function CriarContaPage() {
           <input name="displayName" autoComplete="name" required maxLength={80} />
         </label>
         <label className="field">
-          <span>Nome de utilizador</span>
-          <input
-            name="username"
-            autoComplete="username"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            required
-            minLength={3}
-            maxLength={31}
-            pattern="@?[A-Za-z0-9_]{3,30}"
-            placeholder="mcageigi"
-          />
-          <small className="hint">Escolhe um identificador curto e profissional. Exemplo: @mcageigi. Sem espaços nem acentos.</small>
-        </label>
-        <label className="field">
           <span>Telemóvel ou e-mail</span>
           <input name="contact" autoComplete="email" required maxLength={120} />
         </label>

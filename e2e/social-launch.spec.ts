@@ -68,8 +68,19 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByRole("link", { name: "Para ti", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "A seguir", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Recentes", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "A tua história" })).toBeVisible();
+  await expect(page.locator(".home-left-rail, .home-right-rail, .home-stories-section")).toHaveCount(0);
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await expect(page.getByRole("link", { name: "Histórias", exact: true })).toBeVisible();
+  await page.locator('.drawer-head button[aria-label="Fechar menu"]').click();
   await expect(page.locator(".bottom-nav a")).toHaveCount(5);
+
+  // A criação musical apresenta o campo de capa, sem o mostrar noutras publicações.
+  await page.locator("details#publicar > summary").click();
+  await page.locator('input[name="kind"][value="musica"]').check();
+  await expect(page.getByLabel("Capa da música (opcional)")).toBeVisible();
+  await page.locator('input[name="kind"][value="publicacao"]').check();
+  await expect(page.getByLabel("Capa da música (opcional)")).toHaveCount(0);
+  await page.locator("details#publicar > summary").click();
   await page.goto("/perfil");
   await expect(page).toHaveURL(/\/perfil\/[a-z0-9_]{3,30}$/);
   const registeredArtistUsername = new URL(page.url()).pathname.split("/").filter(Boolean).pop() ?? "";
