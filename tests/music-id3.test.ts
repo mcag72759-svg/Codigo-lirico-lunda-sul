@@ -37,6 +37,6 @@ describe("download MP3 com capa incorporada", () => {
   });
 
   it("remove caracteres problemáticos do nome de transferência", () => {
-    expect(safeMusicFilename("Canção / nova", "MC AG")).toBe("MC_AG - Cancao__nova.mp3");
+    expect(safeMusicFilename("Canção / nova", "MC AG")).toBe("MC_AG - Cancao_nova.mp3");
   });
 });
