@@ -947,3 +947,155 @@ details.card summary { cursor: pointer; font-weight: 600; }
   .composer-launch-action { font-size: .76rem; }
   .inbox-heading h1 { font-size: 1.45rem; }
 }
+
+
+/* Correcção de largura: o conteúdo não pode alargar o viewport em telemóveis. */
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+body {
+  overflow-x: clip;
+}
+
+.app-header,
+.app-header-inner,
+.container,
+.page,
+.home-feed,
+.home-feed > *,
+.home-stories-section,
+.feed-stream,
+.feed-stream > *,
+.post,
+.composer,
+.composer > form,
+.composer .stack,
+.post-media,
+.audio-player {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app-header-inner,
+.container,
+.page {
+  width: 100%;
+}
+
+.feed-tabs,
+.composer-collapsible .chips {
+  min-width: 0;
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.feed-tab {
+  flex: 1 1 0;
+  min-width: max-content;
+}
+
+.post-head,
+.post-body,
+.post-title,
+.summary,
+.post-actions,
+.composer summary,
+.composer form > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.post-body,
+.link-card,
+.event-line {
+  overflow-wrap: anywhere;
+}
+
+.post-kind-badge {
+  max-width: 82px;
+}
+
+.composer-collapsible {
+  padding: 9px 10px;
+}
+
+.composer-collapsible[open] > summary {
+  margin-bottom: 8px;
+}
+
+.composer-collapsible > form {
+  gap: 9px;
+}
+
+.composer-collapsible textarea {
+  min-height: 76px;
+  padding: 9px 11px;
+}
+
+.composer-collapsible input[type="file"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px;
+  font-size: .82rem;
+}
+
+.composer-collapsible input[type="file"]::file-selector-button {
+  max-width: 100%;
+  margin-right: 6px;
+  padding: 6px 9px;
+  font: inherit;
+}
+
+.composer-collapsible .btn.block,
+.composer-collapsible button[type="submit"] {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 420px) {
+  .container {
+    padding-inline: 10px;
+  }
+
+  .page {
+    padding-top: 12px;
+    padding-bottom: 88px;
+  }
+
+  .card {
+    border-radius: 12px;
+  }
+
+  .post-head {
+    padding-inline: 10px;
+  }
+
+  .post-title,
+  .post-body {
+    padding-inline: 10px;
+  }
+
+  .post-media {
+    padding-inline: 10px;
+  }
+
+  .post-actions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .action {
+    gap: 3px;
+    font-size: .7rem;
+  }
+
+  .composer-launch-placeholder {
+    padding: 8px 10px;
+  }
+}
