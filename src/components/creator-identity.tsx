@@ -42,8 +42,6 @@ export function CreatorIdentity({
           {verified && <span className="verified" title="Conta verificada" aria-label="Verificada">✔</span>}
         </strong>
         <small>
-          <span className="creator-meta-handle">@{username}</span>
-          <span aria-hidden="true">·</span>
           <span className="creator-meta-type" title={accountTypeLabel}>{accountTypeLabel}</span>
           {dateLabel && (
             <>
