@@ -67,6 +67,14 @@ export function StoriesViewer({ stories, currentUserId, currentUserName, current
   return (
     <>
       <section className="stories-rail" aria-label="Histórias da comunidade">
+        <Link href="/historias" className="story-person story-create" aria-label="Criar história">
+          <span className="story-ring story-ring-create">
+            <Avatar src={currentUserAvatar} name={currentUserName} size={58} />
+            <span className="story-plus" aria-hidden="true">+</span>
+          </span>
+          <span>Criar história</span>
+        </Link>
+
         {ownGroup ? (
           <button
             type="button"
@@ -79,15 +87,7 @@ export function StoriesViewer({ stories, currentUserId, currentUserName, current
             </span>
             <span>A tua história</span>
           </button>
-        ) : (
-          <Link href="/historias" className="story-person story-create">
-            <span className="story-ring story-ring-create">
-              <Avatar src={currentUserAvatar} name={currentUserName} size={58} />
-              <span className="story-plus" aria-hidden="true">+</span>
-            </span>
-            <span>A tua história</span>
-          </Link>
-        )}
+        ) : null}
 
         {groups.map((item, index) => {
           if (item.author.id === currentUserId) return null;

@@ -39,7 +39,7 @@ export function Composer({ userId, defaultKind = "publicacao", displayName, avat
     <details id="publicar" className="card composer composer-collapsible">
       <summary className="composer-launch" aria-label="Abrir criação de publicação">
         <Avatar src={avatarUrl} name={displayName} size={42} />
-        <span className="composer-launch-placeholder">Criar publicação</span>
+        <span className="composer-launch-placeholder">O que estás a pensar?</span>
         <span className="composer-launch-action">Publicar</span>
       </summary>
       <form ref={formRef} action={formAction} className="stack">

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { logoutAction } from "@/app/actions/auth";
 import { Avatar } from "@/components/avatar";
@@ -62,15 +62,17 @@ const GROUPS = [
   },
 ];
 
-function isActivePath(pathname: string, href: string): boolean {
+function isActivePath(pathname: string, search: string, href: string): boolean {
+  if (href === "/") return pathname === "/" && (!search || search === "para-ti");
+  if (href.startsWith("/?vista=")) return pathname === "/" && search === href.split("=")[1];
   if (href.includes("?") || href.includes("#")) return false;
-  if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(href + "/");
 }
 
 export function DrawerMenu({ displayName, username, avatarUrl, unreadNotifications }: Props) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -166,7 +168,7 @@ export function DrawerMenu({ displayName, username, avatarUrl, unreadNotificatio
                 <nav className="drawer-nav" aria-label={group.label}>
                   <ul className="drawer-list">
                     {group.links.map((link) => {
-                      const active = isActivePath(pathname, link.href);
+                      const active = isActivePath(pathname, searchParams.get("vista") ?? "", link.href);
                       return (
                         <li key={link.href}>
                           <Link

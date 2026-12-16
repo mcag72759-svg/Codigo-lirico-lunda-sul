@@ -670,6 +670,15 @@ details.card summary { cursor: pointer; font-weight: 600; }
 
 /* Histórias: círculo de estado e visualizador com acesso de seguidores. */
 .story-composer { display: grid; gap: 12px; margin-bottom: 18px; }
+.home-stories-section {
+  min-width: 0;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border);
+}
+.home-stories-section .stories-rail {
+  padding-top: 4px;
+  padding-bottom: 8px;
+}
 .stories-rail { display: flex; align-items: flex-start; gap: 14px; overflow-x: auto; padding: 6px 2px 14px; scrollbar-width: thin; }
 .story-person { display: grid; justify-items: center; gap: 5px; flex: 0 0 76px; color: var(--text); background: transparent; border: 0; font: inherit; font-size: .72rem; text-align: center; cursor: pointer; }
 .story-person > span:last-child { max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

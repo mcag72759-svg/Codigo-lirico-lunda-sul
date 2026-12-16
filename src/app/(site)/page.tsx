@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Composer } from "@/components/composer";
 import { PostCard } from "@/components/post-card";
+import { StoriesViewer } from "@/components/stories-viewer";
+import { getStoriesForViewer, type StoryItem } from "@/lib/queries/stories";
 import { getFeed, getFollowingFeed, getRecentFeed, getTrendingPosts } from "@/lib/queries/posts";
 import { getViewer } from "@/lib/viewer";
 
@@ -29,9 +31,12 @@ export default async function HomePage({
     ? params.vista
     : "para-ti";
 
-  const items = view === "seguindo" ? await getFollowingFeed(user.id, page)
-    : view === "recentes" ? await getRecentFeed(user.id, page)
-    : await getFeed(user.id, page);
+  const [items, stories] = await Promise.all([
+    view === "seguindo" ? getFollowingFeed(user.id, page)
+      : view === "recentes" ? getRecentFeed(user.id, page)
+      : getFeed(user.id, page),
+    getStoriesForViewer(user.id).catch(() => [] as StoryItem[]),
+  ]);
 
   const me = { id: user.id, canModerate };
 
@@ -53,6 +58,15 @@ export default async function HomePage({
           </Link>
         ))}
       </nav>
+
+      <section className="home-stories-section" aria-label="Histórias">
+        <StoriesViewer
+          stories={stories}
+          currentUserId={user.id}
+          currentUserName={user.displayName}
+          currentUserAvatar={user.avatarUrl}
+        />
+      </section>
 
       <Composer
         userId={user.id}
