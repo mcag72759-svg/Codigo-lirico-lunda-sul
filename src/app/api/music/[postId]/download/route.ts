@@ -23,7 +23,8 @@ export async function GET(_request: Request, context: RouteContext): Promise<Res
       title: posts.title,
       mediaUrl: posts.mediaUrl,
       mediaKind: posts.mediaKind,
-      coverUrl: posts.coverUrl,
+      // Prefere a arte da faixa; usa a imagem pública do artista como fallback.
+      coverUrl: sql<string | null>`coalesce(nullif(btrim(${posts.coverUrl}), ''), nullif(btrim(${users.avatarUrl}), ''))`,
       artistName: sql<string>`coalesce(nullif(btrim(${users.artisticName}), ''), ${users.displayName})`,
     })
     .from(posts)

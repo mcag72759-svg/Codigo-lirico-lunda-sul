@@ -19,8 +19,10 @@ import { GET } from "@/app/api/music/[postId]/download/route";
 const postId = "123e4567-e89b-12d3-a456-426614174000";
 const audioUrl = "https://clls-test.public.blob.vercel-storage.com/faixa.mp3";
 const coverUrl = "https://clls-test.public.blob.vercel-storage.com/capa.jpg";
+const artistAvatarUrl = "https://clls-test.public.blob.vercel-storage.com/avatar.png";
 const audio = Buffer.from("MPEG-FRAME-DATA-TEST");
 const cover = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+const artistAvatar = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 function tagBody(file: Buffer): Buffer {
   expect(file.toString("ascii", 0, 3)).toBe("ID3");
@@ -53,6 +55,9 @@ describe("rota de descarga musical", () => {
       if (url === coverUrl) {
         return new Response(cover, { headers: { "content-type": "image/jpeg" } });
       }
+      if (url === artistAvatarUrl) {
+        return new Response(artistAvatar, { headers: { "content-type": "image/png" } });
+      }
       return new Response(null, { status: 404 });
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -83,9 +88,32 @@ describe("rota de descarga musical", () => {
     expect(output.subarray(output.length - audio.length).equals(audio)).toBe(true);
   });
 
-  it("não oferece um ficheiro sem capa como se fosse um MP3 completo", async () => {
+  it("usa a imagem pública do artista como capa quando a faixa não tem arte própria", async () => {
+    // A consulta devolve COALESCE(cover_url, avatar_url) como coverUrl.
     dbMocks.limit.mockResolvedValueOnce([{
-      title: "Sem capa",
+      title: "Ainda olhas pra trás",
+      mediaUrl: audioUrl,
+      mediaKind: "audio",
+      coverUrl: artistAvatarUrl,
+      artistName: "MC AG EIGI",
+    }]);
+
+    const response = await GET(
+      new Request("https://codigo-lirico.test/api/music/" + postId + "/download"),
+      { params: Promise.resolve({ postId }) },
+    );
+
+    expect(response.status).toBe(200);
+    const output = Buffer.from(await response.arrayBuffer());
+    const metadata = tagBody(output);
+    expect(metadata.toString("ascii")).toContain("APIC");
+    expect(metadata.toString("ascii")).toContain("image/png");
+    expect(metadata.includes(artistAvatar)).toBe(true);
+  });
+
+  it("recusa a descarga apenas quando não há capa nem imagem pública do artista", async () => {
+    dbMocks.limit.mockResolvedValueOnce([{
+      title: "Sem arte e sem avatar",
       mediaUrl: audioUrl,
       mediaKind: "audio",
       coverUrl: null,
