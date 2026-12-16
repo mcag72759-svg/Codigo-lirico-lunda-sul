@@ -92,3 +92,10 @@ A pipeline de publicação deve passar todos os controlos antes da integração 
 ## Descarga de música com capa incorporada
 
 As publicações musicais usam ficheiros MP3 e capas JPG/PNG. A descarga prepara um MP3 com etiquetas ID3v2.3: título, nome artístico, álbum e imagem frontal (APIC). A capa fica dentro do próprio ficheiro, para aparecer nos leitores de música do telemóvel mesmo sem ligação à plataforma. O original guardado no Blob não é alterado; a preparação é feita apenas no pedido de descarga.
+
+
+## Navegação e arquitectura do Início
+
+O Início é uma coluna central de publicações, com as vistas **Para ti**, **A seguir** e **Recentes**, mais o compositor de publicações. Não recebe painéis promocionais, sugestões de perfis ou navegação lateral repetida. No telemóvel, a navegação fixa mantém cinco destinos principais: Início, Reels, Artistas, Mensagens e Perfil. As restantes secções ficam agrupadas no menu lateral: publicação, descoberta, actividade, ferramentas do criador, pesquisa e preferências. O menu indica a página activa e suporta teclado, Escape e gestão do foco.
+
+A arquitectura segue os padrões de navegação adaptativa de 3–5 destinos principais e drawer para destinos secundários, com listas semânticas e regiões correctamente identificadas: [Android — padrões de navegação](https://developer.android.com/design/ui/mobile/guides/layout-and-content/layout-and-nav-patterns), [W3C — estrutura de menus](https://www.w3.org/WAI/tutorials/menus/structure/) e [W3C — estrutura de páginas](https://www.w3.org/WAI/tutorials/page-structure/).

@@ -70,8 +70,18 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByRole("link", { name: "Recentes", exact: true })).toBeVisible();
   await expect(page.locator(".home-left-rail, .home-right-rail, .home-stories-section")).toHaveCount(0);
   await page.getByRole("button", { name: "Abrir menu" }).click();
+  await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Início e publicações" }).getByRole("link", { name: "Criar publicação" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Histórias", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Pesquisar", exact: true })).toBeVisible();
+  await expect(page.locator(".drawer-link.active")).toContainText("Para ti");
+  await expect(page.locator('.drawer-head button[aria-label="Fechar menu"]')).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Abrir menu" })).toBeFocused();
+  await page.getByRole("button", { name: "Abrir menu" }).click();
   await page.locator('.drawer-head button[aria-label="Fechar menu"]').click();
+  await expect(page.getByRole("button", { name: "Abrir menu" })).toBeFocused();
   await expect(page.locator(".bottom-nav a")).toHaveCount(5);
 
   // A criação musical apresenta o campo de capa, sem o mostrar noutras publicações.
