@@ -18,7 +18,7 @@
     "typecheck:e2e": "tsc --noEmit -p tsconfig.e2e.json"
   },
   "dependencies": {
-    "@vercel/blob": "2.4.0",
+    "@vercel/blob": "2.9.0",
     "drizzle-orm": "^0.45.4",
     "next": "^16.4.6",
     "postgres": "^3.4.7",
