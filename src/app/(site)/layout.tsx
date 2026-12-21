@@ -43,11 +43,9 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         </Suspense>
       }
       footer={
-        user ? (
-          <Suspense fallback={<BottomNav unreadMessages={0} profileHref={"/perfil/" + user.username} />}>
-            <FooterWithMessages userId={user.id} username={user.username} />
-          </Suspense>
-        ) : null
+        <Suspense fallback={<BottomNav profileHref={user ? "/perfil/" + user.username : "/entrar"} />}>
+          <FooterNavigation user={user} />
+        </Suspense>
       }
     >
       {user && (
@@ -65,9 +63,10 @@ async function HeaderWithNotifications({ user }: { user: Awaited<ReturnType<type
   return <AppHeader user={user} unreadNotifications={unreadNotifications} />;
 }
 
-async function FooterWithMessages({ userId, username }: { userId: string; username: string }) {
-  const unreadMessages = await getUnreadMessageCount(userId);
-  return <BottomNav unreadMessages={unreadMessages} profileHref={"/perfil/" + username} />;
+async function FooterNavigation({ user }: { user: Awaited<ReturnType<typeof getViewer>>["user"] }) {
+  const unreadMessages = user ? await getUnreadMessageCount(user.id) : 0;
+  void unreadMessages;
+  return <BottomNav profileHref={user ? "/perfil/" + user.username : "/entrar"} />;
 }
 
 async function NotificationSoundWithPreferences({ userId }: { userId: string }) {
