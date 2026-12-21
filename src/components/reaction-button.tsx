@@ -145,10 +145,6 @@ export function ReactionButton({ postId, viewerReaction }: Props) {
     if (event.pointerType === "mouse") setOpen(true);
   }
 
-  function handlePointerLeave(event: ReactPointerEvent<HTMLDivElement>) {
-    if (event.pointerType === "mouse") setOpen(false);
-  }
-
   function handleKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
@@ -162,10 +158,9 @@ export function ReactionButton({ postId, viewerReaction }: Props) {
 
   return (
     <div
-      className="reaction-wrap"
+      className={"reaction-wrap" + (open ? " reaction-open" : "")}
       ref={rootRef}
       onPointerEnter={handlePointerEnter}
-      onPointerLeave={handlePointerLeave}
     >
       {open && (
         <div className="reaction-picker" id={menuId} role="menu" aria-label="Escolher reação">

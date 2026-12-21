@@ -242,6 +242,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--silver); ou
 
 /* Selector de reacções: curto toque = gostar; pressão breve = abrir as seis opções. */
 .reaction-wrap { position: relative; min-width: 0; }
+.reaction-wrap.reaction-open { z-index: 140; }
 .reaction-trigger {
   touch-action: pan-y;
   user-select: none;
@@ -249,7 +250,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--silver); ou
   -webkit-touch-callout: none;
 }
 .reaction-picker {
-  position: absolute; bottom: calc(100% + 7px); left: 0; z-index: 40;
+  position: absolute; bottom: calc(100% + 7px); left: 0; z-index: 141; pointer-events: auto;
   display: flex; gap: 3px; padding: 6px; border-radius: 16px;
   background: #252525; border: 1px solid #484848;
   box-shadow: 0 12px 30px rgb(0 0 0 / .52);

@@ -184,6 +184,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
     target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
   });
   await expect(reactionTrigger).toContainText("Gostei");
+  await expect(reactionTrigger).toBeEnabled();
   await expect(page.getByRole("menuitem", { name: "Adoro", exact: true })).toHaveCount(0);
 
   // A brief 280ms hold opens the picker; release must not also toggle the default reaction.
@@ -198,6 +199,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   });
   await expect(page.getByRole("menuitem", { name: "Adoro", exact: true })).toBeVisible();
   await page.getByRole("menuitem", { name: "Adoro", exact: true }).click();
+  await expect(reactionTrigger).toBeEnabled();
   await expect(reactionTrigger).toContainText("Adoro");
 
   // Moving the finger cancels the long press so scrolling never opens the picker accidentally.
