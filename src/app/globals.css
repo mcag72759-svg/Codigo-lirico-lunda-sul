@@ -1182,12 +1182,11 @@ body {
 
 /* Mantém o fim da sessão sempre acessível, mesmo quando o menu tem scroll longo. */
 .drawer-footer {
-  position: sticky;
-  bottom: -12px;
-  z-index: 1;
+  position: static;
   margin: 8px -8px -12px;
   padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
   background: var(--card);
   border-top: 1px solid var(--border);
 }
 .drawer-footer form { margin: 0; }
+.drawer-footer .drawer-link { scroll-margin-block: 76px 28px; }
