@@ -80,7 +80,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
         phone: contact.kind === "phone" ? contact.value : null,
         passwordHash: await hashPassword(parsed.data.password),
         accountType: parsed.data.accountType,
-        location: parsed.data.location ?? [parsed.data.city, parsed.data.province].filter(Boolean).join(", ") || null,
+        location: parsed.data.location ?? ([parsed.data.city, parsed.data.province].filter(Boolean).join(", ") || null),
         genres: parsed.data.genres,
       })
       .returning({ id: users.id });
