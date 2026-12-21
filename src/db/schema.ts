@@ -150,6 +150,7 @@ export const posts = pgTable(
     mediaUrl: text("media_url"),
     mediaKind: text("media_kind"),
     coverUrl: text("cover_url"),
+    posterUrl: text("poster_url"),
     linkUrl: text("link_url"),
     eventAt: timestamp("event_at", { withTimezone: true }),
     location: text("location"),
@@ -170,6 +171,29 @@ export const posts = pgTable(
       "posts_has_content",
       sql`char_length(btrim(${t.body})) > 0 or ${t.mediaUrl} is not null or ${t.linkUrl} is not null`,
     ),
+  ],
+);
+
+export const legacyContentOwners = pgTable(
+  "legacy_content_owners",
+  {
+    sourceAdminId: text("source_admin_id").primaryKey(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    createdAt,
+  },
+);
+
+export const legacyContentImports = pgTable(
+  "legacy_content_imports",
+  {
+    sourceTable: text("source_table").notNull(),
+    sourceId: text("source_id").notNull(),
+    postId: uuid("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+    importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.sourceTable, t.sourceId] }),
+    uniqueIndex("legacy_content_imports_post_idx").on(t.postId),
   ],
 );
 

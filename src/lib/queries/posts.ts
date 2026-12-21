@@ -32,6 +32,7 @@ export type PostItem = {
   mediaUrl: string | null;
   mediaKind: string | null;
   coverUrl: string | null;
+  posterUrl: string | null;
   linkUrl: string | null;
   eventAt: Date | null;
   location: string | null;
@@ -150,6 +151,7 @@ async function selectPosts(options: {
       mediaUrl: posts.mediaUrl,
       mediaKind: posts.mediaKind,
       coverUrl: posts.coverUrl,
+      posterUrl: posts.posterUrl,
       linkUrl: posts.linkUrl,
       eventAt: posts.eventAt,
       location: posts.location,
@@ -192,7 +194,7 @@ async function selectPosts(options: {
     .where(and(
       eq(posts.status, "publicado"),
       eq(users.status, "ativo"),
-      sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
+      sql`not exists (select 1 from staff s where s.user_id = ${users.id} and s.role <> 'proprietario')`,
       notBlockedBy(viewerId),
       options.where,
     ))
@@ -225,6 +227,7 @@ async function selectPosts(options: {
     mediaUrl: row.mediaUrl,
     mediaKind: row.mediaKind,
     coverUrl: row.coverUrl,
+    posterUrl: row.posterUrl,
     linkUrl: row.linkUrl,
     eventAt: row.eventAt,
     location: row.location,
@@ -658,7 +661,7 @@ export async function getComments(postId: string, viewerId: string | null): Prom
     .where(and(
       eq(comments.postId, postId),
       eq(comments.status, "publicado"),
-      sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
+      sql`not exists (select 1 from staff s where s.user_id = ${users.id} and s.role <> 'proprietario')`,
       commentsNotBlockedBy(viewerId),
     ))
     .orderBy(comments.createdAt);

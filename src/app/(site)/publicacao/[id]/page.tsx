@@ -20,7 +20,7 @@ export async function generateMetadata({
 
   const title = post.title?.trim() || `Publicação de ${post.author.displayName}`;
   const description = (post.body?.trim() || `Descobre esta publicação no Código Lírico Lunda Sul.`).slice(0, 180);
-  const image = post.coverUrl || (post.mediaKind === "imagem" ? post.mediaUrl : null) || post.author.avatarUrl || "/opengraph-image";
+  const image = post.coverUrl || post.posterUrl || (post.mediaKind === "imagem" ? post.mediaUrl : null) || post.author.avatarUrl || "/opengraph-image";
 
   return {
     title,
@@ -58,7 +58,7 @@ export default async function PublicacaoPage({ params }: { params: Promise<{ id:
         name: post.title?.trim() || `Música de ${post.author.displayName}`,
         byArtist: { "@type": "Person", name: post.author.displayName },
         datePublished: post.createdAt.toISOString(),
-        image: post.coverUrl || post.author.avatarUrl || undefined,
+        image: post.coverUrl || post.posterUrl || post.author.avatarUrl || undefined,
         url: new URL(`/publicacao/${post.id}`, process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL ? "https://" + process.env.VERCEL_URL : process.env.APP_URL || "https://codigo-lirico-lunda-sul.vercel.app").toString(),
       }
     : null;

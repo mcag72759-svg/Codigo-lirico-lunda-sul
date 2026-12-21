@@ -71,6 +71,13 @@
       "when": 1797381400000,
       "tag": "0009_posts_audio_cover",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797822600000,
+      "tag": "0010_legacy_content_bridge",
+      "breakpoints": true
     }
   ]
 }

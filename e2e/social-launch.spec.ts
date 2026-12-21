@@ -22,6 +22,13 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
 
   // Health checks the actual PostgreSQL connection and the minimum secret configuration,
   // without ever returning any secret value.
+  const socialImage = await request.get("/opengraph-image");
+  expect(socialImage.status()).toBe(200);
+  expect(socialImage.headers()["content-type"]).toContain("image/png");
+  const landingResponse = await request.get("/");
+  expect(landingResponse.status()).toBe(200);
+  expect(await landingResponse.text()).toContain('property="og:image"');
+
   const health = await request.get("/api/health");
   expect(health.status()).toBe(200);
   expect(await health.json()).toMatchObject({ status: "ok", database: "ok", securityConfiguration: "ok" });
@@ -317,7 +324,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   expect(manifest.display).toBe("standalone");
   const workerResponse = await request.get("/sw.js");
   expect(workerResponse.status()).toBe(200);
-  expect(await workerResponse.text()).toContain("const CACHE_NAME = CACHE_PREFIX + \"v6\";");
+  expect(await workerResponse.text()).toContain("const CACHE_NAME = CACHE_PREFIX + \"v7\";");
 
   // Mini-admin accounts have their own credentials and only the permissions assigned by the owner.
   const miniEmail = "mini-admin-" + stamp + "@example.test";

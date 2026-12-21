@@ -5,6 +5,7 @@ export function MediaView({
   kind,
   title,
   coverUrl,
+  posterUrl,
   artistName,
   postId,
 }: {
@@ -12,6 +13,7 @@ export function MediaView({
   kind: string;
   title?: string;
   coverUrl?: string | null;
+  posterUrl?: string | null;
   artistName?: string;
   postId?: string;
 }) {
@@ -19,7 +21,7 @@ export function MediaView({
     return <img className="media media-img" src={url} alt={title ?? "Imagem da publicação"} loading="lazy" />;
   }
   if (kind === "video") {
-    return <video className="media media-video" src={url} controls playsInline preload="metadata" />;
+    return <video className="media media-video" src={url} poster={posterUrl ?? undefined} controls playsInline preload="metadata" />;
   }
   if (kind === "audio") {
     const downloadUrl = postId ? `/api/music/${postId}/download` : undefined;

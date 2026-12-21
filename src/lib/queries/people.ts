@@ -73,7 +73,7 @@ async function loadPeople(options: {
     .where(
       and(
         eq(users.status, "ativo"),
-        sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
+        sql`not exists (select 1 from staff s where s.user_id = ${users.id} and s.role <> 'proprietario')`,
         options.viewerId ? ne(users.id, options.viewerId) : undefined,
         notBlockedUser(options.viewerId),
         options.where,
@@ -185,9 +185,9 @@ export async function getProfile(username: string, viewerId: string | null) {
       viewerId
         ? or(
             eq(users.id, viewerId),
-            sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
+            sql`not exists (select 1 from staff s where s.user_id = ${users.id} and s.role <> 'proprietario')`,
           )
-        : sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
+        : sql`not exists (select 1 from staff s where s.user_id = ${users.id} and s.role <> 'proprietario')`,
     ))
     .limit(1);
 

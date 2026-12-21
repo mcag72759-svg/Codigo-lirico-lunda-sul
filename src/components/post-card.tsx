@@ -153,6 +153,7 @@ export function PostCard({ post, me, detail = false }: Props) {
             kind={post.mediaKind}
             title={post.title ?? undefined}
             coverUrl={post.coverUrl ?? author.avatarUrl}
+            posterUrl={post.posterUrl}
             artistName={author.displayName}
             postId={post.id}
           />
