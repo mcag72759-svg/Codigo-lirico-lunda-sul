@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/icons";
 
-type Props = { unreadMessages: number; profileHref: string };
+type Props = { profileHref: string };
 
 const ITEMS = [
   { href: "/", label: "Início", icon: "home" as const, match: "/" },
