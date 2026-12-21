@@ -21,6 +21,11 @@ import { getBlockedUsers, getSessionsFor } from "@/lib/queries/account";
 import { getNotificationPreferences } from "@/lib/queries/inbox";
 import { getProfile } from "@/lib/queries/people";
 
+export const metadata = {
+  title: "Definições da conta",
+  robots: { index: false, follow: false },
+};
+
 export default async function DefinicoesPage() {
   const user = await requireUser();
   const [profile, sessions, blocked, account, preferences] = await Promise.all([
