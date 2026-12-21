@@ -9,6 +9,11 @@ import { getConversationForMember, getMessages } from "@/lib/queries/inbox";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export const metadata = {
+  title: "Conversa privada",
+  robots: { index: false, follow: false },
+};
+
 export default async function ConversaPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser();
   const { id } = await params;
