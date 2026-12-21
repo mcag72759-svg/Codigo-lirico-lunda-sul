@@ -9,6 +9,11 @@ import { getNavigationCounts } from "@/lib/queries/navigation";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "Histórias",
+  description: "Descobre histórias e momentos partilhados pela comunidade criativa.",
+};
+
 export default async function StoriesPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/entrar");
