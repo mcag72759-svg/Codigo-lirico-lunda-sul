@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS legacy_content_owners (
 CREATE TABLE IF NOT EXISTS legacy_content_imports (
   source_table text NOT NULL,
   source_id text NOT NULL,
-  post_id uuid NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  post_id uuid NOT NULL,
   imported_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (source_table, source_id),
   UNIQUE (post_id)

@@ -188,7 +188,7 @@ export const legacyContentImports = pgTable(
   {
     sourceTable: text("source_table").notNull(),
     sourceId: text("source_id").notNull(),
-    postId: uuid("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+    postId: uuid("post_id").notNull(),
     importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
