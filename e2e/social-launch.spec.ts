@@ -119,6 +119,12 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page).toHaveURL(/\/perfil\/[a-z0-9_]{3,30}$/);
   const registeredArtistUsername = new URL(page.url()).pathname.split("/").filter(Boolean).pop() ?? "";
   expect(registeredArtistUsername).toBe(artistUsername);
+  await page.goto(`/perfil/${artistUsername}?tab=musicas`);
+  await expect(page.getByRole("navigation", { name: "Separadores do perfil" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Músicas", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Sobre", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Sobre", exact: true })).toBeVisible();
+  await page.goto("/");
 
   // Social experiences must load for a freely registered account.
   await page.goto("/reels");
@@ -294,6 +300,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
 
   await page.goto(detailPath.value);
   await page.getByRole("button", { name: "Mais opções" }).click();
+  await expect(page.getByRole("menuitem", { name: "Editar", exact: true })).toHaveCount(0);
   await page.getByRole("menuitem", { name: "Denunciar" }).click();
   await page.getByLabel("Motivo").selectOption("spam");
   await page.getByLabel("Detalhes (opcional)").fill("Denúncia de teste automatizado " + stamp);
@@ -324,6 +331,14 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   // The single-owner setup route is closed after the first owner was created.
   await page.goto(adminPath + "/setup");
   await expect(page.getByRole("heading", { name: "Administrador já configurado" })).toBeVisible();
+
+  // Device-local data saver survives reload and does not send any extra network request.
+  await page.goto("/definicoes");
+  await page.getByRole("button", { name: "Ativar poupança de dados" }).click();
+  await expect(page.getByRole("button", { name: "Desativar poupança de dados" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Desativar poupança de dados" })).toBeVisible();
+  await page.getByRole("button", { name: "Desativar poupança de dados" }).click();
 
   // Preferences persist in PostgreSQL; no external SMS or paid service is called for an unknown number.
   await page.goto("/definicoes");

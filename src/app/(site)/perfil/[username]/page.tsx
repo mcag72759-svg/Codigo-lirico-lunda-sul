@@ -25,7 +25,9 @@ export async function generateMetadata({
 
   const publicName = profile.artisticName?.trim() || profile.displayName;
   const title = `${publicName} (@${profile.username})`;
-  const description = (profile.bio?.trim() || `${publicName} no Código Lírico Lunda Sul.`).slice(0, 160);
+  const bio = profile.bio?.trim();
+  const usefulBio = bio && bio.toLocaleLowerCase("pt-AO") !== publicName.toLocaleLowerCase("pt-AO") ? bio : null;
+  const description = (usefulBio || `${publicName} no Código Lírico Lunda Sul.`).slice(0, 160);
   const image = profile.coverUrl || profile.avatarUrl || "/opengraph-image";
 
   return {
@@ -98,6 +100,9 @@ export default async function PerfilPublicoPage({
     permanentRedirect(`/perfil/${encodeURIComponent(profile.username)}`);
   }
 
+  const profileBio = profile.bio?.trim() ?? "";
+  const showBio = Boolean(profileBio) && ![profile.displayName, profile.artisticName ?? ""]
+    .some((name) => name.trim().toLocaleLowerCase("pt-AO") === profileBio.toLocaleLowerCase("pt-AO"));
   const me = user ? { id: user.id, canModerate } : null;
   const posts = selected === "sobre"
     ? []
@@ -124,7 +129,7 @@ export default async function PerfilPublicoPage({
             {profile.location ? ` · ${formatArtistLocation(profile.location)}` : ""}
           </p>
           {profile.artisticName && profile.artisticName.trim().toLocaleLowerCase("pt-AO") !== profile.displayName.trim().toLocaleLowerCase("pt-AO") && <p style={{ margin: "6px 0 0" }}>{profile.artisticName}</p>}
-          {profile.bio && <p style={{ margin: "6px 0 0" }}>{profile.bio}</p>}
+          {showBio && <p style={{ margin: "6px 0 0" }}>{profileBio}</p>}
         </div>
 
         {profile.genres.length > 0 && (
@@ -196,7 +201,7 @@ export default async function PerfilPublicoPage({
       {selected === "sobre" ? (
         <section className="card stack" aria-label="Sobre o artista">
           <h2>Sobre</h2>
-          {profile.bio && profile.bio.trim() !== profile.displayName && <p>{profile.bio}</p>}
+          {showBio && <p>{profileBio}</p>}
           <dl className="profile-about-list">
             <div><dt>Nome artístico</dt><dd>{profile.artisticName || profile.displayName}</dd></div>
             <div><dt>Localidade</dt><dd>{formatArtistLocation(profile.location) || "Não indicada"}</dd></div>

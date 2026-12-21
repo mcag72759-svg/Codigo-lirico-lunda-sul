@@ -11,6 +11,7 @@ import { MediaPicker } from "@/components/media-picker";
 import { SubmitButton } from "@/components/submit-button";
 import { NotificationSoundUnlock } from "@/components/notification-sound-unlock";
 import { BrowserNotificationPermission } from "@/components/browser-notification-permission";
+import { DataSaverToggle } from "@/components/data-saver-toggle";
 import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
 import { requireUser } from "@/lib/auth/guards";
@@ -34,6 +35,7 @@ export default async function DefinicoesPage() {
   return (
     <>
       <h1>Definições</h1>
+      <DataSaverToggle />
 
       <section className="card stack">
         <h2>Perfil</h2>

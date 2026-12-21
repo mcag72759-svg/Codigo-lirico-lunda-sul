@@ -12,7 +12,7 @@ export function generateUsername(displayName: string): string {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "_")
       .replace(/^_+|_+$/g, "")
-      .slice(0, 13) || "membro";
+      .slice(0, 12) || "membro";
 
-  return `${base}_${randomBytes(8).toString("hex")}`;
+  return `${base}_${randomBytes(5).toString("hex")}`;
 }
