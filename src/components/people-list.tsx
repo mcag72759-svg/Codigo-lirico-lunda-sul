@@ -6,7 +6,7 @@ import { ACCOUNT_TYPE_LABELS, type AccountType } from "@/lib/constants";
 import { formatCount } from "@/lib/format";
 import type { PersonItem } from "@/lib/queries/people";
 
-export function PeopleList({ items }: { items: PersonItem[] }) {
+export function PeopleList({ items, canFollow = true }: { items: PersonItem[]; canFollow?: boolean }) {
   return (
     <ul className="list">
       {items.map((person) => (
@@ -26,11 +26,15 @@ export function PeopleList({ items }: { items: PersonItem[] }) {
             </div>
             {person.openToWork && <span className="kind-badge">Disponível para trabalhos</span>}
           </div>
-          <form action={toggleFollowAction.bind(null, person.id)}>
-            <SubmitButton className={`btn small${person.viewerFollows ? "" : " primary"}`}>
-              {person.viewerFollows ? "A seguir" : "Seguir"}
-            </SubmitButton>
-          </form>
+          {canFollow ? (
+            <form action={toggleFollowAction.bind(null, person.id)}>
+              <SubmitButton className={`btn small${person.viewerFollows ? "" : " primary"}`}>
+                {person.viewerFollows ? "A seguir" : "Seguir"}
+              </SubmitButton>
+            </form>
+          ) : (
+            <Link href="/entrar" className="btn small">Seguir</Link>
+          )}
         </li>
       ))}
     </ul>
