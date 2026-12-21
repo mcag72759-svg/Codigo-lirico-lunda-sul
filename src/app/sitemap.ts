@@ -11,7 +11,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     : process.env.APP_URL || "https://codigo-lirico-lunda-sul.vercel.app").replace(/\/+$/, "");
   const [profiles, publications] = await Promise.all([
     getDb()
-      .select({ username: users.username, updatedAt: users.updatedAt })
+      .select({
+        username: sql<string>`case
+          when lower(${users.username}) = 'mc_ag_eigi_e6921e9131124625' then 'mcageigi'
+          else ${users.username}
+        end`,
+        updatedAt: users.updatedAt,
+      })
       .from(users)
       .where(and(
         eq(users.status, "ativo"),
