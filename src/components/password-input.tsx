@@ -28,6 +28,7 @@ export function PasswordInput({
           id={id}
           name={name}
           type={visible ? "text" : "password"}
+          aria-label={label}
           autoComplete={autoComplete}
           minLength={minLength}
           maxLength={maxLength}
