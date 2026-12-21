@@ -1,10 +1,44 @@
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { CommentsThread } from "@/components/comments-thread";
 import { PostCard } from "@/components/post-card";
 import { getComments, getPostById } from "@/lib/queries/posts";
 import { getViewer } from "@/lib/viewer";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  if (!UUID.test(id)) return { title: "Publicação não encontrada" };
+
+  const post = await getPostById(id, null);
+  if (!post) return { title: "Publicação não encontrada" };
+
+  const title = post.title?.trim() || `Publicação de ${post.author.displayName}`;
+  const description = (post.body?.trim() || `Descobre esta publicação no Código Lírico Lunda Sul.`).slice(0, 180);
+  const image = post.coverUrl || (post.mediaKind === "imagem" ? post.mediaUrl : null) || post.author.avatarUrl || undefined;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      type: "article",
+      title,
+      description,
+      images: image ? [{ url: image }] : [],
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title,
+      description,
+      images: image ? [image] : [],
+    },
+  };
+}
 
 export default async function PublicacaoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
