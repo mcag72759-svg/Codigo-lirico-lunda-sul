@@ -13,9 +13,9 @@ BEGIN
     location, verified, created_at, updated_at
   )
   SELECT
-    'codigo-lirico',
+    'codigolirico',
     'Código Lírico',
-    'codigo-lirico@system.invalid',
+    'codigolirico@system.invalid',
     'system-disabled$no-login',
     'criador_digital',
     'ativo',
@@ -23,13 +23,13 @@ BEGIN
     true,
     now(),
     now()
-  WHERE NOT EXISTS (SELECT 1 FROM users WHERE lower(username) = 'codigo-lirico')
-    AND NOT EXISTS (SELECT 1 FROM users WHERE lower(email) = 'codigo-lirico@system.invalid')
+  WHERE NOT EXISTS (SELECT 1 FROM users WHERE lower(username) = 'codigolirico')
+    AND NOT EXISTS (SELECT 1 FROM users WHERE lower(email) = 'codigolirico@system.invalid')
   ON CONFLICT DO NOTHING;
 
   SELECT id INTO v_system
   FROM users
-  WHERE lower(username) = 'codigo-lirico'
+  WHERE lower(username) = 'codigolirico'
   LIMIT 1;
 
   IF v_system IS NULL THEN
