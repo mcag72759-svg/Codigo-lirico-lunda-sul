@@ -3,6 +3,11 @@ import { requireUser } from "@/lib/auth/guards";
 import { getSavedPosts } from "@/lib/queries/posts";
 import { getViewer } from "@/lib/viewer";
 
+export const metadata = {
+  title: "Publicações guardadas",
+  robots: { index: false, follow: false },
+};
+
 export default async function GuardadosPage() {
   const user = await requireUser();
   const { canModerate } = await getViewer();
