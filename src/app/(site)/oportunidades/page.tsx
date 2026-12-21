@@ -5,6 +5,11 @@ import { POST_KIND_LABELS, type PostKind } from "@/lib/constants";
 import { getOpportunities, OPPORTUNITY_KINDS } from "@/lib/queries/posts";
 import { getViewer } from "@/lib/viewer";
 
+export const metadata = {
+  title: "Oportunidades",
+  description: "Descobre oportunidades, eventos e parcerias para artistas e criadores.",
+};
+
 export default async function OportunidadesPage({ searchParams }: { searchParams: Promise<{ tipo?: string }> }) {
   const { user, canModerate } = await getViewer();
   const { tipo = "" } = await searchParams;
