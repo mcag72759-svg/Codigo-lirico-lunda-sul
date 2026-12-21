@@ -5,6 +5,11 @@ import { getPeople } from "@/lib/queries/people";
 import { getTrendingHashtags, searchPosts } from "@/lib/queries/posts";
 import { getViewer } from "@/lib/viewer";
 
+export const metadata = {
+  title: "Pesquisar",
+  description: "Pesquisa artistas, criadores, publicações e hashtags no Código Lírico Lunda Sul.",
+};
+
 export default async function PesquisaPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { user, canModerate } = await getViewer();
   const { q = "" } = await searchParams;
