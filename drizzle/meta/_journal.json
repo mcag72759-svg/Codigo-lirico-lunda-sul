@@ -71,6 +71,27 @@
       "when": 1797381400000,
       "tag": "0009_posts_audio_cover",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797822600000,
+      "tag": "0010_legacy_content_bridge",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797825000000,
+      "tag": "0011_legacy_content_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797825600000,
+      "tag": "0012_username_aliases",
+      "breakpoints": true
     }
   ]
 }

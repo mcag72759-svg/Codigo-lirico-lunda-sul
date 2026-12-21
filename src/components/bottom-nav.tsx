@@ -4,37 +4,43 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/icons";
 
-type Props = { unreadMessages: number; profileHref: string };
+type Props = { profileHref: string; unreadMessages?: number };
 
 const ITEMS = [
   { href: "/", label: "Início", icon: "home" as const, match: "/" },
-  { href: "/reels", label: "Reels", icon: "play" as const, match: "/reels" },
-  { href: "/pessoas", label: "Artistas", icon: "users" as const, match: "/pessoas" },
-  { href: "/mensagens", label: "Mensagens", icon: "message" as const, match: "/mensagens" },
+  { href: "/pesquisa", label: "Pesquisar", icon: "search" as const, match: "/pesquisa" },
+  { href: "/#publicar", label: "Publicar", icon: "plus" as const, match: "/#publicar" },
+  { href: "/oportunidades", label: "Oportunidades", icon: "calendar" as const, match: "/oportunidades" },
   { href: "/perfil", label: "Perfil", icon: "user" as const, match: "/perfil" },
 ];
 
-export function BottomNav({ unreadMessages, profileHref }: Props) {
+export function BottomNav({ profileHref }: Props) {
+  const canPublish = profileHref !== "/entrar";
   const pathname = usePathname();
 
   return (
     <nav className="bottom-nav" aria-label="Navegação principal">
       {ITEMS.map((item) => {
-        const href = item.href === "/perfil" ? profileHref : item.href;
-        const active = item.match === "/" ? pathname === "/" : pathname.startsWith(item.match);
+        const href = item.href === "/perfil"
+          ? profileHref
+          : item.href === "/#publicar" && !canPublish
+            ? "/entrar"
+            : item.href;
+        const active = item.match === "/"
+          ? pathname === "/"
+          : item.match === "/#publicar"
+            ? false
+            : pathname === item.match || pathname.startsWith(item.match + "/");
         return (
           <Link
             key={item.label}
             href={href}
             className={active ? "active" : ""}
             aria-current={active ? "page" : undefined}
-            aria-label={item.label}
+            aria-label={item.label === "Pesquisar" ? "Pesquisar na navegação inferior" : item.label}
           >
             <span className="nav-icon">
               <Icon name={item.icon} size={22} />
-              {item.label === "Mensagens" && unreadMessages > 0 && (
-                <span className="badge">{unreadMessages > 99 ? "99+" : unreadMessages}</span>
-              )}
             </span>
             <span className="nav-label">{item.label}</span>
           </Link>

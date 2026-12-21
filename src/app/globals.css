@@ -216,7 +216,12 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--silver); ou
 .post-media { padding: 10px 14px 0; }
 .post-media .media { width: 100%; }
 .event-line { padding: 8px 14px 0; margin: 0; color: var(--silver); font-size: 0.92rem; }
-.link-card { display: block; margin: 10px 14px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; word-break: break-all; }
+.link-card { display: flex; align-items: center; gap: 12px; min-width: 0; margin: 10px 14px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; text-decoration: none; }
+.link-card-thumbnail { flex: 0 0 120px; width: 120px; height: 68px; object-fit: cover; border-radius: 6px; }
+.link-card-copy { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
+.link-card-copy strong { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-size: .92rem; }
+.link-card-copy small { color: var(--muted); font-size: .78rem; }
+@media (max-width: 380px) { .link-card-thumbnail { flex-basis: 96px; width: 96px; height: 54px; } }
 .summary { display: flex; justify-content: space-between; gap: 8px; padding: 10px 14px; color: var(--muted); font-size: 0.9rem; border-bottom: 1px solid var(--border); }
 .post-actions {
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -237,6 +242,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--silver); ou
 
 /* Selector de reacções: curto toque = gostar; pressão breve = abrir as seis opções. */
 .reaction-wrap { position: relative; min-width: 0; }
+.reaction-wrap.reaction-open { z-index: 140; }
 .reaction-trigger {
   touch-action: pan-y;
   user-select: none;
@@ -244,7 +250,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--silver); ou
   -webkit-touch-callout: none;
 }
 .reaction-picker {
-  position: absolute; bottom: calc(100% + 7px); left: 0; z-index: 40;
+  position: absolute; bottom: calc(100% + 7px); left: 0; z-index: 141; pointer-events: auto;
   display: flex; gap: 3px; padding: 6px; border-radius: 16px;
   background: #252525; border: 1px solid #484848;
   box-shadow: 0 12px 30px rgb(0 0 0 / .52);
@@ -280,10 +286,10 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--silver); ou
 .dropdown .danger { color: var(--danger); }
 .dropdown-form { padding: 8px; display: flex; flex-direction: column; gap: 8px; }
 
-.drawer-root { position: fixed; inset: 0; z-index: 60; }
-.drawer-scrim { position: absolute; inset: 0; background: rgb(0 0 0 / 0.6); border: 0; cursor: pointer; }
+.drawer-root { position: fixed; inset: 0; z-index: 200; isolation: isolate; pointer-events: auto; }
+.drawer-scrim { position: absolute; inset: 0; z-index: 0; background: rgb(0 0 0 / 0.6); border: 0; cursor: pointer; }
 .drawer {
-  position: absolute; top: 0; right: 0; bottom: 0; width: min(86vw, 360px);
+  position: absolute; top: 0; right: 0; bottom: 0; z-index: 1; width: min(86vw, 360px);
   background: var(--card); border-left: 1px solid var(--border);
   overflow-y: auto; overscroll-behavior: contain;
   scroll-padding-block: 76px 28px;
@@ -1156,4 +1162,152 @@ body {
   .post-body-toggle {
     padding-inline: 10px;
   }
+}
+
+
+/* Links públicos: navegação de topo apenas em ecrãs largos; no telemóvel usa-se a barra inferior. */
+.guest-nav { display: none; align-items: center; gap: 1rem; }
+.guest-nav a { color: var(--muted, #a0a0a0); font-size: .875rem; text-decoration: none; }
+.guest-nav a:hover { color: var(--text, #f0f0f0); }
+@media (min-width: 768px) { .guest-nav { display: flex; } }
+
+
+@media (max-width: 380px) {
+  .app-header-inner { padding: 8px 10px; gap: 6px; }
+  .brand { gap: 6px; flex: 0 0 auto; }
+  .brand-name { font-size: .88rem; white-space: nowrap; }
+  .header-actions { gap: 4px; min-width: 0; }
+  .header-actions .btn.small { padding: 4px 8px; font-size: .78rem; white-space: nowrap; }
+}
+
+
+/* Mantém o fim da sessão sempre acessível, mesmo quando o menu tem scroll longo. */
+.drawer-footer {
+  position: static;
+  margin: 8px -8px -12px;
+  padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
+  background: var(--card);
+  border-top: 1px solid var(--border);
+}
+.drawer-footer form { margin: 0; }
+.drawer-footer .drawer-link { scroll-margin-block: 76px 28px; }
+
+/* Perfil público: separadores compactos e scroll horizontal no telemóvel. */
+.profile-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+  margin: 12px 0 18px;
+  padding: 0 2px;
+}
+.profile-tabs::-webkit-scrollbar { display: none; }
+.profile-tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 13px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  text-decoration: none;
+  white-space: nowrap;
+  font-weight: 650;
+  font-size: .9rem;
+}
+.profile-tab.active {
+  color: var(--silver);
+  border-color: var(--silver);
+}
+.profile-about-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.profile-about-list div { display: grid; gap: 3px; }
+.profile-about-list dt { color: var(--muted); font-size: .78rem; }
+.profile-about-list dd { margin: 0; overflow-wrap: anywhere; }
+.password-field-row { display: flex; gap: 8px; align-items: center; }
+.password-field-row input { min-width: 0; flex: 1; }
+.password-field-row button { flex: 0 0 auto; min-height: 42px; }
+.register-consent { display: flex; align-items: flex-start; gap: 9px; font-size: .88rem; color: var(--muted); }
+.register-consent input { margin-top: 3px; }
+.register-honeypot { position: absolute !important; left: -10000px !important; width: 1px !important; height: 1px !important; overflow: hidden !important; }
+
+/* Páginas institucionais e legais. */
+.legal-page { max-width: 820px; margin-inline: auto; }
+.legal-page > p { line-height: 1.65; }
+.legal-section { gap: 5px; padding-top: 12px; border-top: 1px solid var(--border); }
+.legal-section h2 { margin: 0; font-size: 1rem; }
+.legal-section p { margin: 0; color: var(--muted); line-height: 1.7; }
+
+/* Navegação lateral desktop: o mobile continua com a barra inferior de cinco destinos. */
+.desktop-sidebar {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .desktop-sidebar {
+    display: flex;
+    position: fixed;
+    z-index: 10;
+    top: 92px;
+    left: max(24px, calc((100vw - 1220px) / 2));
+    width: 220px;
+    max-height: calc(100dvh - 112px);
+    overflow-y: auto;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 10px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card);
+  }
+  .desktop-sidebar-eyebrow {
+    margin: 8px 10px 2px;
+    color: var(--muted);
+    font-size: .69rem;
+    font-weight: 800;
+    letter-spacing: .1em;
+  }
+  .desktop-sidebar-nav { display: grid; gap: 3px; }
+  .desktop-sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 42px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    color: var(--text);
+    font-size: .9rem;
+    font-weight: 600;
+  }
+  .desktop-sidebar-link:hover {
+    background: var(--card-2);
+    text-decoration: none;
+  }
+  .desktop-sidebar-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .desktop-sidebar-primary:hover { background: var(--accent-hover); }
+  .desktop-sidebar-footnote {
+    margin: auto 10px 2px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: .72rem;
+  }
+  .container.page {
+    width: 680px;
+    max-width: calc(100vw - 330px);
+    margin-left: max(300px, calc((100vw - 1220px) / 2 + 260px));
+    margin-right: auto;
+    padding-bottom: 36px;
+  }
+  .app-header-inner { max-width: 1200px; }
+  .bottom-nav { display: none; }
+  .scroll-chrome.is-hidden .app-header { transform: none; pointer-events: auto; }
 }

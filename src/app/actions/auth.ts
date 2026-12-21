@@ -6,7 +6,7 @@ import { getDb } from "@/db/client";
 import { sessions, staff, users } from "@/db/schema";
 import { requireUser } from "@/lib/auth/guards";
 import { env } from "@/lib/env";
-import { isLoginBlocked, recordLoginAttempt } from "@/lib/auth/rate-limit";
+import { isLoginBlocked, isWriteRateLimited, recordLoginAttempt, recordWriteAttempt } from "@/lib/auth/rate-limit";
 import { clearSessionCookie, clientIp, createSession, getCurrentUser, revokeOtherSessions } from "@/lib/auth/session";
 import { type ActionState, isUniqueViolation } from "@/lib/action-state";
 import { hashPassword, equalizeLoginTiming, hashIdentifier, hashIp, verifyPassword, needsPasswordRehash } from "@/lib/security/crypto";
@@ -32,9 +32,24 @@ async function findUserByContact(contact: Contact) {
 export async function registerAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = registerSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstIssue(parsed) };
+  if (parsed.data.password !== parsed.data.confirmPassword) {
+    return { error: "As palavras-passe não coincidem." };
+  }
+  if (!parsed.data.termsAccepted) {
+    return { error: "Tens de aceitar os Termos e a Política de Privacidade para criar conta." };
+  }
+  // Honeypot discreto: pedidos preenchidos por bots são recusados sem revelar a regra.
+  if (parsed.data.website) return { error: "Não foi possível concluir o registo." };
 
   const contact = parseContact(parsed.data.contact);
   if (!contact) return { error: "Indique um telemóvel angolano de 9 dígitos ou um e-mail válido." };
+
+  const identifierHash = hashIdentifier("registo:" + contact.value);
+  const ipHash = hashIp(await clientIp());
+  if (await isWriteRateLimited(identifierHash, ipHash, 10 * 60 * 1000, 3, 8)) {
+    return { error: "Demasiadas tentativas de registo. Aguarda alguns minutos e tenta novamente." };
+  }
+  await recordWriteAttempt(identifierHash, ipHash);
 
   const db = getDb();
   const [taken] = await db
@@ -65,6 +80,8 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
         phone: contact.kind === "phone" ? contact.value : null,
         passwordHash: await hashPassword(parsed.data.password),
         accountType: parsed.data.accountType,
+        location: parsed.data.location ?? ([parsed.data.city, parsed.data.province].filter(Boolean).join(", ") || null),
+        genres: parsed.data.genres,
       })
       .returning({ id: users.id });
     await createSession(created.id);

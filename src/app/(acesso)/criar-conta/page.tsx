@@ -2,11 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { registerAction } from "@/app/actions/auth";
 import { ActionForm } from "@/components/action-form";
+import { PasswordInput } from "@/components/password-input";
 import { getCurrentUser } from "@/lib/auth/session";
 import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Criar conta | Código Lírico" };
+export const metadata = { title: "Criar conta" };
 
 export default async function CriarContaPage() {
   if (await getCurrentUser()) redirect("/");
@@ -46,11 +47,26 @@ export default async function CriarContaPage() {
           <span>Telemóvel ou e-mail</span>
           <input name="contact" autoComplete="email" required maxLength={120} />
         </label>
+
+        <div className="grid-two">
+          <label className="field">
+            <span>Município / cidade</span>
+            <input name="city" defaultValue="Saurimo" autoComplete="address-level2" maxLength={80} />
+          </label>
+          <label className="field">
+            <span>Província</span>
+            <input name="province" defaultValue="Lunda Sul" autoComplete="address-level1" maxLength={80} />
+          </label>
+        </div>
         <label className="field">
-          <span>Palavra-passe</span>
-          <input name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={200} />
-          <small className="hint">Mínimo de 8 caracteres.</small>
+          <span>Géneros musicais ou áreas criativas</span>
+          <input name="genres" placeholder="Rap, Trap, Drill, Zouk…" maxLength={300} />
+          <small className="hint">Separa por vírgulas. Podes editar esta lista no teu perfil.</small>
         </label>
+
+        <PasswordInput name="password" label="Palavra-passe" />
+        <PasswordInput name="confirmPassword" label="Confirmar palavra-passe" />
+
         <label className="field">
           <span>Tipo de conta</span>
           <select name="accountType" defaultValue="musico" required>
@@ -58,6 +74,19 @@ export default async function CriarContaPage() {
               <option key={type} value={type}>{ACCOUNT_TYPE_LABELS[type]}</option>
             ))}
           </select>
+        </label>
+
+        <div className="register-honeypot" aria-hidden="true">
+          <label htmlFor="website">Deixa este campo vazio</label>
+          <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+        </div>
+
+        <label className="register-consent">
+          <input name="termsAccepted" type="checkbox" required />
+          <span>
+            Li e aceito os <Link href="/termos" target="_blank">Termos de Utilização</Link> e a{" "}
+            <Link href="/privacidade" target="_blank">Política de Privacidade</Link>.
+          </span>
         </label>
       </ActionForm>
       <p className="small muted">

@@ -8,6 +8,7 @@ function requiredEnv(name: string): string {
 
 test("owner setup, registration, login, publishing, six reactions, comments, reports, admin, private route and PWA", async ({ page, request }) => {
   test.setTimeout(240_000);
+  await page.setViewportSize({ width: 360, height: 800 });
   const adminPath = requiredEnv("ADMIN_PRIVATE_PATH");
   const stamp = Date.now().toString();
   const artistUsername = "e2eartista" + stamp.slice(-8);
@@ -22,6 +23,18 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
 
   // Health checks the actual PostgreSQL connection and the minimum secret configuration,
   // without ever returning any secret value.
+  const socialImage = await request.get("/opengraph-image");
+  expect(socialImage.status()).toBe(200);
+  expect(socialImage.headers()["content-type"]).toContain("image/png");
+  const landingResponse = await request.get("/");
+  expect(landingResponse.status()).toBe(200);
+  expect(await landingResponse.text()).toContain('property="og:image"');
+  expect((await request.get("/termos")).status()).toBe(200);
+  expect((await request.get("/privacidade")).status()).toBe(200);
+  expect((await request.get("/artistas")).status()).toBe(200);
+  expect((await request.get("/robots.txt")).status()).toBe(200);
+  expect((await request.get("/sitemap.xml")).status()).toBe(200);
+
   const health = await request.get("/api/health");
   expect(health.status()).toBe(200);
   expect(await health.json()).toMatchObject({ status: "ok", database: "ok", securityConfiguration: "ok" });
@@ -44,7 +57,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByLabel("Token de configuração")).toHaveCount(0);
   await page.getByLabel("Nome", { exact: true }).fill("Owner E2E " + stamp);
   await page.getByLabel("Telemóvel ou e-mail").fill(ownerEmail);
-  await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByLabel("Palavra-passe", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Criar administrador" }).click();
   await expect(page.getByRole("heading", { name: "Administração" })).toBeVisible();
 
@@ -60,7 +73,9 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Nome", { exact: true }).fill("Artista E2E " + stamp);
   await page.getByLabel("Nome de utilizador").fill("@" + artistUsername);
   await page.getByLabel("Telemóvel ou e-mail").fill(artistEmail);
-  await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByLabel("Palavra-passe", { exact: true }).fill(password);
+  await page.getByLabel("Confirmar palavra-passe", { exact: true }).fill(password);
+  await page.locator('input[name="termsAccepted"]').check();
   await page.getByLabel("Tipo de conta").selectOption("musico");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
@@ -87,6 +102,15 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByRole("button", { name: "Abrir menu" })).toBeFocused();
   await expect(page.locator(".bottom-nav a")).toHaveCount(5);
 
+  // Desktop navigation is separate from the mobile bottom bar and never exposes admin.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.getByRole("navigation", { name: "Explorar" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Artistas", exact: true }).last()).toBeVisible();
+  await expect(page.getByText("Área administrativa", { exact: true })).toHaveCount(0);
+  await expect(page.locator(".bottom-nav")).toBeHidden();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(page.locator(".bottom-nav a")).toHaveCount(5);
+
   await page.getByRole("link", { name: "Criar história", exact: true }).click();
   await expect(page).toHaveURL(/\/historias$/);
   await expect(page.getByRole("heading", { name: "Histórias", exact: true })).toBeVisible();
@@ -104,6 +128,12 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page).toHaveURL(/\/perfil\/[a-z0-9_]{3,30}$/);
   const registeredArtistUsername = new URL(page.url()).pathname.split("/").filter(Boolean).pop() ?? "";
   expect(registeredArtistUsername).toBe(artistUsername);
+  await page.goto(`/perfil/${artistUsername}?tab=musicas`);
+  await expect(page.getByRole("navigation", { name: "Separadores do perfil" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Músicas", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Sobre", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Sobre", exact: true })).toBeVisible();
+  await page.goto("/");
 
   // Social experiences must load for a freely registered account.
   await page.goto("/reels");
@@ -135,6 +165,14 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(postCard.locator(".creator-meta-type")).toHaveText("Músico");
   await expect(postCard.locator(".post-kind-badge")).toHaveText("Publicação");
 
+  // O autor pode editar título/texto/link; a alteração é persistida no servidor.
+  await postCard.getByRole("button", { name: "Mais opções" }).click();
+  await page.getByRole("menuitem", { name: "Editar", exact: true }).click();
+  await page.getByLabel("Título da publicação").fill("Título E2E " + stamp);
+  await page.getByRole("button", { name: "Guardar alterações" }).click();
+  await expect(postCard.getByText("Título E2E " + stamp, { exact: true })).toBeVisible();
+  await expect(postCard.locator(".dropdown")).toHaveCount(0);
+
   // Touch interaction: a short tap likes immediately without opening the picker.
   const reactionTrigger = postCard.locator(".reaction-trigger");
   await reactionTrigger.evaluate(async (element) => {
@@ -147,6 +185,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
     target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
   });
   await expect(reactionTrigger).toContainText("Gostei");
+  await expect(reactionTrigger).toBeEnabled();
   await expect(page.getByRole("menuitem", { name: "Adoro", exact: true })).toHaveCount(0);
 
   // A brief 280ms hold opens the picker; release must not also toggle the default reaction.
@@ -161,6 +200,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   });
   await expect(page.getByRole("menuitem", { name: "Adoro", exact: true })).toBeVisible();
   await page.getByRole("menuitem", { name: "Adoro", exact: true }).click();
+  await expect(reactionTrigger).toBeEnabled();
   await expect(reactionTrigger).toContainText("Adoro");
 
   // Moving the finger cancels the long press so scrolling never opens the picker accidentally.
@@ -220,7 +260,9 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Nome", { exact: true }).fill("Visitante E2E " + stamp);
   await page.getByLabel("Nome de utilizador").fill(viewerUsername);
   await page.getByLabel("Telemóvel ou e-mail").fill(viewerEmail);
-  await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByLabel("Palavra-passe", { exact: true }).fill(password);
+  await page.getByLabel("Confirmar palavra-passe", { exact: true }).fill(password);
+  await page.locator('input[name="termsAccepted"]').check();
   await page.getByLabel("Tipo de conta").selectOption("visitante");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
@@ -247,7 +289,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("button", { name: "Terminar sessão" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.getByLabel("Telemóvel ou e-mail").fill(artistEmail);
-  await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByLabel("Palavra-passe", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
   await page.goto("/mensagens");
@@ -264,12 +306,13 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("button", { name: "Terminar sessão" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.getByLabel("Telemóvel ou e-mail").fill(viewerEmail);
-  await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByLabel("Palavra-passe", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
 
   await page.goto(detailPath.value);
   await page.getByRole("button", { name: "Mais opções" }).click();
+  await expect(page.getByRole("menuitem", { name: "Editar", exact: true })).toHaveCount(0);
   await page.getByRole("menuitem", { name: "Denunciar" }).click();
   await page.getByLabel("Motivo").selectOption("spam");
   await page.getByLabel("Detalhes (opcional)").fill("Denúncia de teste automatizado " + stamp);
@@ -281,7 +324,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("button", { name: "Terminar sessão" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.getByLabel("Telemóvel ou e-mail").fill(ownerEmail);
-  await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByLabel("Palavra-passe", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("heading", { name: "Administração", exact: true })).toBeVisible();
   await page.goto(adminPath);
@@ -301,6 +344,14 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.goto(adminPath + "/setup");
   await expect(page.getByRole("heading", { name: "Administrador já configurado" })).toBeVisible();
 
+  // Device-local data saver survives reload and does not send any extra network request.
+  await page.goto("/definicoes");
+  await page.getByRole("button", { name: "Ativar poupança de dados" }).click();
+  await expect(page.getByRole("button", { name: "Desativar poupança de dados" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Desativar poupança de dados" })).toBeVisible();
+  await page.getByRole("button", { name: "Desativar poupança de dados" }).click();
+
   // Preferences persist in PostgreSQL; no external SMS or paid service is called for an unknown number.
   await page.goto("/definicoes");
   await expect(page.getByRole("heading", { name: "Notificações e som" })).toBeVisible();
@@ -317,7 +368,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   expect(manifest.display).toBe("standalone");
   const workerResponse = await request.get("/sw.js");
   expect(workerResponse.status()).toBe(200);
-  expect(await workerResponse.text()).toContain("const CACHE_NAME = CACHE_PREFIX + \"v6\";");
+  expect(await workerResponse.text()).toContain("const CACHE_NAME = CACHE_PREFIX + \"v7\";");
 
   // Mini-admin accounts have their own credentials and only the permissions assigned by the owner.
   const miniEmail = "mini-admin-" + stamp + "@example.test";
@@ -341,7 +392,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("button", { name: "Terminar sessão" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.getByLabel("Telemóvel ou e-mail").fill(miniEmail);
-  await page.getByLabel("Palavra-passe").fill(miniPassword);
+  await page.getByLabel("Palavra-passe", { exact: true }).fill(miniPassword);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
   await page.goto("/mensagens");

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { logoutAction } from "@/app/actions/auth";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icons";
@@ -28,7 +29,7 @@ const GROUPS = [
   {
     label: "Descobrir",
     links: [
-      { href: "/pessoas", label: "Artistas e criadores", icon: "users" as const },
+      { href: "/artistas", label: "Artistas e criadores", icon: "users" as const },
       { href: "/historias", label: "Histórias", icon: "image" as const },
       { href: "/videos", label: "Vídeos", icon: "play" as const },
       { href: "/reels", label: "Reels", icon: "play" as const },
@@ -76,6 +77,7 @@ export function DrawerMenu({ displayName, username, avatarUrl, unreadNotificatio
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
+
 
   useEffect(() => {
     if (!open) return;
@@ -135,7 +137,7 @@ export function DrawerMenu({ displayName, username, avatarUrl, unreadNotificatio
         <Icon name="menu" />
       </button>
 
-      {open && (
+      {open && typeof document !== "undefined" && createPortal(
         <div className="drawer-root" role="presentation">
           <button type="button" className="drawer-scrim" aria-label="Fechar menu" onClick={close} />
           <aside
@@ -195,13 +197,16 @@ export function DrawerMenu({ displayName, username, avatarUrl, unreadNotificatio
               <PwaInstallButton />
             </div>
 
-            <form action={logoutAction}>
-              <button type="submit" className="drawer-link danger">
-                <Icon name="logout" /> Terminar sessão
-              </button>
-            </form>
+            <div className="drawer-footer">
+              <form action={logoutAction}>
+                <button type="submit" className="drawer-link danger">
+                  <Icon name="logout" /> Terminar sessão
+                </button>
+              </form>
+            </div>
           </aside>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

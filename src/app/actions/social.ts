@@ -11,6 +11,9 @@ import { notify } from "@/lib/notify";
 import { isStoredMediaUrl } from "@/lib/media";
 import { isBlockedBetween } from "@/lib/queries/people";
 import { env } from "@/lib/env";
+import { clientIp } from "@/lib/auth/session";
+import { hashIdentifier, hashIp } from "@/lib/security/crypto";
+import { isWriteRateLimited, recordWriteAttempt } from "@/lib/auth/rate-limit";
 import { commentSchema, firstIssue, reportSchema } from "@/lib/validation";
 
 export async function commentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -28,6 +31,12 @@ export async function commentAction(_prev: ActionState, formData: FormData): Pro
   if (!post) return { error: "Esta publicação já não está disponível." };
   if (await isBlockedBetween(user.id, post.authorId)) return { error: "Não pode comentar esta publicação." };
 
+  const identifierHash = hashIdentifier("comentario:" + user.id);
+  const ipHash = hashIp(await clientIp());
+  if (await isWriteRateLimited(identifierHash, ipHash, 60_000, 6, 20)) {
+    return { error: "Estás a comentar demasiado depressa. Aguarda um pouco e tenta novamente." };
+  }
+
   let parentAuthorId: string | null = null;
   if (parentId) {
     const [parent] = await db
@@ -39,6 +48,7 @@ export async function commentAction(_prev: ActionState, formData: FormData): Pro
     parentAuthorId = parent.authorId;
   }
 
+  await recordWriteAttempt(identifierHash, ipHash);
   const [created] = await db
     .insert(comments)
     .values({ postId, authorId: user.id, parentId: parentId ?? null, body })

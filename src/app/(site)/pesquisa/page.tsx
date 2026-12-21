@@ -11,7 +11,7 @@ export default async function PesquisaPage({ searchParams }: { searchParams: Pro
   const term = q.trim().slice(0, 100);
   const me = user ? { id: user.id, canModerate } : null;
 
-  const people = term && user ? await getPeople({ viewerId: user.id, q: term }) : [];
+  const people = term ? await getPeople({ viewerId: user?.id ?? null, q: term }) : [];
   const [posts, hashtags] = await Promise.all([
     term ? searchPosts(term, user?.id ?? null) : Promise.resolve([]),
     term ? Promise.resolve([]) : getTrendingHashtags(12),
@@ -40,7 +40,7 @@ export default async function PesquisaPage({ searchParams }: { searchParams: Pro
       {term && (
         <>
           <h2>Pessoas</h2>
-          {people.length === 0 ? <p className="muted small">Nenhuma pessoa encontrada.</p> : <PeopleList items={people} />}
+          {people.length === 0 ? <p className="muted small">Nenhuma pessoa encontrada.</p> : <PeopleList items={people} canFollow={Boolean(user)} />}
 
           <h2>Publicações</h2>
           {posts.length === 0 && <p className="muted small">Nenhuma publicação encontrada.</p>}

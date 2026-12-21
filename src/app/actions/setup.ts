@@ -3,7 +3,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
-import { staff, users } from "@/db/schema";
+import { legacyContentOwners, staff, users } from "@/db/schema";
 import { writeAudit } from "@/lib/audit";
 import { type ActionState, isUniqueViolation } from "@/lib/action-state";
 import { createSession, clientIp } from "@/lib/auth/session";
@@ -14,10 +14,10 @@ import { generateUsername } from "@/lib/auth/username";
 import { ROLE_DEFAULT_PERMISSIONS } from "@/lib/constants";
 import { firstIssue, registerSchema } from "@/lib/validation";
 import { z } from "zod";
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 // A conta do proprietário é interna e não escolhe um @ público no formulário privado.
-const setupSchema = registerSchema.omit({ username: true, accountType: true }).extend({
+const setupSchema = registerSchema.omit({ username: true, accountType: true, confirmPassword: true, termsAccepted: true, website: true }).extend({
   privateGate: z.string().length(64, "A sessão privada de configuração é inválida."),
 });
 
@@ -58,31 +58,63 @@ export async function createOwnerAction(_prev: ActionState, formData: FormData):
   try {
     const passwordHash = await hashPassword(parsed.data.password);
 
-    // Criar o utilizador e atribuir-lhe a função de proprietário numa só transacção.
-    // Se a atribuição falhar (por exemplo, por concorrência), o utilizador também é revertido.
+    // Reclama a identidade importada do administrador legado, se existir.
+    // O marcador legacy-unclaimed nunca autentica; esta rota privada define um hash scrypt novo.
     ownerId = await db.transaction(async (tx) => {
-      const [owner] = await tx
-        .insert(users)
-        .values({
-          username: generateUsername(parsed.data.displayName),
-          displayName: parsed.data.displayName,
-          email: contact.kind === "email" ? contact.value : null,
-          phone: contact.kind === "phone" ? contact.value : null,
-          passwordHash,
-          accountType: "visitante",
-          verified: true,
-        })
-        .returning({ id: users.id });
+      const contactFilter = contact.kind === "email"
+        ? sql`lower(${users.email}) = ${contact.value}`
+        : eq(users.phone, contact.value);
+      const [legacyUser] = await tx
+        .select({ id: users.id, passwordHash: users.passwordHash })
+        .from(users)
+        .innerJoin(legacyContentOwners, eq(legacyContentOwners.userId, users.id))
+        .where(and(eq(legacyContentOwners.sourceAdminId, "root"), contactFilter))
+        .limit(1);
+
+      let resolvedOwnerId: string;
+      if (legacyUser) {
+        if (!legacyUser.passwordHash.startsWith("legacy-unclaimed$")) {
+          throw new Error("OWNER_SETUP_CONTACT_IN_USE");
+        }
+        await tx.update(users)
+          .set({
+            displayName: parsed.data.displayName,
+            passwordHash,
+            status: "ativo",
+            suspendedUntil: null,
+            verified: true,
+            updatedAt: new Date(),
+          })
+          .where(eq(users.id, legacyUser.id));
+        resolvedOwnerId = legacyUser.id;
+      } else {
+        const [owner] = await tx
+          .insert(users)
+          .values({
+            username: generateUsername(parsed.data.displayName),
+            displayName: parsed.data.displayName,
+            email: contact.kind === "email" ? contact.value : null,
+            phone: contact.kind === "phone" ? contact.value : null,
+            passwordHash,
+            accountType: "visitante",
+            verified: true,
+          })
+          .returning({ id: users.id });
+        resolvedOwnerId = owner.id;
+      }
 
       await tx.insert(staff).values({
-        userId: owner.id,
+        userId: resolvedOwnerId,
         role: "proprietario",
         permissions: [...ROLE_DEFAULT_PERMISSIONS.proprietario],
       });
 
-      return owner.id;
+      return resolvedOwnerId;
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "OWNER_SETUP_CONTACT_IN_USE") {
+      return { error: "Este contacto já pertence a uma conta activa. Use o contacto legado do proprietário para reclamar o perfil." };
+    }
     if (isUniqueViolation(error)) {
       const constraint = typeof error === "object" && error !== null
         ? (error as { constraint?: string }).constraint

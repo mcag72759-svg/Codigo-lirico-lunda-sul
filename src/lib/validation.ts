@@ -43,7 +43,15 @@ export const registerSchema = z.object({
     .max(LIMITS.displayNameMax),
   contact: z.string().trim().min(5, "Indique um telemóvel ou e-mail.").max(120),
   password: passwordField,
+  confirmPassword: z.string().min(1, "Confirme a palavra-passe.").max(LIMITS.passwordMax),
   accountType: z.enum(ACCOUNT_TYPES, { message: "Escolha um tipo de conta." }),
+  city: optionalText(80),
+  province: optionalText(80),
+  location: optionalText(120),
+  genres: z.preprocess(blankToUndefined, z.string().max(300).default(""))
+    .transform((value) => value.split(",").map((genre) => genre.trim()).filter(Boolean).slice(0, LIMITS.genresMax)),
+  termsAccepted: z.preprocess((value) => value === "on" || value === "true" || value === true, z.boolean()),
+  website: optionalText(200),
 });
 
 export const loginSchema = z.object({
@@ -90,6 +98,12 @@ export const postSchema = z.object({
 }).refine((value) => value.kind !== "musica" || Boolean(value.coverUrl), {
   message: "Anexa uma capa à música para permitir a descarga com imagem no leitor.",
   path: ["coverUrl"],
+});
+
+export const postEditSchema = z.object({
+  title: optionalText(LIMITS.titleMax),
+  body: z.string().max(LIMITS.bodyMax, "Máximo de 5000 caracteres."),
+  linkUrl: optionalUrl,
 });
 
 export const commentSchema = z.object({

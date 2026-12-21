@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { blocks, posts, staff, users } from "@/db/schema";
+import { blocks, posts, staff, users, usernameAliases } from "@/db/schema";
 import { ACCOUNT_TYPES } from "@/lib/constants";
 import { boostNovosTalentos, scoreAlcance, scorePonte, scoreReputacao, scoreTrilho, scoreVitrine } from "@/lib/algorithms/engine";
 
@@ -73,7 +73,7 @@ async function loadPeople(options: {
     .where(
       and(
         eq(users.status, "ativo"),
-        sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
+        sql`not exists (select 1 from staff s where s.user_id = ${users.id} and s.role <> 'proprietario')`,
         options.viewerId ? ne(users.id, options.viewerId) : undefined,
         notBlockedUser(options.viewerId),
         options.where,
@@ -89,6 +89,9 @@ export async function getPeople(options: {
   viewerId: string | null;
   q?: string;
   accountType?: string;
+  location?: string;
+  genre?: string;
+  excludeVisitors?: boolean;
 }): Promise<PersonItem[]> {
   const filters: (SQL | undefined)[] = [];
   const term = options.q?.trim();
@@ -100,6 +103,19 @@ export async function getPeople(options: {
   }
   if (options.accountType && (ACCOUNT_TYPES as readonly string[]).includes(options.accountType)) {
     filters.push(eq(users.accountType, options.accountType));
+  }
+  if (options.location?.trim()) {
+    filters.push(ilike(users.location, `%${escapeLike(options.location.trim().slice(0, 80))}%`));
+  }
+  if (options.genre?.trim()) {
+    const genre = options.genre.trim().slice(0, 50);
+    filters.push(sql`exists (
+      select 1 from unnest(${users.genres}) as genre_item(value)
+      where lower(genre_item.value) = lower(${genre})
+    )`);
+  }
+  if (options.excludeVisitors) {
+    filters.push(ne(users.accountType, "visitante"));
   }
 
   return loadPeople({
@@ -165,13 +181,20 @@ export async function getProfile(username: string, viewerId: string | null) {
     })
     .from(users)
     .where(and(
-      sql`lower(${users.username}) = ${username.toLowerCase()}`,
+      or(
+        sql`lower(${users.username}) = ${username.toLowerCase()}`,
+        sql`exists (
+          select 1 from username_aliases ua
+          where lower(ua.alias) = ${username.toLowerCase()}
+            and ua.user_id = ${users.id}
+        )`,
+      ),
       viewerId
         ? or(
             eq(users.id, viewerId),
-            sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
+            sql`not exists (select 1 from staff s where s.user_id = ${users.id} and s.role <> 'proprietario')`,
           )
-        : sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
+        : sql`not exists (select 1 from staff s where s.user_id = ${users.id} and s.role <> 'proprietario')`,
     ))
     .limit(1);
 

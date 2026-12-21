@@ -3,9 +3,10 @@ import { Suspense, type ReactNode } from "react";
 import { logoutAction } from "@/app/actions/auth";
 import { AppHeader } from "@/components/app-header";
 import { BottomNav } from "@/components/bottom-nav";
+import { DesktopSidebar } from "@/components/desktop-sidebar";
 import { NotificationSound } from "@/components/notification-sound";
 import { ScrollAwareShell } from "@/components/scroll-aware-shell";
-import { getNotificationPreferences, getUnreadMessageCount, getUnreadNotificationCount } from "@/lib/queries/inbox";
+import { getNotificationPreferences, getUnreadNotificationCount } from "@/lib/queries/inbox";
 import { getSiteMode } from "@/lib/site-mode";
 import { getViewer } from "@/lib/viewer";
 
@@ -43,11 +44,9 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         </Suspense>
       }
       footer={
-        user ? (
-          <Suspense fallback={<BottomNav unreadMessages={0} profileHref={"/perfil/" + user.username} />}>
-            <FooterWithMessages userId={user.id} username={user.username} />
-          </Suspense>
-        ) : null
+        <Suspense fallback={<BottomNav profileHref={user ? "/perfil/" + user.username : "/entrar"} />}>
+          <FooterNavigation user={user} />
+        </Suspense>
       }
     >
       {user && (
@@ -55,6 +54,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
           <NotificationSoundWithPreferences userId={user.id} />
         </Suspense>
       )}
+      <DesktopSidebar user={user} />
       <main className="container page">{children}</main>
     </ScrollAwareShell>
   );
@@ -65,9 +65,8 @@ async function HeaderWithNotifications({ user }: { user: Awaited<ReturnType<type
   return <AppHeader user={user} unreadNotifications={unreadNotifications} />;
 }
 
-async function FooterWithMessages({ userId, username }: { userId: string; username: string }) {
-  const unreadMessages = await getUnreadMessageCount(userId);
-  return <BottomNav unreadMessages={unreadMessages} profileHref={"/perfil/" + username} />;
+async function FooterNavigation({ user }: { user: Awaited<ReturnType<typeof getViewer>>["user"] }) {
+  return <BottomNav profileHref={user ? "/perfil/" + user.username : "/entrar"} />;
 }
 
 async function NotificationSoundWithPreferences({ userId }: { userId: string }) {

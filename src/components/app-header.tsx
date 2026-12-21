@@ -25,6 +25,11 @@ export function AppHeader({ user, unreadNotifications }: Props) {
             />
           ) : (
             <>
+              <nav className="guest-nav" aria-label="Explorar o Código Lírico">
+                <Link href="/artistas">Artistas</Link>
+                <Link href="/oportunidades">Oportunidades</Link>
+                <Link href="/pesquisa">Pesquisar</Link>
+              </nav>
               <Link href="/entrar" className="btn ghost small">Entrar</Link>
               <Link href="/criar-conta" className="btn primary small">Criar conta</Link>
             </>

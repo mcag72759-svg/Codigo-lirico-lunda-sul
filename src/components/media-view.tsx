@@ -1,10 +1,15 @@
-/* eslint-disable @next/next/no-img-element */
+"use client";
+
+import Image from "next/image";
+import { useDataSaver } from "@/lib/use-data-saver";
+
 // Renderiza o anexo no formato correcto. O áudio usa capa e download directo do Blob.
 export function MediaView({
   url,
   kind,
   title,
   coverUrl,
+  posterUrl,
   artistName,
   postId,
 }: {
@@ -12,14 +17,17 @@ export function MediaView({
   kind: string;
   title?: string;
   coverUrl?: string | null;
+  posterUrl?: string | null;
   artistName?: string;
   postId?: string;
 }) {
+  const dataSaver = useDataSaver();
+
   if (kind === "imagem") {
-    return <img className="media media-img" src={url} alt={title ?? "Imagem da publicação"} loading="lazy" />;
+    return <Image className="media media-img" src={url} alt={title ?? "Imagem da publicação"} width={1200} height={900} sizes="(max-width: 680px) 100vw, 640px" quality={dataSaver ? 45 : 75} />;
   }
   if (kind === "video") {
-    return <video className="media media-video" src={url} controls playsInline preload="metadata" />;
+    return <video className="media media-video" src={url} poster={posterUrl ?? undefined} controls playsInline preload={dataSaver ? "none" : "metadata"} />;
   }
   if (kind === "audio") {
     const downloadUrl = postId ? `/api/music/${postId}/download` : undefined;
@@ -27,7 +35,7 @@ export function MediaView({
       <section className="audio-player" aria-label="Leitor de música">
         <div className="audio-player-head">
           {coverUrl ? (
-            <img className="audio-player-cover" src={coverUrl} alt={title ? `Capa de ${title}` : "Capa da música"} loading="lazy" />
+            <Image className="audio-player-cover" src={coverUrl} alt={title ? `Capa de ${title}` : "Capa da música"} width={96} height={96} sizes="96px" quality={dataSaver ? 45 : 75} />
           ) : (
             <div className="audio-player-cover audio-player-cover-empty" aria-hidden="true">♫</div>
           )}

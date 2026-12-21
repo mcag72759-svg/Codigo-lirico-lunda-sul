@@ -32,6 +32,7 @@ export type PostItem = {
   mediaUrl: string | null;
   mediaKind: string | null;
   coverUrl: string | null;
+  posterUrl: string | null;
   linkUrl: string | null;
   eventAt: Date | null;
   location: string | null;
@@ -150,6 +151,7 @@ async function selectPosts(options: {
       mediaUrl: posts.mediaUrl,
       mediaKind: posts.mediaKind,
       coverUrl: posts.coverUrl,
+      posterUrl: posts.posterUrl,
       linkUrl: posts.linkUrl,
       eventAt: posts.eventAt,
       location: posts.location,
@@ -192,7 +194,7 @@ async function selectPosts(options: {
     .where(and(
       eq(posts.status, "publicado"),
       eq(users.status, "ativo"),
-      sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
+      sql`not exists (select 1 from staff s where s.user_id = ${users.id} and s.role <> 'proprietario')`,
       notBlockedBy(viewerId),
       options.where,
     ))
@@ -225,6 +227,7 @@ async function selectPosts(options: {
     mediaUrl: row.mediaUrl,
     mediaKind: row.mediaKind,
     coverUrl: row.coverUrl,
+    posterUrl: row.posterUrl,
     linkUrl: row.linkUrl,
     eventAt: row.eventAt,
     location: row.location,
@@ -550,10 +553,24 @@ export async function getPostById(postId: string, viewerId: string | null): Prom
   return (await attachRepostStats([post], viewerId))[0] ?? null;
 }
 
-export async function getAuthorPosts(authorId: string, viewerId: string | null, page = 0): Promise<PostItem[]> {
+export type AuthorPostTab = "publicacoes" | "musicas" | "videos" | "fotos";
+
+export async function getAuthorPosts(
+  authorId: string,
+  viewerId: string | null,
+  page = 0,
+  tab: AuthorPostTab = "publicacoes",
+): Promise<PostItem[]> {
+  const contentFilter = tab === "musicas"
+    ? eq(posts.kind, "musica")
+    : tab === "videos"
+      ? eq(posts.kind, "video")
+      : tab === "fotos"
+        ? or(eq(posts.kind, "foto"), eq(posts.mediaKind, "imagem"))
+        : undefined;
   const items = await selectPosts({
     viewerId,
-    where: eq(posts.authorId, authorId),
+    where: and(eq(posts.authorId, authorId), contentFilter),
     order: [desc(posts.createdAt)],
     limit: PAGE_SIZE,
     offset: page * PAGE_SIZE,
@@ -583,7 +600,17 @@ export async function searchPosts(query: string, viewerId: string | null): Promi
   const hashtagPattern = likePattern(hashtag);
   const items = await selectPosts({
     viewerId,
-    where: or(ilike(posts.body, pattern), ilike(posts.title, pattern), ilike(posts.body, hashtagPattern)),
+    where: or(
+      ilike(posts.body, pattern),
+      ilike(posts.title, pattern),
+      ilike(posts.body, hashtagPattern),
+      sql`exists (
+        select 1 from comments c
+        where c.post_id = ${posts.id}
+          and c.status = 'publicado'
+          and c.body ilike ${pattern}
+      )`,
+    ),
     order: [desc(posts.createdAt)],
     limit: 60,
   });
@@ -592,12 +619,31 @@ export async function searchPosts(query: string, viewerId: string | null): Promi
 
 export async function getTrendingHashtags(limit = 12): Promise<Array<{ tag: string; total: number; score: number }>> {
   const rows = (await getDb().execute(sql`
-    select lower(tags.parts[1]) as tag, count(*)::int as total,
-      extract(epoch from (now() - max(p.created_at))) / 3600 as age_hours
-    from posts p
-    cross join lateral regexp_matches(coalesce(p.body, '') || ' ' || coalesce(p.title, ''), '#([[:alnum:]_]{2,50})', 'g') as tags(parts)
-    where p.status = 'publicado' and p.created_at >= now() - interval '7 days'
-    group by lower(tags.parts[1])
+    with hashtag_mentions as (
+      select p.created_at as mentioned_at, tags.parts[1] as raw_tag
+      from posts p
+      cross join lateral regexp_matches(
+        coalesce(p.body, '') || ' ' || coalesce(p.title, ''),
+        '#([[:alnum:]_]{2,50})',
+        'g'
+      ) as tags(parts)
+      where p.status = 'publicado'
+        and p.created_at >= now() - interval '7 days'
+
+      union all
+
+      select c.created_at as mentioned_at, tags.parts[1] as raw_tag
+      from comments c
+      inner join posts p on p.id = c.post_id
+      cross join lateral regexp_matches(c.body, '#([[:alnum:]_]{2,50})', 'g') as tags(parts)
+      where c.status = 'publicado'
+        and p.status = 'publicado'
+        and c.created_at >= now() - interval '7 days'
+    )
+    select lower(raw_tag) as tag, count(*)::int as total,
+      extract(epoch from (now() - max(mentioned_at))) / 3600 as age_hours
+    from hashtag_mentions
+    group by lower(raw_tag)
     order by count(*) desc
     limit ${limit}
   `)) as unknown as Array<{ tag: string; total: number; age_hours: number }>;
@@ -629,7 +675,7 @@ export async function getComments(postId: string, viewerId: string | null): Prom
     .where(and(
       eq(comments.postId, postId),
       eq(comments.status, "publicado"),
-      sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
+      sql`not exists (select 1 from staff s where s.user_id = ${users.id} and s.role <> 'proprietario')`,
       commentsNotBlockedBy(viewerId),
     ))
     .orderBy(comments.createdAt);
