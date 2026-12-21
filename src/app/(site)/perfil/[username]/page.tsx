@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { startConversationAction } from "@/app/actions/messages";
 import { toggleBlockAction, toggleFollowAction } from "@/app/actions/social";
@@ -12,6 +13,38 @@ import { formatCount } from "@/lib/format";
 import { getProfile } from "@/lib/queries/people";
 import { getAuthorPosts } from "@/lib/queries/posts";
 import { getViewer } from "@/lib/viewer";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ username: string }>;
+}): Promise<Metadata> {
+  const { username } = await params;
+  const profile = await getProfile(decodeURIComponent(username), null);
+  if (!profile) return { title: "Perfil não encontrado" };
+
+  const publicName = profile.artisticName?.trim() || profile.displayName;
+  const title = `${publicName} (@${profile.username})`;
+  const description = (profile.bio?.trim() || `${publicName} no Código Lírico Lunda Sul.`).slice(0, 160);
+  const image = profile.coverUrl || profile.avatarUrl || undefined;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      type: "profile",
+      title,
+      description,
+      images: image ? [{ url: image }] : [],
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title,
+      description,
+      images: image ? [image] : [],
+    },
+  };
+}
 
 export default async function PerfilPublicoPage({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;
