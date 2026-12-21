@@ -136,7 +136,15 @@ export function ReelsFeed({ posts, user }: { posts: PostItem[]; user: Viewer }) 
             </button>
             {user && (
               <>
-                <PostMenu postId={post.id} canDelete={user?.id === post.author.id} saved={post.viewerSaved} />
+                <PostMenu
+                  postId={post.id}
+                  canDelete={user?.id === post.author.id}
+                  canEdit={user?.id === post.author.id}
+                  title={post.title}
+                  body={post.body}
+                  linkUrl={post.linkUrl}
+                  saved={post.viewerSaved}
+                />
               </>
             )}
           </aside>
