@@ -15,12 +15,13 @@ type Props = {
   required?: boolean;
   defaultUrl?: string | null;
   defaultKind?: string;
+  onFileName?: (fileName: string) => void;
 };
 
 const LARGE_FILE = 20 * 1024 * 1024;
 
 // Escolhe um ficheiro, envia-o diretamente para o Blob e guarda o URL num campo escondido.
-export function MediaPicker({ userId, accept, label, urlName, kindName, onlyKind, required = false, defaultUrl, defaultKind }: Props) {
+export function MediaPicker({ userId, accept, label, urlName, kindName, onlyKind, required = false, defaultUrl, defaultKind, onFileName }: Props) {
   const [url, setUrl] = useState<string>(defaultUrl ?? "");
   const [kind, setKind] = useState<string>(defaultKind ?? (defaultUrl ? "imagem" : ""));
   const [busy, setBusy] = useState(false);
@@ -31,6 +32,7 @@ export function MediaPicker({ userId, accept, label, urlName, kindName, onlyKind
   async function handleFile(file: File | undefined) {
     if (!file) return;
     setError(null);
+    onFileName?.(file.name);
 
     const detected = mediaKindFromMime(file.type);
     if (!detected || (onlyKind && detected !== onlyKind)) {
