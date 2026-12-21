@@ -242,8 +242,16 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(postCard.locator(".reaction-trigger")).toContainText("Triste");
   await expect(postCard.locator(".summary > span").first()).toContainText("1");
 
+  // Os contadores públicos do perfil reflectem os conteúdos e reacções do mesmo utilizador.
+  const detailHref = await postCard.getByRole("link", { name: "Comentar" }).getAttribute("href");
+  await page.goto(`/perfil/${registeredArtistUsername}`);
+  const stats = page.locator(".profile-card .stats .stat");
+  await expect(stats.nth(0).locator("strong")).toHaveText("1");
+  await expect(stats.nth(3).locator("strong")).toHaveText("1");
+  await page.goto(detailHref!);
+
   // Read and comment on the full publication page.
-  await postCard.getByRole("link", { name: "Comentar" }).click();
+  await page.getByRole("link", { name: "Comentar" }).click();
   await expect(page.getByRole("heading", { name: /Comentários/ })).toBeVisible();
   detailPath.value = new URL(page.url()).pathname;
   const commentBox = page.locator('section[aria-label="Comentários"]').getByRole("textbox", { name: "Comentário" }).first();
