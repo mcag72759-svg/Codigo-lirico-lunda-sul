@@ -72,16 +72,12 @@ function isActivePath(pathname: string, search: string, href: string): boolean {
 
 export function DrawerMenu({ displayName, username, avatarUrl, unreadNotifications }: Props) {
   const [open, setOpen] = useState(false);
-  const [portalReady, setPortalReady] = useState(false);
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
-    setPortalReady(true);
-  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -141,7 +137,7 @@ export function DrawerMenu({ displayName, username, avatarUrl, unreadNotificatio
         <Icon name="menu" />
       </button>
 
-      {open && portalReady && createPortal(
+      {open && typeof document !== "undefined" && createPortal(
         <div className="drawer-root" role="presentation">
           <button type="button" className="drawer-scrim" aria-label="Fechar menu" onClick={close} />
           <aside
