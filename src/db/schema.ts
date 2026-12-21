@@ -174,6 +174,19 @@ export const posts = pgTable(
   ],
 );
 
+export const usernameAliases = pgTable(
+  "username_aliases",
+  {
+    alias: text("alias").primaryKey(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    createdAt,
+  },
+  (t) => [
+    uniqueIndex("username_aliases_alias_lower_idx").on(sql`lower(${t.alias})`),
+    index("username_aliases_user_idx").on(t.userId),
+  ],
+);
+
 export const legacyContentOwners = pgTable(
   "legacy_content_owners",
   {
