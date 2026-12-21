@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { logoutAction } from "@/app/actions/auth";
 import { AppHeader } from "@/components/app-header";
 import { BottomNav } from "@/components/bottom-nav";
+import { DesktopSidebar } from "@/components/desktop-sidebar";
 import { NotificationSound } from "@/components/notification-sound";
 import { ScrollAwareShell } from "@/components/scroll-aware-shell";
 import { getNotificationPreferences, getUnreadNotificationCount } from "@/lib/queries/inbox";
@@ -53,6 +54,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
           <NotificationSoundWithPreferences userId={user.id} />
         </Suspense>
       )}
+      <DesktopSidebar user={user} />
       <main className="container page">{children}</main>
     </ScrollAwareShell>
   );

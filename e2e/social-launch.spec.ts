@@ -102,6 +102,15 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByRole("button", { name: "Abrir menu" })).toBeFocused();
   await expect(page.locator(".bottom-nav a")).toHaveCount(5);
 
+  // Desktop navigation is separate from the mobile bottom bar and never exposes admin.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(page.getByRole("navigation", { name: "Explorar" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Artistas", exact: true }).last()).toBeVisible();
+  await expect(page.getByText("Área administrativa", { exact: true })).toHaveCount(0);
+  await expect(page.locator(".bottom-nav")).toBeHidden();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(page.locator(".bottom-nav a")).toHaveCount(5);
+
   await page.getByRole("link", { name: "Criar história", exact: true }).click();
   await expect(page).toHaveURL(/\/historias$/);
   await expect(page.getByRole("heading", { name: "Histórias", exact: true })).toBeVisible();
