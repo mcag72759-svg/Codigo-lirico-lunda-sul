@@ -1,18 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useDataSaver } from "@/lib/use-data-saver";
 
 export function DataSaverToggle() {
-  const [enabled, setEnabled] = useState(false);
-
-  useEffect(() => {
-    setEnabled(window.localStorage.getItem("clls-data-saver") === "1");
-  }, []);
+  const enabled = useDataSaver();
 
   function toggle() {
     const next = !enabled;
     window.localStorage.setItem("clls-data-saver", next ? "1" : "0");
-    setEnabled(next);
     window.dispatchEvent(new Event("clls-data-saver"));
   }
 

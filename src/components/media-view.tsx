@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useDataSaver } from "@/lib/use-data-saver";
 
 // Renderiza o anexo no formato correcto. O áudio usa capa e download directo do Blob.
 export function MediaView({
@@ -21,14 +21,7 @@ export function MediaView({
   artistName?: string;
   postId?: string;
 }) {
-  const [dataSaver, setDataSaver] = useState(false);
-
-  useEffect(() => {
-    const update = () => setDataSaver(window.localStorage.getItem("clls-data-saver") === "1");
-    update();
-    window.addEventListener("clls-data-saver", update);
-    return () => window.removeEventListener("clls-data-saver", update);
-  }, []);
+  const dataSaver = useDataSaver();
 
   if (kind === "imagem") {
     return <Image className="media media-img" src={url} alt={title ?? "Imagem da publicação"} width={1200} height={900} sizes="(max-width: 680px) 100vw, 640px" quality={dataSaver ? 45 : 75} />;
