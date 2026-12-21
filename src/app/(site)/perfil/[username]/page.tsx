@@ -69,7 +69,10 @@ function titleCaseGenre(value: string): string {
     "acustico": "Acústico",
     "acústico": "Acústico",
   };
-  return known[normalized] ?? normalized.replace(/(^|\s)\p{L}/gu, (part) => part.toLocaleUpperCase("pt-AO"));
+  return known[normalized] ?? normalized
+    .split(" ")
+    .map((word) => word ? word.charAt(0).toLocaleUpperCase("pt-AO") + word.slice(1) : word)
+    .join(" ");
 }
 
 function formatArtistLocation(value: string | null): string {
