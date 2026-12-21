@@ -188,7 +188,7 @@ export const legacyContentImports = pgTable(
   {
     sourceTable: text("source_table").notNull(),
     sourceId: text("source_id").notNull(),
-    postId: uuid("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+    postId: uuid("post_id").notNull(),
     legacyAuthor: text("legacy_author"),
     legacyCategory: text("legacy_category"),
     legacyFeatured: boolean("legacy_featured"),
