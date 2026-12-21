@@ -108,7 +108,11 @@ export async function getPeople(options: {
     filters.push(ilike(users.location, `%${escapeLike(options.location.trim().slice(0, 80))}%`));
   }
   if (options.genre?.trim()) {
-    filters.push(sql`${options.genre.trim().slice(0, 50)} = any(${users.genres})`);
+    const genre = options.genre.trim().slice(0, 50);
+    filters.push(sql`exists (
+      select 1 from unnest(${users.genres}) as stored_genre
+      where lower(stored_genre) = lower(${genre})
+    )`);
   }
   if (options.excludeVisitors) {
     filters.push(ne(users.accountType, "visitante"));
