@@ -67,7 +67,8 @@ self.addEventListener("fetch", (event) => {
   const cacheable =
     url.pathname.startsWith("/_next/static/") ||
     request.destination === "font" ||
-    url.pathname === "/icon.svg" ||\n    url.pathname === "/icon-maskable.svg";
+    url.pathname === "/icon.svg" ||
+    url.pathname === "/icon-maskable.svg";
 
   if (!cacheable) return;
 
