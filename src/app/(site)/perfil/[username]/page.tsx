@@ -107,6 +107,16 @@ export default async function PerfilPublicoPage({
   const posts = selected === "sobre"
     ? []
     : await getAuthorPosts(profile.id, user?.id ?? null, 0, selected === "publicacoes" ? "publicacoes" : selected);
+  // O contador do perfil usa a mesma consulta que alimenta os cartões.
+  // Isto mantém a estatística certa mesmo quando a subconsulta agregada do perfil fica desactualizada.
+  const allProfilePosts = selected === "publicacoes"
+    ? posts
+    : await getAuthorPosts(profile.id, user?.id ?? null, 0, "publicacoes");
+  const publicPostCount = Math.max(Number(profile.postsCount) || 0, allProfilePosts.length);
+  const publicReactionCount = Math.max(
+    Number(profile.reactionsReceived) || 0,
+    allProfilePosts.reduce((total, post) => total + post.reactionCount, 0),
+  );
 
   return (
     <>
@@ -150,10 +160,10 @@ export default async function PerfilPublicoPage({
         </div>
 
         <div className="stats">
-          <div className="stat"><strong>{formatCount(profile.postsCount)}</strong><span>Publicações</span></div>
+          <div className="stat"><strong>{formatCount(publicPostCount)}</strong><span>Publicações</span></div>
           <div className="stat"><strong>{formatCount(profile.followers)}</strong><span>Seguidores</span></div>
           <div className="stat"><strong>{formatCount(profile.following)}</strong><span>A seguir</span></div>
-          <div className="stat"><strong>{formatCount(profile.reactionsReceived)}</strong><span>Reações</span></div>
+          <div className="stat"><strong>{formatCount(publicReactionCount)}</strong><span>Reações</span></div>
         </div>
 
         <div className="row">
