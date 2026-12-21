@@ -37,7 +37,7 @@ export function BottomNav({ profileHref }: Props) {
             href={href}
             className={active ? "active" : ""}
             aria-current={active ? "page" : undefined}
-            aria-label={item.label}
+            aria-label={item.label === "Pesquisar" ? "Pesquisar na navegação inferior" : item.label}
           >
             <span className="nav-icon">
               <Icon name={item.icon} size={22} />
