@@ -1190,3 +1190,48 @@ body {
 }
 .drawer-footer form { margin: 0; }
 .drawer-footer .drawer-link { scroll-margin-block: 76px 28px; }
+
+/* Perfil público: separadores compactos e scroll horizontal no telemóvel. */
+.profile-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+  margin: 12px 0 18px;
+  padding: 0 2px;
+}
+.profile-tabs::-webkit-scrollbar { display: none; }
+.profile-tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 13px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  text-decoration: none;
+  white-space: nowrap;
+  font-weight: 650;
+  font-size: .9rem;
+}
+.profile-tab.active {
+  color: var(--silver);
+  border-color: var(--silver);
+}
+.profile-about-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.profile-about-list div { display: grid; gap: 3px; }
+.profile-about-list dt { color: var(--muted); font-size: .78rem; }
+.profile-about-list dd { margin: 0; overflow-wrap: anywhere; }
+.password-field-row { display: flex; gap: 8px; align-items: center; }
+.password-field-row input { min-width: 0; flex: 1; }
+.password-field-row button { flex: 0 0 auto; min-height: 42px; }
+.register-consent { display: flex; align-items: flex-start; gap: 9px; font-size: .88rem; color: var(--muted); }
+.register-consent input { margin-top: 3px; }
+.register-honeypot { position: absolute !important; left: -10000px !important; width: 1px !important; height: 1px !important; overflow: hidden !important; }
