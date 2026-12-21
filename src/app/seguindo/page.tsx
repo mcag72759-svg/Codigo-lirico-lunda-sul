@@ -9,6 +9,11 @@ import { getNavigationCounts } from "@/lib/queries/navigation";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "A seguir",
+  robots: { index: false, follow: false },
+};
+
 export default async function FollowingPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/entrar");
