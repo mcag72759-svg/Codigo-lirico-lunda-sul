@@ -195,11 +195,13 @@ export function DrawerMenu({ displayName, username, avatarUrl, unreadNotificatio
               <PwaInstallButton />
             </div>
 
-            <form action={logoutAction}>
-              <button type="submit" className="drawer-link danger">
-                <Icon name="logout" /> Terminar sessão
-              </button>
-            </form>
+            <div className="drawer-footer">
+              <form action={logoutAction}>
+                <button type="submit" className="drawer-link danger">
+                  <Icon name="logout" /> Terminar sessão
+                </button>
+              </form>
+            </div>
           </aside>
         </div>
       )}
