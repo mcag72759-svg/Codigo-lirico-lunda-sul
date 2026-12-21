@@ -18,6 +18,11 @@ const KIND_LABELS: Record<NotificationKind, string> = {
 
 type Item = Awaited<ReturnType<typeof getNotifications>>[number];
 
+export const metadata = {
+  title: "Notificações",
+  robots: { index: false, follow: false },
+};
+
 export default async function NotificacoesPage() {
   const user = await requireUser();
   const items = await getNotifications(user.id);
