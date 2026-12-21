@@ -110,8 +110,8 @@ export async function getPeople(options: {
   if (options.genre?.trim()) {
     const genre = options.genre.trim().slice(0, 50);
     filters.push(sql`exists (
-      select 1 from unnest(${users.genres}) as stored_genre
-      where lower(stored_genre) = lower(${genre})
+      select 1 from unnest(${users.genres}) as genre_item(value)
+      where lower(genre_item.value) = lower(${genre})
     )`);
   }
   if (options.excludeVisitors) {
