@@ -16,6 +16,11 @@ const TABS: { id: InboxTab; label: string }[] = [
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "Mensagens",
+  robots: { index: false, follow: false },
+};
+
 export default async function MensagensPage({
   searchParams,
 }: {

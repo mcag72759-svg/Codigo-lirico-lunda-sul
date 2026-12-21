@@ -8,6 +8,11 @@ import { getNavigationCounts } from "@/lib/queries/navigation";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "Preferências do Início",
+  robots: { index: false, follow: false },
+};
+
 export default async function FeedPreferencesPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/entrar");

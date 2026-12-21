@@ -8,7 +8,7 @@ import { getStaffMember } from "@/lib/auth/guards";
 import { env } from "@/lib/env";
 
 export const metadata = {
-  title: "Acesso | Código Lírico",
+  title: "Entrar",
   robots: { index: false, follow: false },
 };
 

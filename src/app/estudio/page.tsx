@@ -19,6 +19,11 @@ function Metric({ label, value, note }: { label: string; value: number; note: st
   );
 }
 
+export const metadata = {
+  title: "Estúdio do criador",
+  robots: { index: false, follow: false },
+};
+
 export default async function CreatorStudioPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/entrar");

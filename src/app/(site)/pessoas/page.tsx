@@ -4,6 +4,11 @@ import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS } from "@/lib/constants";
 import { requireUser } from "@/lib/auth/guards";
 import { getPeople, getSuggestions } from "@/lib/queries/people";
 
+export const metadata = {
+  title: "Artistas e criadores",
+  description: "Encontra músicos, beatmakers, produtoras e criadores da Lunda Sul e de Angola.",
+};
+
 export default async function PessoasPage({
   searchParams,
 }: {

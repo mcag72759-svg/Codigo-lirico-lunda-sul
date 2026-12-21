@@ -8,7 +8,7 @@ import { getDb } from "@/db/client";
 import { staff } from "@/db/schema";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Criar conta do administrador | Código Lírico" };
+export const metadata = { title: "Criar administrador", robots: { index: false, follow: false } };
 
 // Cria a primeira conta proprietária. Só funciona uma vez e só é acessível pela rota privada.
 export default async function ConfigurarPage() {

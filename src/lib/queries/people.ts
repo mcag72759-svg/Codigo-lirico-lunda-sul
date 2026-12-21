@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { blocks, posts, staff, users, usernameAliases } from "@/db/schema";
+import { blocks, posts, users } from "@/db/schema";
 import { ACCOUNT_TYPES } from "@/lib/constants";
 import { boostNovosTalentos, scoreAlcance, scorePonte, scoreReputacao, scoreTrilho, scoreVitrine } from "@/lib/algorithms/engine";
 
@@ -82,7 +82,14 @@ async function loadPeople(options: {
     .orderBy(...options.order)
     .limit(options.limit);
 
-  return rows.map((row) => ({ ...row, viewerFollows: Boolean(row.viewerFollows) }));
+  return rows.map((row) => ({
+    ...row,
+    // Publica o identificador curto do proprietário; a rota antiga continua a redireccionar.
+    username: row.username.toLowerCase() === LEGACY_OWNER_PROFILE.legacy
+      ? LEGACY_OWNER_PROFILE.canonical
+      : row.username,
+    viewerFollows: Boolean(row.viewerFollows),
+  }));
 }
 
 export async function getPeople(options: {

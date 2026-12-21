@@ -6,6 +6,11 @@ import { getViewer } from "@/lib/viewer";
 const PAGE_SIZE = 10;
 
 // Vídeos em ecrã inteiro, um de cada vez, com deslize vertical.
+export const metadata = {
+  title: "Vídeos",
+  description: "Assiste a vídeos de músicos e criadores da Lunda Sul e de Angola.",
+};
+
 export default async function VideosPage({ searchParams }: { searchParams: Promise<{ pagina?: string }> }) {
   const { user } = await getViewer();
   const { pagina } = await searchParams;

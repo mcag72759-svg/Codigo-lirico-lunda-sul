@@ -17,6 +17,11 @@ const FEED_TABS: { id: FeedView; label: string }[] = [
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "Início",
+  description: "Descobre música, artistas, vídeos e oportunidades da Lunda Sul e de Angola.",
+};
+
 export default async function HomePage({
   searchParams,
 }: {
