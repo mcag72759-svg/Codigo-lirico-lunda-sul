@@ -26,7 +26,7 @@ export async function generateMetadata({
   const publicName = profile.artisticName?.trim() || profile.displayName;
   const title = `${publicName} (@${profile.username})`;
   const description = (profile.bio?.trim() || `${publicName} no Código Lírico Lunda Sul.`).slice(0, 160);
-  const image = profile.coverUrl || profile.avatarUrl || undefined;
+  const image = profile.coverUrl || profile.avatarUrl || "/opengraph-image";
 
   return {
     title,
