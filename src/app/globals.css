@@ -1157,3 +1157,10 @@ body {
     padding-inline: 10px;
   }
 }
+
+
+/* Links públicos: navegação de topo apenas em ecrãs largos; no telemóvel usa-se a barra inferior. */
+.guest-nav { display: none; align-items: center; gap: 1rem; }
+.guest-nav a { color: var(--muted, #a0a0a0); font-size: .875rem; text-decoration: none; }
+.guest-nav a:hover { color: var(--text, #f0f0f0); }
+@media (min-width: 768px) { .guest-nav { display: flex; } }
