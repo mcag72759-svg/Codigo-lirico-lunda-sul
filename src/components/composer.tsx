@@ -8,6 +8,15 @@ import { SubmitButton } from "@/components/submit-button";
 import { POST_KINDS, POST_KIND_LABELS, type PostKind } from "@/lib/constants";
 
 const DEFAULT_ACCEPT = "image/*,video/*,audio/*,application/pdf";
+
+function suggestMusicTitle(fileName: string): string {
+  return fileName
+    .replace(/\\.[a-z0-9]{1,8}$/i, "")
+    .replace(/[_.-]+/g, " ")
+    .replace(/\\s+/g, " ")
+    .trim()
+    .slice(0, 140);
+}
 const ACCEPT_BY_KIND: Partial<Record<PostKind, string>> = {
   foto: "image/*",
   panfleto: "image/*,application/pdf",
@@ -20,6 +29,7 @@ type Props = { userId: string; defaultKind?: PostKind; displayName: string; avat
 export function Composer({ userId, defaultKind = "publicacao", displayName, avatarUrl }: Props) {
   const [kind, setKind] = useState<PostKind>(defaultKind);
   const [pickerKey, setPickerKey] = useState(0);
+  const [title, setTitle] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
 
   async function submit(prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -27,6 +37,7 @@ export function Composer({ userId, defaultKind = "publicacao", displayName, avat
     if (result?.success) {
       formRef.current?.reset();
       setKind(defaultKind);
+      setTitle("");
       setPickerKey((key) => key + 1);
     }
     return result;
@@ -58,7 +69,18 @@ export function Composer({ userId, defaultKind = "publicacao", displayName, avat
           ))}
         </div>
 
-        <input name="title" placeholder="Título (opcional)" maxLength={140} aria-label="Título" />
+        <label className="field">
+          <span>Título (opcional)</span>
+          <input
+            name="title"
+            value={title}
+            onChange={(event) => setTitle(event.currentTarget.value)}
+            placeholder="Título da publicação"
+            maxLength={140}
+            aria-label="Título"
+          />
+          {kind === "musica" && <small className="hint">O nome do ficheiro pode sugerir um título. Revê e edita antes de publicar.</small>}
+        </label>
         <textarea
           name="body"
           rows={3}
@@ -74,6 +96,11 @@ export function Composer({ userId, defaultKind = "publicacao", displayName, avat
           label={kind === "musica" ? "Ficheiro de áudio" : "Anexar ficheiro (imagem, vídeo ou PDF)"}
           urlName="mediaUrl"
           kindName="mediaKind"
+          onFileName={(fileName) => {
+            if (kind === "musica") {
+              setTitle((current) => current.trim() ? current : suggestMusicTitle(fileName));
+            }
+          }}
         />
 
         {kind === "musica" && (
