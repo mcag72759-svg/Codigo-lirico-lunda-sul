@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { startConversationAction } from "@/app/actions/messages";
 import { toggleBlockAction, toggleFollowAction } from "@/app/actions/social";
 import { ActionForm } from "@/components/action-form";
@@ -91,6 +91,9 @@ export default async function PerfilPublicoPage({
   const { user, canModerate } = await getViewer();
   const profile = await getProfile(decodeURIComponent(username), user?.id ?? null);
   if (!profile) notFound();
+  if (profile.username.toLowerCase() !== decodeURIComponent(username).toLowerCase()) {
+    permanentRedirect(`/perfil/${encodeURIComponent(profile.username)}`);
+  }
 
   const me = user ? { id: user.id, canModerate } : null;
   const posts = selected === "sobre"
