@@ -29,7 +29,7 @@ export function ActionForm({
 }: Props) {
   const wrappedAction = useCallback(async (previous: ActionState, formData: FormData) => {
     const result = await action(previous, formData);
-    if (result.success) onSuccess?.();
+    if (result?.success) onSuccess?.();
     return result;
   }, [action, onSuccess]);
   const [state, formAction] = useActionState(wrappedAction, undefined);
