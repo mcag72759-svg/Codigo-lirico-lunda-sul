@@ -28,7 +28,7 @@ const GROUPS = [
   {
     label: "Descobrir",
     links: [
-      { href: "/pessoas", label: "Artistas e criadores", icon: "users" as const },
+      { href: "/artistas", label: "Artistas e criadores", icon: "users" as const },
       { href: "/historias", label: "Histórias", icon: "image" as const },
       { href: "/videos", label: "Vídeos", icon: "play" as const },
       { href: "/reels", label: "Reels", icon: "play" as const },
