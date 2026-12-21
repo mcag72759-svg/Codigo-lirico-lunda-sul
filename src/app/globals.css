@@ -1169,3 +1169,12 @@ body {
 .guest-nav a { color: var(--muted, #a0a0a0); font-size: .875rem; text-decoration: none; }
 .guest-nav a:hover { color: var(--text, #f0f0f0); }
 @media (min-width: 768px) { .guest-nav { display: flex; } }
+
+
+@media (max-width: 380px) {
+  .app-header-inner { padding: 8px 10px; gap: 6px; }
+  .brand { gap: 6px; flex: 0 0 auto; }
+  .brand-name { font-size: .88rem; white-space: nowrap; }
+  .header-actions { gap: 4px; min-width: 0; }
+  .header-actions .btn.small { padding: 4px 8px; font-size: .78rem; white-space: nowrap; }
+}
