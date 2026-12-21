@@ -5,7 +5,7 @@ import { AppHeader } from "@/components/app-header";
 import { BottomNav } from "@/components/bottom-nav";
 import { NotificationSound } from "@/components/notification-sound";
 import { ScrollAwareShell } from "@/components/scroll-aware-shell";
-import { getNotificationPreferences, getUnreadMessageCount, getUnreadNotificationCount } from "@/lib/queries/inbox";
+import { getNotificationPreferences, getUnreadNotificationCount } from "@/lib/queries/inbox";
 import { getSiteMode } from "@/lib/site-mode";
 import { getViewer } from "@/lib/viewer";
 
@@ -64,8 +64,6 @@ async function HeaderWithNotifications({ user }: { user: Awaited<ReturnType<type
 }
 
 async function FooterNavigation({ user }: { user: Awaited<ReturnType<typeof getViewer>>["user"] }) {
-  const unreadMessages = user ? await getUnreadMessageCount(user.id) : 0;
-  void unreadMessages;
   return <BottomNav profileHref={user ? "/perfil/" + user.username : "/entrar"} />;
 }
 
