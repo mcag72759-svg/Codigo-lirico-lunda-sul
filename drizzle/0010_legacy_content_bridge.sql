@@ -352,17 +352,5 @@ $$;
   CROSS JOIN legacy_content_owners o
   WHERE o.source_admin_id = 'root'
   ON CONFLICT (id) DO NOTHING;
-  DO $fk$
-  BEGIN
-    IF NOT EXISTS (
-      SELECT 1 FROM pg_constraint
-      WHERE conname = 'legacy_content_imports_post_id_posts_fk'
-    ) THEN
-      ALTER TABLE legacy_content_imports
-        ADD CONSTRAINT legacy_content_imports_post_id_posts_fk
-        FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE;
-    END IF;
-  END;
-  $fk$;
 END;
 $;
