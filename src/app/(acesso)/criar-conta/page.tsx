@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Criar conta | Código Lírico" };
+export const metadata = { title: "Criar conta" };
 
 export default async function CriarContaPage() {
   if (await getCurrentUser()) redirect("/");
