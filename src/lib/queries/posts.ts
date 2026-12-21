@@ -553,10 +553,24 @@ export async function getPostById(postId: string, viewerId: string | null): Prom
   return (await attachRepostStats([post], viewerId))[0] ?? null;
 }
 
-export async function getAuthorPosts(authorId: string, viewerId: string | null, page = 0): Promise<PostItem[]> {
+export type AuthorPostTab = "publicacoes" | "musicas" | "videos" | "fotos";
+
+export async function getAuthorPosts(
+  authorId: string,
+  viewerId: string | null,
+  page = 0,
+  tab: AuthorPostTab = "publicacoes",
+): Promise<PostItem[]> {
+  const contentFilter = tab === "musicas"
+    ? eq(posts.kind, "musica")
+    : tab === "videos"
+      ? eq(posts.kind, "video")
+      : tab === "fotos"
+        ? or(eq(posts.kind, "foto"), eq(posts.mediaKind, "imagem"))
+        : undefined;
   const items = await selectPosts({
     viewerId,
-    where: eq(posts.authorId, authorId),
+    where: and(eq(posts.authorId, authorId), contentFilter),
     order: [desc(posts.createdAt)],
     limit: PAGE_SIZE,
     offset: page * PAGE_SIZE,
