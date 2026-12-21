@@ -20,7 +20,40 @@ type Props = {
 
 const LARGE_FILE = 20 * 1024 * 1024;
 
-// Escolhe um ficheiro, envia-o diretamente para o Blob e guarda o URL num campo escondido.
+async function compressImage(file: File): Promise<File> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size < 350 * 1024) {
+    return file;
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    const maxSide = 1800;
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      bitmap.close();
+      return file;
+    }
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
+    if (!blob || blob.size >= file.size) return file;
+    const name = file.name.replace(/\\.[^.]+$/, "") + ".webp";
+    return new File([blob], name, { type: "image/webp", lastModified: Date.now() });
+  } catch {
+    // Alguns navegadores ou ficheiros não suportam descodificação por createImageBitmap.
+    return file;
+  }
+}
+
+// Escolhe um ficheiro, optimiza imagens e envia-o diretamente para o Blob.
 export function MediaPicker({ userId, accept, label, urlName, kindName, onlyKind, required = false, defaultUrl, defaultKind, onFileName }: Props) {
   const [url, setUrl] = useState<string>(defaultUrl ?? "");
   const [kind, setKind] = useState<string>(defaultKind ?? (defaultUrl ? "imagem" : ""));
@@ -49,13 +82,14 @@ export function MediaPicker({ userId, accept, label, urlName, kindName, onlyKind
     setBusy(true);
     setName(file.name);
     try {
-      const ext = (file.name.split(".").pop() ?? "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 6) || "bin";
-      const blob = await upload(`${userId}/${crypto.randomUUID()}.${ext}`, file, {
+      const uploadFile = detected === "imagem" ? await compressImage(file) : file;
+      const ext = (uploadFile.name.split(".").pop() ?? "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 6) || "bin";
+      const blob = await upload(`${userId}/${crypto.randomUUID()}.${ext}`, uploadFile, {
         access: "public",
         handleUploadUrl: "/api/upload",
-        contentType: file.type,
+        contentType: uploadFile.type,
         clientPayload: JSON.stringify({ kind: detected }),
-        multipart: file.size > LARGE_FILE,
+        multipart: uploadFile.size > LARGE_FILE,
       });
       setUrl(blob.url);
       setKind(detected);

@@ -1,4 +1,5 @@
-/* eslint-disable @next/next/no-img-element */
+import Image from "next/image";
+
 // Renderiza o anexo no formato correcto. O áudio usa capa e download directo do Blob.
 export function MediaView({
   url,
@@ -18,7 +19,7 @@ export function MediaView({
   postId?: string;
 }) {
   if (kind === "imagem") {
-    return <img className="media media-img" src={url} alt={title ?? "Imagem da publicação"} loading="lazy" />;
+    return <Image className="media media-img" src={url} alt={title ?? "Imagem da publicação"} width={1200} height={900} sizes="(max-width: 680px) 100vw, 640px" />;
   }
   if (kind === "video") {
     return <video className="media media-video" src={url} poster={posterUrl ?? undefined} controls playsInline preload="metadata" />;
@@ -29,7 +30,7 @@ export function MediaView({
       <section className="audio-player" aria-label="Leitor de música">
         <div className="audio-player-head">
           {coverUrl ? (
-            <img className="audio-player-cover" src={coverUrl} alt={title ? `Capa de ${title}` : "Capa da música"} loading="lazy" />
+            <Image className="audio-player-cover" src={coverUrl} alt={title ? `Capa de ${title}` : "Capa da música"} width={96} height={96} sizes="96px" />
           ) : (
             <div className="audio-player-cover audio-player-cover-empty" aria-hidden="true">♫</div>
           )}
