@@ -20,7 +20,7 @@ export async function generateMetadata({
 
   const title = post.title?.trim() || `Publicação de ${post.author.displayName}`;
   const description = (post.body?.trim() || `Descobre esta publicação no Código Lírico Lunda Sul.`).slice(0, 180);
-  const image = post.coverUrl || (post.mediaKind === "imagem" ? post.mediaUrl : null) || post.author.avatarUrl || undefined;
+  const image = post.coverUrl || (post.mediaKind === "imagem" ? post.mediaUrl : null) || post.author.avatarUrl || "/opengraph-image";
 
   return {
     title,
