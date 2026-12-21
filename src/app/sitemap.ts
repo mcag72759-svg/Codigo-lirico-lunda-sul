@@ -15,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .from(users)
       .where(and(
         eq(users.status, "ativo"),
-        sql`not exists (select 1 from staff s where s.user_id = ${users.id})`,
+        sql`not exists (select 1 from staff s where s.user_id = ${users.id} and s.role <> 'proprietario')`,
       ))
       .orderBy(desc(users.updatedAt))
       .limit(5000),
@@ -24,7 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .from(posts)
       .where(and(
         eq(posts.status, "publicado"),
-        sql`not exists (select 1 from staff s where s.user_id = ${posts.authorId})`,
+        sql`not exists (select 1 from staff s where s.user_id = ${posts.authorId} and s.role <> 'proprietario')`,
       ))
       .orderBy(desc(posts.updatedAt))
       .limit(10000),
