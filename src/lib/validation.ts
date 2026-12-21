@@ -100,6 +100,12 @@ export const postSchema = z.object({
   path: ["coverUrl"],
 });
 
+export const postEditSchema = z.object({
+  title: optionalText(LIMITS.titleMax),
+  body: z.string().max(LIMITS.bodyMax, "Máximo de 5000 caracteres."),
+  linkUrl: optionalUrl,
+});
+
 export const commentSchema = z.object({
   postId: z.uuid(),
   parentId: z.preprocess(blankToUndefined, z.uuid().optional()),

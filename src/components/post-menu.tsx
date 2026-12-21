@@ -1,7 +1,8 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { deletePostAction, toggleBookmarkAction } from "@/app/actions/posts";
+import { deletePostAction, toggleBookmarkAction, updatePostAction } from "@/app/actions/posts";
+import { ActionForm } from "@/components/action-form";
 import { setFeedFeedbackAction } from "@/app/actions/social";
 import { Icon } from "@/components/icons";
 import { ReportForm } from "@/components/report-form";
@@ -9,14 +10,19 @@ import { ReportForm } from "@/components/report-form";
 type Props = {
   postId: string;
   canDelete: boolean;
+  canEdit: boolean;
+  title: string | null;
+  body: string;
+  linkUrl: string | null;
   saved: boolean;
   redirectAfterDelete?: string;
 };
 
-export function PostMenu({ postId, canDelete, saved, redirectAfterDelete }: Props) {
+export function PostMenu({ postId, canDelete, canEdit, title, body, linkUrl, saved, redirectAfterDelete }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [reporting, setReporting] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [isSaved, setIsSaved] = useState(saved);
   const [copied, setCopied] = useState(false);
   const [feedbackSaved, setFeedbackSaved] = useState(false);
@@ -87,13 +93,40 @@ export function PostMenu({ postId, canDelete, saved, redirectAfterDelete }: Prop
           }}>
             {feedbackSaved ? "Preferência guardada" : "Não me interessa"}
           </button>
-          <button type="button" role="menuitem" onClick={() => setReporting(!reporting)}>
+          {canEdit && (
+            <button type="button" role="menuitem" onClick={() => { setReporting(false); setEditing(!editing); }}>
+              Editar
+            </button>
+          )}
+          <button type="button" role="menuitem" onClick={() => { setEditing(false); setReporting(!reporting); }}>
             <Icon name="flag" size={18} /> Denunciar
           </button>
           {canDelete && (
             <button type="button" role="menuitem" className="danger" onClick={remove}>
               <Icon name="trash" size={18} /> Apagar
             </button>
+          )}
+          {editing && canEdit && (
+            <div className="dropdown-form">
+              <ActionForm
+                action={updatePostAction.bind(null, postId)}
+                submitLabel="Guardar alterações"
+                pendingLabel="A guardar…"
+              >
+                <label className="field">
+                  <span>Título da publicação</span>
+                  <input name="title" defaultValue={title ?? ""} maxLength={140} />
+                </label>
+                <label className="field">
+                  <span>Texto da publicação</span>
+                  <textarea name="body" rows={4} defaultValue={body} maxLength={5000} />
+                </label>
+                <label className="field">
+                  <span>Ligação</span>
+                  <input name="linkUrl" type="url" defaultValue={linkUrl ?? ""} maxLength={500} />
+                </label>
+              </ActionForm>
+            </div>
           )}
           {reporting && (
             <div className="dropdown-form">

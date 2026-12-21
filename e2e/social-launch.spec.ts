@@ -8,6 +8,7 @@ function requiredEnv(name: string): string {
 
 test("owner setup, registration, login, publishing, six reactions, comments, reports, admin, private route and PWA", async ({ page, request }) => {
   test.setTimeout(240_000);
+  await page.setViewportSize({ width: 360, height: 800 });
   const adminPath = requiredEnv("ADMIN_PRIVATE_PATH");
   const stamp = Date.now().toString();
   const artistUsername = "e2eartista" + stamp.slice(-8);
@@ -28,6 +29,11 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   const landingResponse = await request.get("/");
   expect(landingResponse.status()).toBe(200);
   expect(await landingResponse.text()).toContain('property="og:image"');
+  expect((await request.get("/termos")).status()).toBe(200);
+  expect((await request.get("/privacidade")).status()).toBe(200);
+  expect((await request.get("/artistas")).status()).toBe(200);
+  expect((await request.get("/robots.txt")).status()).toBe(200);
+  expect((await request.get("/sitemap.xml")).status()).toBe(200);
 
   const health = await request.get("/api/health");
   expect(health.status()).toBe(200);
@@ -68,6 +74,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Nome de utilizador").fill("@" + artistUsername);
   await page.getByLabel("Telemóvel ou e-mail").fill(artistEmail);
   await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByLabel("Confirmar palavra-passe").fill(password);
+  await page.locator('input[name="termsAccepted"]').check();
   await page.getByLabel("Tipo de conta").selectOption("musico");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
@@ -141,6 +149,13 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(postCard.locator(".creator-display-name")).toHaveText("Artista E2E " + stamp);
   await expect(postCard.locator(".creator-meta-type")).toHaveText("Músico");
   await expect(postCard.locator(".post-kind-badge")).toHaveText("Publicação");
+
+  // O autor pode editar título/texto/link; a alteração é persistida no servidor.
+  await postCard.getByRole("button", { name: "Mais opções" }).click();
+  await page.getByRole("menuitem", { name: "Editar", exact: true }).click();
+  await page.getByLabel("Título da publicação").fill("Título E2E " + stamp);
+  await page.getByRole("button", { name: "Guardar alterações" }).click();
+  await expect(postCard.getByText("Título E2E " + stamp, { exact: true })).toBeVisible();
 
   // Touch interaction: a short tap likes immediately without opening the picker.
   const reactionTrigger = postCard.locator(".reaction-trigger");
@@ -228,6 +243,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Nome de utilizador").fill(viewerUsername);
   await page.getByLabel("Telemóvel ou e-mail").fill(viewerEmail);
   await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByLabel("Confirmar palavra-passe").fill(password);
+  await page.locator('input[name="termsAccepted"]').check();
   await page.getByLabel("Tipo de conta").selectOption("visitante");
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();

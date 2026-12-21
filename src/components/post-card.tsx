@@ -126,6 +126,10 @@ export function PostCard({ post, me, detail = false }: Props) {
           <PostMenu
             postId={post.id}
             canDelete={isOwner || me.canModerate}
+            canEdit={isOwner}
+            title={post.title}
+            body={post.body}
+            linkUrl={post.linkUrl}
             saved={post.viewerSaved}
             redirectAfterDelete={detail ? "/" : undefined}
           />

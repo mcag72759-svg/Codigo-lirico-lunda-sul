@@ -12,7 +12,7 @@ import { REACTION_KINDS, REACTION_LABELS, type ReactionKind } from "@/lib/consta
 import { REQUIRED_MEDIA_BY_KIND, isStoredMediaUrl } from "@/lib/media";
 import { notify } from "@/lib/notify";
 import { hashIp } from "@/lib/security/crypto";
-import { firstIssue, postSchema } from "@/lib/validation";
+import { firstIssue, postEditSchema, postSchema } from "@/lib/validation";
 
 function isReactionKind(value: string): value is ReactionKind {
   return (REACTION_KINDS as readonly string[]).includes(value);
@@ -60,6 +60,41 @@ export async function createPostAction(_prev: ActionState, formData: FormData): 
 
   revalidatePath("/", "layout");
   return { success: "Publicado." };
+}
+
+// Só o autor pode editar; a equipa mantém a função de moderar/remover sem reescrever a obra.
+export async function updatePostAction(
+  postId: string,
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(postId)) {
+    return { error: "Publicação inválida." };
+  }
+  const parsed = postEditSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: firstIssue(parsed) };
+
+  const db = getDb();
+  const [post] = await db
+    .select({ authorId: posts.authorId, status: posts.status })
+    .from(posts)
+    .where(eq(posts.id, postId))
+    .limit(1);
+  if (!post || post.status === "removido") return { error: "Esta publicação já não está disponível." };
+  if (post.authorId !== user.id) return { error: "Só o autor pode editar esta publicação." };
+
+  await db.update(posts).set({
+    title: parsed.data.title ?? null,
+    body: parsed.data.body,
+    linkUrl: parsed.data.linkUrl ?? null,
+    updatedAt: new Date(),
+  }).where(and(eq(posts.id, postId), eq(posts.authorId, user.id)));
+
+  revalidatePath("/");
+  revalidatePath("/perfil/" + user.username);
+  revalidatePath("/publicacao/" + postId);
+  return { success: "Publicação atualizada." };
 }
 
 // Autor remove a própria publicação; a equipa com permissão também pode (fica registado na auditoria).

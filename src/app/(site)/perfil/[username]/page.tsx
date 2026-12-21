@@ -69,12 +69,12 @@ function titleCaseGenre(value: string): string {
     "acustico": "Acústico",
     "acústico": "Acústico",
   };
-  return known[normalized] ?? normalized.replace(/(^|\\s)\\p{L}/gu, (part) => part.toLocaleUpperCase("pt-AO"));
+  return known[normalized] ?? normalized.replace(/(^|\s)\p{L}/gu, (part) => part.toLocaleUpperCase("pt-AO"));
 }
 
 function formatArtistLocation(value: string | null): string {
   if (!value) return "";
-  return value.replace(/lunda\\s+sul/ig, "Lunda Sul").replace(/saurimo/ig, "Saurimo");
+  return value.replace(/lunda\s+sul/ig, "Lunda Sul").replace(/saurimo/ig, "Saurimo");
 }
 
 export default async function PerfilPublicoPage({
@@ -120,7 +120,7 @@ export default async function PerfilPublicoPage({
             @{profile.username} · {ACCOUNT_TYPE_LABELS[profile.accountType as AccountType] ?? "Criador"}
             {profile.location ? ` · ${formatArtistLocation(profile.location)}` : ""}
           </p>
-          {profile.artisticName && <p style={{ margin: "6px 0 0" }}>{profile.artisticName}</p>}
+          {profile.artisticName && profile.artisticName.trim().toLocaleLowerCase("pt-AO") !== profile.displayName.trim().toLocaleLowerCase("pt-AO") && <p style={{ margin: "6px 0 0" }}>{profile.artisticName}</p>}
           {profile.bio && <p style={{ margin: "6px 0 0" }}>{profile.bio}</p>}
         </div>
 
