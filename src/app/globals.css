@@ -285,10 +285,10 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--silver); ou
 .dropdown .danger { color: var(--danger); }
 .dropdown-form { padding: 8px; display: flex; flex-direction: column; gap: 8px; }
 
-.drawer-root { position: fixed; inset: 0; z-index: 60; }
-.drawer-scrim { position: absolute; inset: 0; background: rgb(0 0 0 / 0.6); border: 0; cursor: pointer; }
+.drawer-root { position: fixed; inset: 0; z-index: 200; isolation: isolate; pointer-events: auto; }
+.drawer-scrim { position: absolute; inset: 0; z-index: 0; background: rgb(0 0 0 / 0.6); border: 0; cursor: pointer; }
 .drawer {
-  position: absolute; top: 0; right: 0; bottom: 0; width: min(86vw, 360px);
+  position: absolute; top: 0; right: 0; bottom: 0; z-index: 1; width: min(86vw, 360px);
   background: var(--card); border-left: 1px solid var(--border);
   overflow-y: auto; overscroll-behavior: contain;
   scroll-padding-block: 76px 28px;
