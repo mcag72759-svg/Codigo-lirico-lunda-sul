@@ -11,7 +11,7 @@ export default async function PesquisaPage({ searchParams }: { searchParams: Pro
   const term = q.trim().slice(0, 100);
   const me = user ? { id: user.id, canModerate } : null;
 
-  const people = term ? await getPeople({ viewerId: user?.id ?? null, q: term }) : [];
+  const people = term ? await getPeople({ viewerId: user?.id ?? null, q: term, excludeVisitors: true }) : [];
   const [posts, hashtags] = await Promise.all([
     term ? searchPosts(term, user?.id ?? null) : Promise.resolve([]),
     term ? Promise.resolve([]) : getTrendingHashtags(12),
