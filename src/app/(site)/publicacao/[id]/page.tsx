@@ -51,8 +51,28 @@ export default async function PublicacaoPage({ params }: { params: Promise<{ id:
 
   const comments = await getComments(id, user?.id ?? null);
 
+  const structuredData = post.kind === "musica"
+    ? {
+        "@context": "https://schema.org",
+        "@type": "MusicRecording",
+        name: post.title?.trim() || `Música de ${post.author.displayName}`,
+        byArtist: { "@type": "Person", name: post.author.displayName },
+        datePublished: post.createdAt.toISOString(),
+        image: post.coverUrl || post.author.avatarUrl || undefined,
+        url: new URL(`/publicacao/${post.id}`, process.env.APP_URL || "https://codigo-lirico-lunda-sul.vercel.app").toString(),
+      }
+    : null;
+
   return (
     <>
+      {structuredData && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
       <PostCard post={post} me={me} detail />
       <h2>Comentários ({comments.length})</h2>
       <CommentsThread postId={id} comments={comments} me={me} />
