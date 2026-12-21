@@ -6,7 +6,9 @@ import { posts, users } from "@/db/schema";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = (process.env.APP_URL || "https://codigo-lirico-lunda-sul.vercel.app").replace(/\/+$/, "");
+  const baseUrl = (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
+    ? "https://" + process.env.VERCEL_URL
+    : process.env.APP_URL || "https://codigo-lirico-lunda-sul.vercel.app").replace(/\/+$/, "");
   const [profiles, publications] = await Promise.all([
     getDb()
       .select({ username: users.username, updatedAt: users.updatedAt })
