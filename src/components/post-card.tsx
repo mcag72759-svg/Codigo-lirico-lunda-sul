@@ -2,6 +2,7 @@ import Link from "next/link";
 import { toggleBookmarkAction } from "@/app/actions/posts";
 import { CreatorIdentity } from "@/components/creator-identity";
 import { Icon } from "@/components/icons";
+import { LinkPreview } from "@/components/link-preview";
 import { MediaView } from "@/components/media-view";
 import { PostMenu } from "@/components/post-menu";
 import { ReactionButton } from "@/components/reaction-button";
@@ -80,11 +81,7 @@ export function PostCard({ post, me, detail = false }: Props) {
         </div>
       )}
 
-      {post.linkUrl && (
-        <a className="link-card" href={post.linkUrl} target="_blank" rel="noopener noreferrer nofollow">
-          {post.linkUrl}
-        </a>
-      )}
+      {post.linkUrl && <LinkPreview href={post.linkUrl} />}
 
       {post.eventAt && (
         <p className="event-line">
