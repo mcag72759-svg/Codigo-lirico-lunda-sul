@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { passwordChangeSchema, postSchema, registerSchema, reportSchema } from "@/lib/validation";
 describe("registo", () => {
-  const base = { displayName: "Ana Lunda", username: "analunda", contact: "923456789", password: "palavra-segura", accountType: "musico" };
+  const base = { displayName: "Ana Lunda", username: "analunda", contact: "923456789", password: "palavra-segura", confirmPassword: "palavra-segura", termsAccepted: "on", accountType: "musico" };
   it("aceita dados válidos", () => {
     expect(registerSchema.safeParse(base).success).toBe(true);
   });
