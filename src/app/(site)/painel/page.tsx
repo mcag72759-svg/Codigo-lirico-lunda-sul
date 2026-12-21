@@ -5,6 +5,11 @@ import { formatCount, timeAgo } from "@/lib/format";
 import { getCreatorStats } from "@/lib/queries/people";
 import { getAuthorPosts } from "@/lib/queries/posts";
 
+export const metadata = {
+  title: "Painel profissional",
+  robots: { index: false, follow: false },
+};
+
 export default async function PainelPage() {
   const user = await requireUser();
   const [stats, recent] = await Promise.all([getCreatorStats(user.id), getAuthorPosts(user.id, user.id, 0)]);
