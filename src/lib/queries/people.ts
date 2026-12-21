@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { blocks, posts, staff, users } from "@/db/schema";
+import { blocks, posts, staff, users, usernameAliases } from "@/db/schema";
 import { ACCOUNT_TYPES } from "@/lib/constants";
 import { boostNovosTalentos, scoreAlcance, scorePonte, scoreReputacao, scoreTrilho, scoreVitrine } from "@/lib/algorithms/engine";
 
@@ -181,7 +181,14 @@ export async function getProfile(username: string, viewerId: string | null) {
     })
     .from(users)
     .where(and(
-      sql`lower(${users.username}) = ${username.toLowerCase()}`,
+      or(
+        sql`lower(${users.username}) = ${username.toLowerCase()}`,
+        sql`exists (
+          select 1 from username_aliases ua
+          where lower(ua.alias) = ${username.toLowerCase()}
+            and ua.user_id = ${users.id}
+        )`,
+      ),
       viewerId
         ? or(
             eq(users.id, viewerId),
