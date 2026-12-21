@@ -78,6 +78,13 @@
       "when": 1797822600000,
       "tag": "0010_legacy_content_bridge",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797825000000,
+      "tag": "0011_legacy_content_integrity",
+      "breakpoints": true
     }
   ]
 }
