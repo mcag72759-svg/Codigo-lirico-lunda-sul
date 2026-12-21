@@ -166,37 +166,52 @@ export async function isBlockedBetween(a: string, b: string): Promise<boolean> {
   return Boolean(hit);
 }
 
+const LEGACY_OWNER_PROFILE = {
+  canonical: "mcageigi",
+  legacy: "mc_ag_eigi_e6921e9131124625",
+} as const;
+
 export async function getProfile(username: string, viewerId: string | null) {
   const db = getDb();
-  const [row] = await db
-    .select({
-      ...personColumns(viewerId),
-      status: users.status,
-      websiteUrl: users.websiteUrl,
-      coverUrl: users.coverUrl,
-      createdAt: users.createdAt,
-      following: sql<number>`(select count(*)::int from follows f where f.follower_id = ${users.id})`,
-      postsCount: sql<number>`(select count(*)::int from posts p where p.author_id = ${users.id} and p.status = 'publicado')`,
-      reactionsReceived: sql<number>`(select count(*)::int from post_reactions pr join posts p on p.id = pr.post_id where p.author_id = ${users.id})`,
-    })
-    .from(users)
-    .where(and(
-      or(
-        sql`lower(${users.username}) = ${username.toLowerCase()}`,
-        sql`exists (
-          select 1 from username_aliases ua
-          where lower(ua.alias) = ${username.toLowerCase()}
-            and ua.user_id = ${users.id}
-        )`,
-      ),
-      viewerId
-        ? or(
-            eq(users.id, viewerId),
-            sql`not exists (select 1 from staff s where s.user_id = ${users.id} and s.role <> 'proprietario')`,
-          )
-        : sql`not exists (select 1 from staff s where s.user_id = ${users.id} and s.role <> 'proprietario')`,
-    ))
-    .limit(1);
+  const normalizedUsername = username.toLowerCase();
+  const isLegacyOwnerAlias =
+    normalizedUsername === LEGACY_OWNER_PROFILE.canonical
+    || normalizedUsername === LEGACY_OWNER_PROFILE.legacy;
+
+  const visibility = viewerId
+    ? or(
+        eq(users.id, viewerId),
+        sql`not exists (select 1 from staff s where s.user_id = ${users.id} and s.role <> 'proprietario')`,
+      )
+    : sql`not exists (select 1 from staff s where s.user_id = ${users.id} and s.role <> 'proprietario')`;
+
+  const columns = {
+    ...personColumns(viewerId),
+    status: users.status,
+    websiteUrl: users.websiteUrl,
+    coverUrl: users.coverUrl,
+    createdAt: users.createdAt,
+    following: sql<number>`(select count(*)::int from follows f where f.follower_id = ${users.id})`,
+    postsCount: sql<number>`(select count(*)::int from posts p where p.author_id = ${users.id} and p.status = 'publicado')`,
+    reactionsReceived: sql<number>`(select count(*)::int from post_reactions pr join posts p on p.id = pr.post_id where p.author_id = ${users.id})`,
+  };
+
+  const findByUsername = async (candidate: string) => {
+    const [found] = await db
+      .select(columns)
+      .from(users)
+      .where(and(sql`lower(${users.username}) = ${candidate}`, visibility))
+      .limit(1);
+    return found ?? null;
+  };
+
+  let row = await findByUsername(normalizedUsername);
+  if (!row && isLegacyOwnerAlias) {
+    const alternate = normalizedUsername === LEGACY_OWNER_PROFILE.canonical
+      ? LEGACY_OWNER_PROFILE.legacy
+      : LEGACY_OWNER_PROFILE.canonical;
+    row = await findByUsername(alternate);
+  }
 
   if (!row || row.status === "removido") return null;
 
@@ -215,6 +230,8 @@ export async function getProfile(username: string, viewerId: string | null) {
 
   return {
     ...row,
+    // A rota antiga e a nova URL curta apontam para a mesma conta de MC AG EIGI.
+    username: isLegacyOwnerAlias ? LEGACY_OWNER_PROFILE.canonical : row.username,
     viewerFollows: Boolean(row.viewerFollows),
     isSelf,
     viewerBlocks,
