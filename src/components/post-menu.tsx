@@ -112,6 +112,11 @@ export function PostMenu({ postId, canDelete, canEdit, title, body, linkUrl, sav
                 action={updatePostAction.bind(null, postId)}
                 submitLabel="Guardar alterações"
                 pendingLabel="A guardar…"
+                onSuccess={() => {
+                  setEditing(false);
+                  setReporting(false);
+                  setOpen(false);
+                }}
               >
                 <label className="field">
                   <span>Título da publicação</span>

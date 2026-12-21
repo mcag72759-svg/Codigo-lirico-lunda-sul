@@ -171,6 +171,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Título da publicação").fill("Título E2E " + stamp);
   await page.getByRole("button", { name: "Guardar alterações" }).click();
   await expect(postCard.getByText("Título E2E " + stamp, { exact: true })).toBeVisible();
+  await expect(postCard.locator(".dropdown")).toHaveCount(0);
 
   // Touch interaction: a short tap likes immediately without opening the picker.
   const reactionTrigger = postCard.locator(".reaction-trigger");

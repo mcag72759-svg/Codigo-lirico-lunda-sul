@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { useActionState, useCallback, useEffect, useRef, type ReactNode } from "react";
 import type { ActionState } from "@/lib/action-state";
 import { SubmitButton } from "@/components/submit-button";
 
@@ -12,6 +12,7 @@ type Props = {
   className?: string;
   buttonClassName?: string;
   autoComplete?: string;
+  onSuccess?: () => void;
 };
 
 // Formulário ligado a uma Server Action que recebe (estado anterior, FormData).
@@ -24,8 +25,14 @@ export function ActionForm({
   className = "stack",
   buttonClassName,
   autoComplete,
+  onSuccess,
 }: Props) {
-  const [state, formAction] = useActionState(action, undefined);
+  const wrappedAction = useCallback(async (previous: ActionState, formData: FormData) => {
+    const result = await action(previous, formData);
+    if (result.success) onSuccess?.();
+    return result;
+  }, [action, onSuccess]);
+  const [state, formAction] = useActionState(wrappedAction, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
