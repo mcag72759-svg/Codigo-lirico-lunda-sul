@@ -8,6 +8,11 @@ import { getVideos } from "@/lib/queries/posts";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: "Reels",
+  description: "Vídeos curtos de artistas e criadores da comunidade.",
+};
+
 export default async function ReelsPage({
   searchParams,
 }: {
