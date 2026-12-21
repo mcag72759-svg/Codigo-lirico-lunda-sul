@@ -89,6 +89,9 @@ export async function getPeople(options: {
   viewerId: string | null;
   q?: string;
   accountType?: string;
+  location?: string;
+  genre?: string;
+  excludeVisitors?: boolean;
 }): Promise<PersonItem[]> {
   const filters: (SQL | undefined)[] = [];
   const term = options.q?.trim();
@@ -100,6 +103,15 @@ export async function getPeople(options: {
   }
   if (options.accountType && (ACCOUNT_TYPES as readonly string[]).includes(options.accountType)) {
     filters.push(eq(users.accountType, options.accountType));
+  }
+  if (options.location?.trim()) {
+    filters.push(ilike(users.location, `%${escapeLike(options.location.trim().slice(0, 80))}%`));
+  }
+  if (options.genre?.trim()) {
+    filters.push(sql`${options.genre.trim().slice(0, 50)} = any(${users.genres})`);
+  }
+  if (options.excludeVisitors) {
+    filters.push(ne(users.accountType, "visitante"));
   }
 
   return loadPeople({
