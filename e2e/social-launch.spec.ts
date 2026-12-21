@@ -57,7 +57,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByLabel("Token de configuração")).toHaveCount(0);
   await page.getByLabel("Nome", { exact: true }).fill("Owner E2E " + stamp);
   await page.getByLabel("Telemóvel ou e-mail").fill(ownerEmail);
-  await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByLabel("Palavra-passe", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Criar administrador" }).click();
   await expect(page.getByRole("heading", { name: "Administração" })).toBeVisible();
 
@@ -73,8 +73,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Nome", { exact: true }).fill("Artista E2E " + stamp);
   await page.getByLabel("Nome de utilizador").fill("@" + artistUsername);
   await page.getByLabel("Telemóvel ou e-mail").fill(artistEmail);
-  await page.getByLabel("Palavra-passe").fill(password);
-  await page.getByLabel("Confirmar palavra-passe").fill(password);
+  await page.getByLabel("Palavra-passe", { exact: true }).fill(password);
+  await page.getByLabel("Confirmar palavra-passe", { exact: true }).fill(password);
   await page.locator('input[name="termsAccepted"]').check();
   await page.getByLabel("Tipo de conta").selectOption("musico");
   await page.getByRole("button", { name: "Criar conta" }).click();
@@ -248,8 +248,8 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByLabel("Nome", { exact: true }).fill("Visitante E2E " + stamp);
   await page.getByLabel("Nome de utilizador").fill(viewerUsername);
   await page.getByLabel("Telemóvel ou e-mail").fill(viewerEmail);
-  await page.getByLabel("Palavra-passe").fill(password);
-  await page.getByLabel("Confirmar palavra-passe").fill(password);
+  await page.getByLabel("Palavra-passe", { exact: true }).fill(password);
+  await page.getByLabel("Confirmar palavra-passe", { exact: true }).fill(password);
   await page.locator('input[name="termsAccepted"]').check();
   await page.getByLabel("Tipo de conta").selectOption("visitante");
   await page.getByRole("button", { name: "Criar conta" }).click();
@@ -277,7 +277,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("button", { name: "Terminar sessão" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.getByLabel("Telemóvel ou e-mail").fill(artistEmail);
-  await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByLabel("Palavra-passe", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
   await page.goto("/mensagens");
@@ -294,7 +294,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("button", { name: "Terminar sessão" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.getByLabel("Telemóvel ou e-mail").fill(viewerEmail);
-  await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByLabel("Palavra-passe", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
 
@@ -312,7 +312,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("button", { name: "Terminar sessão" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.getByLabel("Telemóvel ou e-mail").fill(ownerEmail);
-  await page.getByLabel("Palavra-passe").fill(password);
+  await page.getByLabel("Palavra-passe", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("heading", { name: "Administração", exact: true })).toBeVisible();
   await page.goto(adminPath);
@@ -380,7 +380,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await page.getByRole("button", { name: "Terminar sessão" }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.getByLabel("Telemóvel ou e-mail").fill(miniEmail);
-  await page.getByLabel("Palavra-passe").fill(miniPassword);
+  await page.getByLabel("Palavra-passe", { exact: true }).fill(miniPassword);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("heading", { name: "Início", exact: true })).toBeVisible();
   await page.goto("/mensagens");
