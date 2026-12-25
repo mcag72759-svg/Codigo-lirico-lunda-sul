@@ -1,0 +1,53 @@
+/* Correcções de largura para ecrãs móveis estreitos. */
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.container,
+.page,
+.card,
+.composer,
+.composer-collapsible,
+.composer-collapsible > form {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.container {
+  width: 100%;
+}
+
+.composer-collapsible {
+  width: 100%;
+}
+
+.composer-collapsible input,
+.composer-collapsible textarea,
+.composer-collapsible select,
+.composer-collapsible button {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.composer-collapsible .row > * {
+  flex: 1 1 100%;
+  min-width: 0 !important;
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .composer {
+    padding: 12px;
+  }
+
+  .composer-collapsible .chips {
+    max-width: 100%;
+  }
+}
