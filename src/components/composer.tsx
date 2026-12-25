@@ -45,6 +45,9 @@ export function Composer({ userId, defaultKind = "publicacao", displayName, avat
 
   const [state, formAction] = useActionState(submit, undefined);
   const needsEvent = kind === "evento" || kind === "oportunidade";
+  // Poesia e Texto são publicações escritas: não devem montar nem validar um seletor de ficheiros.
+  const allowsMedia = kind !== "poesia" && kind !== "texto";
+  const isWrittenPost = kind === "poesia" || kind === "texto";
 
   return (
     <details id="publicar" className="card composer composer-collapsible">
@@ -75,7 +78,7 @@ export function Composer({ userId, defaultKind = "publicacao", displayName, avat
             name="title"
             value={title}
             onChange={(event) => setTitle(event.currentTarget.value)}
-            placeholder="Título da publicação"
+            placeholder={kind === "poesia" ? "Título do poema" : kind === "texto" ? "Título do texto" : "Título da publicação"}
             maxLength={140}
             aria-label="Título"
           />
@@ -83,25 +86,27 @@ export function Composer({ userId, defaultKind = "publicacao", displayName, avat
         </label>
         <textarea
           name="body"
-          rows={3}
+          rows={isWrittenPost ? 7 : 3}
           maxLength={5000}
-          placeholder="O que gostarias de partilhar com a comunidade?"
-          aria-label="Texto da publicação"
+          placeholder={kind === "poesia" ? "Escreve aqui a tua poesia…" : kind === "texto" ? "Escreve aqui o teu texto…" : "O que gostarias de partilhar com a comunidade?"}
+          aria-label={kind === "poesia" ? "Texto da poesia" : kind === "texto" ? "Conteúdo do texto" : "Texto da publicação"}
         />
 
-        <MediaPicker
-          key={pickerKey}
-          userId={userId}
-          accept={ACCEPT_BY_KIND[kind] ?? DEFAULT_ACCEPT}
-          label={kind === "musica" ? "Ficheiro de áudio" : "Anexar ficheiro (imagem, vídeo ou PDF)"}
-          urlName="mediaUrl"
-          kindName="mediaKind"
-          onFileName={(fileName) => {
-            if (kind === "musica") {
-              setTitle((current) => current.trim() ? current : suggestMusicTitle(fileName));
-            }
-          }}
-        />
+        {allowsMedia && (
+          <MediaPicker
+            key={pickerKey}
+            userId={userId}
+            accept={ACCEPT_BY_KIND[kind] ?? DEFAULT_ACCEPT}
+            label={kind === "musica" ? "Ficheiro de áudio" : "Anexar ficheiro (imagem, vídeo ou PDF)"}
+            urlName="mediaUrl"
+            kindName="mediaKind"
+            onFileName={(fileName) => {
+              if (kind === "musica") {
+                setTitle((current) => current.trim() ? current : suggestMusicTitle(fileName));
+              }
+            }}
+          />
+        )}
 
         {kind === "musica" && (
           <MediaPicker
@@ -115,12 +120,14 @@ export function Composer({ userId, defaultKind = "publicacao", displayName, avat
           />
         )}
 
-        <input name="linkUrl" type="url" placeholder="Ligação (opcional) https://…" aria-label="Ligação" />
+        {kind === "link" && (
+          <input name="linkUrl" type="url" placeholder="Ligação https://…" aria-label="Ligação" required />
+        )}
 
         {needsEvent && (
           <div className="row">
-            <input name="eventAt" type="datetime-local" aria-label="Data e hora" style={{ flex: 1, minWidth: 180 }} />
-            <input name="location" placeholder="Local" maxLength={120} aria-label="Local" style={{ flex: 1, minWidth: 160 }} />
+            <input name="eventAt" type="datetime-local" aria-label="Data e hora" style={{ flex: 1, minWidth: 0 }} />
+            <input name="location" placeholder="Local" maxLength={120} aria-label="Local" style={{ flex: 1, minWidth: 0 }} />
           </div>
         )}
 

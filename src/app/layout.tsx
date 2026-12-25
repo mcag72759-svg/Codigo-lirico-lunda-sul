@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
+import "./mobile-layout-fixes.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL((process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
