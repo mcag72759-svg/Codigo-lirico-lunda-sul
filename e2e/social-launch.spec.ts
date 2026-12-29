@@ -174,9 +174,11 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.locator("details#publicar")).toHaveAttribute("open");
   const draftTitle = "Rascunho E2E " + stamp;
   const draftBody = "Texto guardado localmente " + stamp;
+  await page.context().setOffline(true);
   await page.getByLabel("Título").fill(draftTitle);
   await page.getByLabel("Texto da publicação").fill(draftBody);
   await expect(page.getByRole("status").filter({ hasText: "Rascunho guardado neste dispositivo" })).toBeVisible();
+  await page.context().setOffline(false);
   await page.reload();
   await expect(page.locator("details#publicar")).not.toHaveAttribute("open");
   await page.locator("details#publicar > summary").click();
