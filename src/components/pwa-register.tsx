@@ -9,9 +9,11 @@ export function PwaRegister() {
     let cancelled = false;
     let timer: number | undefined;
     let reloaded = false;
+    // A primeira instalação não deve recarregar a página nem interromper um formulário.
+    const hadControllerAtStart = Boolean(navigator.serviceWorker.controller);
 
     const onControllerChange = () => {
-      if (cancelled || reloaded || !navigator.serviceWorker.controller) return;
+      if (cancelled || reloaded || !hadControllerAtStart || !navigator.serviceWorker.controller) return;
       reloaded = true;
       // One controlled refresh makes an installed PWA discard an old app shell.
       window.location.reload();
