@@ -245,14 +245,15 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
 
   // All six reaction types use the same component and persisted reaction row.
   for (const reaction of ["Gostei", "Adoro", "Apoio", "Haha", "Uau", "Triste"]) {
-    const current = postCard.getByRole("button").filter({ hasText: /Gostar|Gostei|Adoro|Apoio|Haha|Uau|Triste/ }).first();
-    await page.mouse.move(0, 0);
-    await page.mouse.move(0, 0);
-    await current.hover();
-    const reactionOption = page.getByRole("menuitem", { name: reaction, exact: true });
-    await expect(reactionOption).toBeVisible();
-    await reactionOption.evaluate((element) => (element as HTMLButtonElement).click());
-    await expect(postCard.getByRole("button").filter({ hasText: reaction }).first()).toBeVisible();
+    const trigger = postCard.locator(".reaction-trigger");
+    if (!(await trigger.innerText()).includes(reaction)) {
+      await page.mouse.move(0, 0);
+      await trigger.hover();
+      const reactionOption = page.getByRole("menuitem", { name: reaction, exact: true });
+      await expect(reactionOption).toBeVisible();
+      await reactionOption.click();
+    }
+    await expect(trigger).toContainText(reaction);
   }
 
   // Reload proves the selected reaction persisted; its aggregate remains one row after six changes.
