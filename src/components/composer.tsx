@@ -48,37 +48,47 @@ export function Composer({ userId, defaultKind = "publicacao", displayName, avat
 
   // Drafts stay in this browser and are isolated by account on shared devices.
   useEffect(() => {
-    setKind(defaultKind);
-    setTitle("");
-    setBody("");
-    setDraftSaved(false);
-    setDraftError(false);
+    let active = true;
+    const timeout = window.setTimeout(() => {
+      if (!active) return;
 
-    try {
-      const raw = window.localStorage.getItem(draftStorageKey);
-      if (raw) {
-        const parsed: unknown = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") {
-          const draft = parsed as Partial<LocalDraft>;
-          const validKind = typeof draft.kind === "string" && (POST_KINDS as readonly string[]).includes(draft.kind);
-          const validText = typeof draft.title === "string" && draft.title.length <= 140
-            && typeof draft.body === "string" && draft.body.length <= 5000;
-          if (draft.version === 1 && validKind && validText) {
-            setKind(draft.kind as PostKind);
-            setTitle(draft.title as string);
-            setBody(draft.body as string);
+      setKind(defaultKind);
+      setTitle("");
+      setBody("");
+      setDraftSaved(false);
+      setDraftError(false);
+
+      try {
+        const raw = window.localStorage.getItem(draftStorageKey);
+        if (raw) {
+          const parsed: unknown = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            const draft = parsed as Partial<LocalDraft>;
+            const validKind = typeof draft.kind === "string" && (POST_KINDS as readonly string[]).includes(draft.kind);
+            const validText = typeof draft.title === "string" && draft.title.length <= 140
+              && typeof draft.body === "string" && draft.body.length <= 5000;
+            if (draft.version === 1 && validKind && validText) {
+              setKind(draft.kind as PostKind);
+              setTitle(draft.title as string);
+              setBody(draft.body as string);
+            } else {
+              window.localStorage.removeItem(draftStorageKey);
+            }
           } else {
             window.localStorage.removeItem(draftStorageKey);
           }
-        } else {
-          window.localStorage.removeItem(draftStorageKey);
         }
+      } catch {
+        setDraftError(true);
       }
-    } catch {
-      setDraftError(true);
-    }
 
-    setLoadedForUserId(userId);
+      setLoadedForUserId(userId);
+    }, 0);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
   }, [defaultKind, draftStorageKey, userId]);
 
   // Debounce writes so typing remains responsive on entry-level Android devices.
@@ -88,10 +98,8 @@ export function Composer({ userId, defaultKind = "publicacao", displayName, avat
     if (!title.trim() && !body.trim()) {
       try {
         window.localStorage.removeItem(draftStorageKey);
-        setDraftSaved(false);
-        setDraftError(false);
       } catch {
-        setDraftError(true);
+        // No draft is better than interrupting an empty composer.
       }
       return;
     }
