@@ -168,9 +168,28 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByRole("button", { name: "Repor recomendações" })).toBeDisabled();
   await page.goto("/");
 
-  // The compact composer opens only when selected, then uses the real Server Action.
+  // Drafts must survive a reload on this device without publishing anything.
   await expect(page.locator("details#publicar")).not.toHaveAttribute("open");
   await page.locator("details#publicar > summary").click();
+  await expect(page.locator("details#publicar")).toHaveAttribute("open");
+  const draftTitle = "Rascunho E2E " + stamp;
+  const draftBody = "Texto guardado localmente " + stamp;
+  await page.context().setOffline(true);
+  await page.getByLabel("Título").fill(draftTitle);
+  await page.getByLabel("Texto da publicação").fill(draftBody);
+  await expect(page.getByRole("status").filter({ hasText: "Rascunho guardado neste dispositivo" })).toBeVisible();
+  await page.context().setOffline(false);
+  await page.reload();
+  await expect(page.locator("details#publicar")).not.toHaveAttribute("open");
+  await page.locator("details#publicar > summary").click();
+  await expect(page.getByLabel("Título")).toHaveValue(draftTitle);
+  await expect(page.getByLabel("Texto da publicação")).toHaveValue(draftBody);
+  await page.getByRole("button", { name: "Limpar rascunho" }).click();
+  await expect(page.getByLabel("Título")).toHaveValue("");
+  await expect(page.getByLabel("Texto da publicação")).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Limpar rascunho" })).toHaveCount(0);
+
+  // Publishing still uses the normal Server Action.
   await expect(page.locator("details#publicar")).toHaveAttribute("open");
   await page.getByLabel("Texto da publicação").fill(postBody);
   await page.getByRole("button", { name: "Publicar" }).click();
