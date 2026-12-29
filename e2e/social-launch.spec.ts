@@ -142,7 +142,6 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   expect(feedBounds!.x).toBeGreaterThanOrEqual(0);
   expect(feedBounds!.width).toBeGreaterThan(330);
   expect(feedBounds!.width).toBeLessThanOrEqual(360);
-  await page.locator("details#publicar > summary").click();
   await page.goto("/perfil");
   await expect(page).toHaveURL(/\/perfil\/[a-z0-9_]{3,30}$/);
   const registeredArtistUsername = new URL(page.url()).pathname.split("/").filter(Boolean).pop() ?? "";
