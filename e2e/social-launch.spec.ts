@@ -117,13 +117,31 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByRole("heading", { name: "A tua história", exact: true })).toBeVisible();
   await page.goto("/");
 
-  // A criação musical apresenta o campo de capa, sem o mostrar noutras publicações.
+  // Poesia e Texto são formatos escritos: nenhum input ou campo oculto de anexo pode existir.
   await page.locator("details#publicar > summary").click();
+  await page.locator("label.chip").filter({ has: page.locator('input[name="kind"][value="poesia"]') }).click();
+  await expect(page.getByLabel("Texto da poesia")).toBeVisible();
+  await expect(page.locator('details#publicar input[type="file"]')).toHaveCount(0);
+  await expect(page.locator('details#publicar input[name="mediaUrl"], details#publicar input[name="mediaKind"], details#publicar input[name="coverUrl"]')).toHaveCount(0);
+
+  await page.locator("label.chip").filter({ has: page.locator('input[name="kind"][value="texto"]') }).click();
+  await expect(page.getByLabel("Conteúdo do texto")).toBeVisible();
+  await expect(page.locator('details#publicar input[type="file"]')).toHaveCount(0);
+  await expect(page.locator('details#publicar input[name="mediaUrl"], details#publicar input[name="mediaKind"], details#publicar input[name="coverUrl"]')).toHaveCount(0);
+
+  // A criação musical apresenta o campo de capa, sem o mostrar noutras publicações.
   await page.locator("label.chip").filter({ has: page.locator('input[name="kind"][value="musica"]') }).click();
   await expect(page.getByLabel("Capa da música (JPG ou PNG)")).toBeVisible();
   await page.locator("label.chip").filter({ has: page.locator('input[name="kind"][value="publicacao"]') }).click();
   await expect(page.getByLabel("Capa da música (JPG ou PNG)")).toHaveCount(0);
   await page.locator("details#publicar > summary").click();
+
+  // O feed em telemóvel ocupa a largura do viewport, sem grelha desktop comprimida.
+  const feedBounds = await page.locator("main.container.page").boundingBox();
+  expect(feedBounds).not.toBeNull();
+  expect(feedBounds!.x).toBeGreaterThanOrEqual(0);
+  expect(feedBounds!.width).toBeGreaterThan(330);
+  expect(feedBounds!.width).toBeLessThanOrEqual(360);
   await page.goto("/perfil");
   await expect(page).toHaveURL(/\/perfil\/[a-z0-9_]{3,30}$/);
   const registeredArtistUsername = new URL(page.url()).pathname.split("/").filter(Boolean).pop() ?? "";
@@ -227,14 +245,15 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
 
   // All six reaction types use the same component and persisted reaction row.
   for (const reaction of ["Gostei", "Adoro", "Apoio", "Haha", "Uau", "Triste"]) {
-    const current = postCard.getByRole("button").filter({ hasText: /Gostar|Gostei|Adoro|Apoio|Haha|Uau|Triste/ }).first();
-    await page.mouse.move(0, 0);
-    await page.mouse.move(0, 0);
-    await current.hover();
-    const reactionOption = page.getByRole("menuitem", { name: reaction, exact: true });
-    await expect(reactionOption).toBeVisible();
-    await reactionOption.evaluate((element) => (element as HTMLButtonElement).click());
-    await expect(postCard.getByRole("button").filter({ hasText: reaction }).first()).toBeVisible();
+    const trigger = postCard.locator(".reaction-trigger");
+    if (!(await trigger.innerText()).includes(reaction)) {
+      await page.mouse.move(0, 0);
+      await trigger.hover();
+      const reactionOption = page.getByRole("menuitem", { name: reaction, exact: true });
+      await expect(reactionOption).toBeVisible();
+      await reactionOption.click();
+    }
+    await expect(trigger).toContainText(reaction);
   }
 
   // Reload proves the selected reaction persisted; its aggregate remains one row after six changes.
@@ -376,7 +395,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   expect(manifest.display).toBe("standalone");
   const workerResponse = await request.get("/sw.js");
   expect(workerResponse.status()).toBe(200);
-  expect(await workerResponse.text()).toContain("const CACHE_NAME = CACHE_PREFIX + \"v7\";");
+  expect(await workerResponse.text()).toContain("const CACHE_NAME = CACHE_PREFIX + \"v8\";");
 
   // Mini-admin accounts have their own credentials and only the permissions assigned by the owner.
   const miniEmail = "mini-admin-" + stamp + "@example.test";

@@ -1,6 +1,12 @@
 const CACHE_PREFIX = "clls-shell-";
-const CACHE_NAME = CACHE_PREFIX + "v7";
+const CACHE_NAME = CACHE_PREFIX + "v8";
 const PRECACHE_URLS = ["/offline", "/icon.svg", "/icon-maskable.svg", "/manifest.webmanifest"];
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    void self.skipWaiting();
+  }
+});
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -53,7 +59,7 @@ self.addEventListener("fetch", (event) => {
         if (preloaded) return preloaded;
         // Let normal HTTP caching rules apply. Dynamic authenticated responses remain
         // private/no-store according to the server's response headers.
-        return await fetch(request);
+        return await fetch(new Request(request, { cache: "no-store" }));
       } catch {
         const cache = await caches.open(CACHE_NAME);
         return (await cache.match("/offline")) || Response.error();
