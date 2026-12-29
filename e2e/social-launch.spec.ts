@@ -394,7 +394,7 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   expect(manifest.display).toBe("standalone");
   const workerResponse = await request.get("/sw.js");
   expect(workerResponse.status()).toBe(200);
-  expect(await workerResponse.text()).toContain("const CACHE_NAME = CACHE_PREFIX + \"v7\";");
+  expect(await workerResponse.text()).toContain("const CACHE_NAME = CACHE_PREFIX + \"v8\";");
 
   // Mini-admin accounts have their own credentials and only the permissions assigned by the owner.
   const miniEmail = "mini-admin-" + stamp + "@example.test";
