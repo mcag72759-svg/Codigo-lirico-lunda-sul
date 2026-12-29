@@ -51,3 +51,79 @@ body {
     max-width: 100%;
   }
 }
+
+
+/* Em dispositivos tácteis, não activar a grelha desktop mesmo quando o WebView
+   anuncia uma largura CSS exagerada. O feed ocupa sempre a largura útil do ecrã. */
+.scroll-chrome {
+  width: 100%;
+  min-width: 0;
+}
+
+.container.page,
+.home-feed,
+.feed-stream,
+.composer-collapsible {
+  min-width: 0;
+}
+
+.container.page {
+  width: min(100%, 680px);
+  max-width: 100%;
+}
+
+@media (pointer: coarse), (max-width: 1099px) {
+  .desktop-sidebar {
+    display: none !important;
+  }
+
+  .container.page {
+    width: 100% !important;
+    max-width: 680px !important;
+    min-width: 0 !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding: 16px 12px 96px !important;
+  }
+
+  .app-header,
+  .app-header-inner {
+    width: 100%;
+  }
+
+  .app-header-inner {
+    max-width: 680px;
+  }
+
+  .bottom-nav {
+    display: grid !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    transform: none !important;
+  }
+
+  .home-feed,
+  .home-stories-section,
+  .feed-stream,
+  .composer-collapsible,
+  .composer-collapsible > form {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .composer-collapsible .chips {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+.composer-collapsible input,
+.composer-collapsible textarea,
+.composer-collapsible select,
+.composer-collapsible button {
+  max-width: 100%;
+  min-width: 0;
+}
