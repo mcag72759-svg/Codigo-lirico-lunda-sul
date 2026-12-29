@@ -117,12 +117,31 @@ test("owner setup, registration, login, publishing, six reactions, comments, rep
   await expect(page.getByRole("heading", { name: "A tua história", exact: true })).toBeVisible();
   await page.goto("/");
 
-  // A criação musical apresenta o campo de capa, sem o mostrar noutras publicações.
+  // Poesia e Texto são formatos escritos: nenhum input ou campo oculto de anexo pode existir.
   await page.locator("details#publicar > summary").click();
+  await page.locator("label.chip").filter({ has: page.locator('input[name="kind"][value="poesia"]') }).click();
+  await expect(page.getByLabel("Texto da poesia")).toBeVisible();
+  await expect(page.locator('details#publicar input[type="file"]')).toHaveCount(0);
+  await expect(page.locator('details#publicar input[name="mediaUrl"], details#publicar input[name="mediaKind"], details#publicar input[name="coverUrl"]')).toHaveCount(0);
+
+  await page.locator("label.chip").filter({ has: page.locator('input[name="kind"][value="texto"]') }).click();
+  await expect(page.getByLabel("Conteúdo do texto")).toBeVisible();
+  await expect(page.locator('details#publicar input[type="file"]')).toHaveCount(0);
+  await expect(page.locator('details#publicar input[name="mediaUrl"], details#publicar input[name="mediaKind"], details#publicar input[name="coverUrl"]')).toHaveCount(0);
+
+  // A criação musical apresenta o campo de capa, sem o mostrar noutras publicações.
   await page.locator("label.chip").filter({ has: page.locator('input[name="kind"][value="musica"]') }).click();
   await expect(page.getByLabel("Capa da música (JPG ou PNG)")).toBeVisible();
   await page.locator("label.chip").filter({ has: page.locator('input[name="kind"][value="publicacao"]') }).click();
   await expect(page.getByLabel("Capa da música (JPG ou PNG)")).toHaveCount(0);
+  await page.locator("details#publicar > summary").click();
+
+  // O feed em telemóvel ocupa a largura do viewport, sem grelha desktop comprimida.
+  const feedBounds = await page.locator("main.container.page").boundingBox();
+  expect(feedBounds).not.toBeNull();
+  expect(feedBounds!.x).toBeGreaterThanOrEqual(0);
+  expect(feedBounds!.width).toBeGreaterThan(330);
+  expect(feedBounds!.width).toBeLessThanOrEqual(360);
   await page.locator("details#publicar > summary").click();
   await page.goto("/perfil");
   await expect(page).toHaveURL(/\/perfil\/[a-z0-9_]{3,30}$/);
