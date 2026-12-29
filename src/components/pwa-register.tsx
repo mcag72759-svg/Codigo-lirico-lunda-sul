@@ -2,8 +2,6 @@
 
 import { useEffect } from "react";
 
-const WORKER_RELOAD_KEY = "clls-worker-controller-refresh-v8";
-
 export function PwaRegister() {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
@@ -15,12 +13,7 @@ export function PwaRegister() {
     const onControllerChange = () => {
       if (cancelled || reloaded || !navigator.serviceWorker.controller) return;
       reloaded = true;
-      try {
-        // One controlled refresh makes an installed PWA discard an old app shell.
-        window.sessionStorage.setItem(WORKER_RELOAD_KEY, "1");
-      } catch {
-        // Session storage may be disabled; the in-memory guard still prevents a loop.
-      }
+      // One controlled refresh makes an installed PWA discard an old app shell.
       window.location.reload();
     };
 
